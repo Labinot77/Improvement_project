@@ -56,7 +56,7 @@ export type ModalProps = {
     known?: string[];
   };
   template_form: { template?: WorkoutTemplate };
-  sleep_form: { date?: string; entry?: SleepEntry };
+  sleep_form: { date?: string; entry?: SleepEntry; defaults?: { bedtime: string; wakeTime: string } };
   // CHANGED: onSave may be async so the form can show "Saving…" and errors
   recipe_form: { recipe?: Recipe; onSave: (id: string, values: RecipeFormValues, image?: RecipeImageChange) => void | Promise<void> };
   recipe_preview: { recipe: Recipe; onSave: (id: string, values: RecipeFormValues, image?: RecipeImageChange) => void | Promise<void>; onDelete: (id:string) => void | Promise<void>};
