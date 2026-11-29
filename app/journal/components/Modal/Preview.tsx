@@ -1,6 +1,7 @@
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { BookOpen, Pencil, Trash2 } from "lucide-react";
+import { ModalBody, ModalButton, ModalFooter, ModalHeader } from "@/app/components/Modal";
 import { useModal } from "@/providers/Modalprovider";
 import { MoodChip } from "../MoodChips";
 import { formatDay, moodOf, wordCount } from "@/constants/journal";
@@ -48,52 +49,45 @@ export function JournalPreviewModal({ entry, onSave, onDelete }: Props) {
   }
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs tracking-[0.2em] text-emerald-300/80">JOURNAL ENTRY</p>
-          <h2 className="mt-1 text-2xl font-semibold text-zinc-100">
-            {formatDay(entry.date, true)}
-          </h2>
-        </div>
-        <MoodChip mood={entry.mood} />
-      </div>
+    <>
+      <ModalHeader
+        icon={<BookOpen />}
+        color="#34d399"
+        eyebrow="Journal entry"
+        title={formatDay(entry.date, true)}
+        aside={<MoodChip mood={entry.mood} />}
+      />
 
-      {entry.prompt && (
-        <div className="rounded-2xl bg-[#16181b] p-4">
-          <p className="text-sm italic leading-relaxed text-zinc-400">{entry.prompt}</p>
-        </div>
-      )}
-
-      <p className="max-h-72 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-zinc-200">
-        {entry.content}
-      </p>
-
-      <div className="grid grid-cols-3 gap-3">
-        {stats.map((s) => (
-          <div key={s.label} className="rounded-2xl bg-[#16181b] p-4">
-            <p className="text-[11px] uppercase tracking-wider text-zinc-500">{s.label}</p>
-            <p className="mt-1 text-sm font-medium text-zinc-100">{s.value}</p>
+      <ModalBody>
+        {entry.prompt && (
+          <div className="rounded-2xl bg-emerald-400/[0.06] p-4 ring-1 ring-emerald-300/10">
+            <p className="font-serif text-sm italic leading-relaxed text-zinc-300">{entry.prompt}</p>
           </div>
-        ))}
-      </div>
+        )}
 
-      <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={edit}
-          className="flex flex-1 items-center justify-center gap-2 rounded-full bg-emerald-400 px-5 py-2.5 text-sm font-medium text-black transition hover:bg-emerald-300"
-        >
-          <Pencil className="size-4" /> Edit
-        </button>
-        <button
-          type="button"
-          onClick={remove}
-          className="flex items-center justify-center gap-2 rounded-full bg-rose-400/10 px-5 py-2.5 text-sm font-medium text-rose-300 transition hover:bg-rose-400/20"
-        >
-          <Trash2 className="size-4" /> Delete
-        </button>
-      </div>
-    </div>
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-200">{entry.content}</p>
+
+        <div className="grid grid-cols-3 gap-2">
+          {stats.map((s) => (
+            <div key={s.label} className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-3">
+              <p className="text-[10px] uppercase tracking-wider text-zinc-500">{s.label}</p>
+              <p className="mt-1 text-sm font-medium text-zinc-100">{s.value}</p>
+            </div>
+          ))}
+        </div>
+      </ModalBody>
+
+      <ModalFooter
+        start={
+          <ModalButton variant="danger" onClick={remove}>
+            <Trash2 /> Delete
+          </ModalButton>
+        }
+      >
+        <ModalButton accent="#34d399" onClick={edit}>
+          <Pencil /> Edit
+        </ModalButton>
+      </ModalFooter>
+    </>
   );
 }

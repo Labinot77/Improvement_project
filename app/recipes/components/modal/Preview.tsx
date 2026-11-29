@@ -2,11 +2,11 @@
 
 import { Pencil, Trash2, Utensils } from "lucide-react";
 import { useModal } from "@/providers/Modalprovider";
+import { ModalBody, ModalButton, ModalFooter, ModalHeader } from "@/app/components/Modal";
 import { cover, formatCost, formatTime } from "@/app/recipes/data/main";
 import type { Recipe, RecipeFormValues, RecipeImageChange } from "@/types/Recipies/main";
 
-// Content only. The shell (PREVIEW_SHELL in the provider) draws the rounded panel and
-// the built-in close button, so the header leaves room for it on the right.
+// Content only: the provider wraps it in <Modal>.
 interface RecipePreviewModalProps {
   recipe: Recipe;
   onSave: (id: string, values: RecipeFormValues, image?: RecipeImageChange) => void | Promise<void>;
@@ -52,21 +52,10 @@ export function RecipePreviewModal({ recipe, onSave, onDelete, onOpenChange }: R
   ].join(" · ");
 
   return (
-    <div className="relative px-4 text-white lg:px-0">
-      <div className="pointer-events-none absolute -right-16 -top-20 h-44 w-44 rounded-full bg-[#55c487]/15 blur-3xl" />
+    <>
+      <ModalHeader icon={<Utensils />} color="#6ee7b7" title={recipe.title} subtitle={meta} />
 
-      {/* Header */}
-      <div className="relative flex items-center gap-3 border-b border-white/[0.07] p-5 pr-16">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#55c487]/10 text-[#72d9a0]">
-          <Utensils className="h-[18px] w-[18px]" aria-hidden />
-        </div>
-        <div className="min-w-0">
-          <h2 className="truncate text-lg font-semibold">{recipe.title}</h2>
-          <p className="mt-0.5 truncate text-[10px] text-white/30">{meta}</p>
-        </div>
-      </div>
-
-      <div className="max-h-[72vh] overflow-y-auto">
+      <ModalBody className="space-y-0 p-0">
         {/* Cover */}
         <div className="relative h-56 overflow-hidden" style={cover(recipe)}>
           {!recipe.imageUrl?.[0] && (
@@ -124,34 +113,22 @@ export function RecipePreviewModal({ recipe, onSave, onDelete, onOpenChange }: R
             </section>
           </div>
         </div>
-      </div>
+      </ModalBody>
 
-      {/* Footer */}
-      <footer className="flex items-center justify-between border-t border-white/[0.07] bg-black/10 px-5 py-4 sm:px-6">
-        <button
-          type="button"
-          onClick={remove}
-          className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs text-red-300/70 transition hover:bg-red-400/10 hover:text-red-300"
-        >
-          <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete
-        </button>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="rounded-xl px-4 py-2.5 text-xs text-white/40 hover:bg-white/[0.05]"
-          >
-            Close
-          </button>
-          <button
-            type="button"
-            onClick={edit}
-            className="flex items-center gap-2 rounded-xl bg-[#ecf7f0] px-4 py-2.5 text-xs font-semibold text-[#143522]"
-          >
-            <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit recipe
-          </button>
-        </div>
-      </footer>
-    </div>
+      <ModalFooter
+        start={
+          <ModalButton variant="danger" onClick={remove}>
+            <Trash2 /> Delete
+          </ModalButton>
+        }
+      >
+        <ModalButton variant="ghost" onClick={() => onOpenChange(false)}>
+          Close
+        </ModalButton>
+        <ModalButton accent="#6ee7b7" onClick={edit}>
+          <Pencil /> Edit recipe
+        </ModalButton>
+      </ModalFooter>
+    </>
   );
 }

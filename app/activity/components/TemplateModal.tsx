@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { ListOrdered, Plus, Trash2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import ModalHeader from "@/app/components/ModalHeader";
+import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalField } from "@/app/components/Modal";
+import { keepScroll } from "@/lib/keepScroll";
 import { useModal } from "@/providers/Modalprovider";
 import { ACTIVITY_COLOR, COMMON_EXERCISES } from "@/constants/fitness";
 import { removeTemplate, saveTemplate } from "@/app/activity/actions/main";
@@ -12,7 +13,7 @@ import type { WorkoutTemplate } from "@/types/fitness";
 type Row = { key: number; name: string; sets: string; reps: string };
 type Props = { onOpenChange: (open: boolean) => void; template?: WorkoutTemplate };
 
-const FIELD = "h-10 rounded-xl border-white/10 bg-white/[0.04]";
+const FIELD = `${modalField} h-10 px-3`; // compact for the exercise rows
 let nextKey = 0;
 
 // Modal: create or edit one day of the workout program
@@ -39,7 +40,7 @@ export function TemplateModal({ onOpenChange, template }: Props) {
     setDismissLocked(true);
     startTransition(async () => {
       try {
-        const res = await fn();
+        const res = await keepScroll(fn);
         if (res && res.error) return setError(res.error);
         onOpenChange(false);
       } catch {
@@ -51,16 +52,16 @@ export function TemplateModal({ onOpenChange, template }: Props) {
   }
 
   return (
-    <div className="relative overflow-hidden">
+    <>
       <ModalHeader
-        icon={<ListOrdered className="size-4" />}
+        icon={<ListOrdered />}
         color={ACTIVITY_COLOR}
         title={template ? "Edit program day" : "New program day"}
         subtitle="A workout you repeat, like Push, Pull or Legs."
       />
 
-      <div className="relative space-y-5 p-5 sm:p-6">
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Workout name, e.g. Push day" className={`${FIELD} h-11`} />
+      <ModalBody>
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Workout name, e.g. Push day" className={modalField} />
 
         <datalist id="template-exercises">
           {COMMON_EXERCISES.map((s) => (
@@ -92,46 +93,43 @@ export function TemplateModal({ onOpenChange, template }: Props) {
         <button
           type="button"
           onClick={() => setRows((rs) => [...rs, { key: nextKey++, name: "", sets: "3", reps: "8" }])}
-          className="flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-100"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-white/10 text-sm text-zinc-400 transition hover:border-white/25 hover:text-zinc-100"
         >
           <Plus className="size-4" /> Add exercise
         </button>
+      </ModalBody>
 
-        <div className="flex items-center justify-end gap-3 pt-1">
-          {error && (
-            <p role="alert" className="mr-auto text-sm text-red-400">
-              {error}
-            </p>
-          )}
-          {template && (
-            <button
-              type="button"
+      <ModalFooter
+        error={error}
+        start={
+          template && (
+            <ModalButton
+              variant="danger"
+              icon
               aria-label="Delete program day"
               disabled={pending}
               onClick={() => run(() => removeTemplate(template.id))}
-              className="mr-auto grid size-10 place-items-center rounded-full text-zinc-500 hover:bg-red-500/10 hover:text-red-400"
             >
-              <Trash2 className="size-4" />
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() =>
-              run(() =>
-                saveTemplate(template?.id ?? null, {
-                  name,
-                  exercises: rows.map((r) => ({ name: r.name, sets: Number(r.sets), reps: Number(r.reps) })),
-                }),
-              )
-            }
-            className="h-10 rounded-full px-6 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
-            style={{ background: ACTIVITY_COLOR }}
-          >
-            {pending ? "Saving…" : "Save"}
-          </button>
-        </div>
-      </div>
-    </div>
+              <Trash2 />
+            </ModalButton>
+          )
+        }
+      >
+        <ModalButton
+          accent={ACTIVITY_COLOR}
+          disabled={pending}
+          onClick={() =>
+            run(() =>
+              saveTemplate(template?.id ?? null, {
+                name,
+                exercises: rows.map((r) => ({ name: r.name, sets: Number(r.sets), reps: Number(r.reps) })),
+              }),
+            )
+          }
+        >
+          {pending ? "Saving…" : "Save"}
+        </ModalButton>
+      </ModalFooter>
+    </>
   );
 }

@@ -9,14 +9,20 @@ import { ALL_CATEGORIES, ALL_IMPACTS, CATEGORY_META, IMPACT_META } from "@/app/l
 import { formatDate } from "@/lib/mics/date";
 import { getUser } from "@/lib/user/getUser_client";
 import No_access from "@/app/components/NoAccess";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Select, SelectContent, SelectItem,
-  SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import DefaultButton from "@/app/components/DefaultButton";
+  ModalBody,
+  ModalButton,
+  ModalField,
+  ModalFooter,
+  modalField,
+  modalSelect,
+  modalSelectContent,
+  modalTextarea,
+} from "@/app/components/Modal";
+import { useModal } from "@/providers/Modalprovider";
 
-const inputClass =
-  "w-full rounded-xl border border-white/[0.08] bg-[#161616] px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-[#55c487]/50 focus:ring-1 focus:ring-[#55c487]/20 transition-all";
+export const LESSON_COLOR = "#55c487";
 
 export type LessonFormValues = {
   title: string;
@@ -28,125 +34,139 @@ export type LessonFormValues = {
 
 interface Props {
   initial?: Lesson;
-  selectedDate?: string;   // controlled from parent (calendar)
-  onSave: (values: LessonFormValues) => void;
-  onCancel?: () => void;
+  selectedDate?: string; // controlled from parent (calendar)
+  onSave: (values: LessonFormValues) => void | Promise<void>;
 }
 
-export function LessonFormModal({ initial, selectedDate, onSave, onCancel }: Props) {
-  const [title, setTitle]       = useState(initial?.title ?? "");
-  const [body, setBody]         = useState(initial?.body ?? "");
+// Body + footer of the lesson modal (the header lives in Modal/Edit.tsx)
+export function LessonFormModal({ initial, selectedDate, onSave }: Props) {
+  const { setDismissLocked } = useModal();
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [body, setBody] = useState(initial?.body ?? "");
   const [category, setCategory] = useState<LessonCategory>(initial?.category ?? "Life");
-  const [impact, setImpact]     = useState<LessonImpact>(initial?.impact ?? "medium");
-  const [saved, setSaved]       = useState(false);
+  const [impact, setImpact] = useState<LessonImpact>(initial?.impact ?? "medium");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { isLoggedIn } = getUser();
 
   // Use selectedDate from calendar, fall back to initial date or today
   const date = initial?.date ?? selectedDate ?? formatDate(new Date());
 
-  function handleSave() {
-    if (!title.trim()) return;
-    onSave({ title: title.trim(), body: body.trim(), category, impact, date });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
-    if (!initial) {
-      setTitle(""); setBody(""); setCategory("Life"); setImpact("medium");
+  async function handleSave() {
+    if (!title.trim() || saving) return;
+    setSaving(true);
+    setError(null);
+    setDismissLocked(true);
+    try {
+      await onSave({ title: title.trim(), body: body.trim(), category, impact, date });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't save the lesson.");
+    } finally {
+      setSaving(false);
+      setDismissLocked(false);
     }
   }
 
+  const locked = !isLoggedIn ? "pointer-events-none select-none blur-sm" : "";
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className={!isLoggedIn ? "blur-sm pointer-events-none select-none" : ""}>
+    <>
+      <ModalBody className="relative">
+        <div className={`space-y-5 ${locked}`}>
+          <ModalField label="Lesson" htmlFor="lesson-title">
+            <Input
+              id="lesson-title"
+              autoFocus
+              placeholder="What did you learn?"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSave()}
+              className={modalField}
+            />
+          </ModalField>
 
-        <Input
-          type="text"
-          placeholder="What did you learn?"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSave()}
-          className={inputClass}
-        />
+          <ModalField label={<>Details <span className="text-zinc-600">(optional)</span></>} htmlFor="lesson-body">
+            <Textarea
+              id="lesson-body"
+              placeholder="Describe the lesson, context, what happened and what you'll do differently…"
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              rows={4}
+              className={modalTextarea}
+            />
+          </ModalField>
 
-        <Textarea
-          placeholder="Describe the lesson, context, what happened and what you'll do differently…"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          rows={4}
-          className={`${inputClass} resize-none mt-3`}
-        />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <ModalField label="Category" htmlFor="lesson-category">
+              <Select value={category} onValueChange={(v) => setCategory(v as LessonCategory)}>
+                <SelectTrigger id="lesson-category" className={modalSelect}>
+                  <SelectValue>
+                    <span className="flex items-center gap-2">
+                      <span>{CATEGORY_META[category].icon}</span>
+                      <span>{category}</span>
+                    </span>
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent className={modalSelectContent}>
+                  {ALL_CATEGORIES.filter((c) => c !== "All").map((cat) => (
+                    <SelectItem key={cat} value={cat} className="focus:bg-white/[0.06] focus:text-zinc-100">
+                      <span className="flex items-center gap-2">
+                        <span>{CATEGORY_META[cat].icon}</span>
+                        <span style={{ color: CATEGORY_META[cat].color }}>{cat}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </ModalField>
 
-        {/* Category */}
-        <div className="flex flex-col gap-1.5 mt-3">
-          <p className="text-xs font-medium text-zinc-500">Category</p>
-          <Select value={category} onValueChange={(v) => setCategory(v as LessonCategory)}>
-            <SelectTrigger className="rounded-xl border border-white/[0.08] bg-[#161616] text-sm text-zinc-100 focus:ring-[#55c487]/20 focus:border-[#55c487]/50">
-              <SelectValue>
-                <span className="flex items-center gap-2">
-                  <span>{CATEGORY_META[category].icon}</span>
-                  <span>{category}</span>
-                </span>
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent className="border-white/[0.08] bg-[#161616] text-zinc-100">
-              {ALL_CATEGORIES.map((cat) => (
-                <SelectItem key={cat} value={cat} className="focus:bg-white/[0.06] focus:text-zinc-100">
-                  <span className="flex items-center gap-2">
-                    <span>{CATEGORY_META[cat].icon}</span>
-                    <span style={{ color: CATEGORY_META[cat].color }}>{cat}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Impact */}
-        <div className="flex flex-col gap-1.5 mt-3">
-          <p className="text-xs font-medium text-zinc-500">Impact</p>
-          <div className="flex gap-1.5">
-            {ALL_IMPACTS.map((imp) => (
-              <DefaultButton
-                key={imp}
-                onClick={() => setImpact(imp)}
-                className="flex-1 rounded-xl text-xs font-medium transition-all"
-                style={{
-                  borderColor: impact === imp ? IMPACT_META[imp].color : "rgba(255,255,255,0.06)",
-                  background:  impact === imp ? `${IMPACT_META[imp].color}20` : "transparent",
-                  color:       impact === imp ? IMPACT_META[imp].color : "#71717a",
-                }}
-              >
-                {IMPACT_META[imp].label}
-              </DefaultButton>
-            ))}
+            <ModalField label="Impact">
+              <div className="grid h-11 grid-cols-3 gap-1.5">
+                {ALL_IMPACTS.map((imp) => {
+                  const active = impact === imp;
+                  const { color, label } = IMPACT_META[imp];
+                  return (
+                    <button
+                      key={imp}
+                      type="button"
+                      onClick={() => setImpact(imp)}
+                      className="rounded-xl border text-xs font-medium transition"
+                      style={{
+                        borderColor: active ? color : "rgba(255,255,255,0.08)",
+                        background: active ? `${color}20` : "transparent",
+                        color: active ? color : "#71717a",
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </ModalField>
           </div>
         </div>
 
-        {/* Date label — read-only */}
-        <p className="text-xs text-zinc-600 mt-2">
-          Logging for{" "}
-          <span className="text-zinc-400">
-            {new Date(date + "T12:00:00").toLocaleDateString("en-US", {
-              weekday: "long", month: "long", day: "numeric",
-            })}
-          </span>
-        </p>
+        {!isLoggedIn && <No_access />}
+      </ModalBody>
 
-        <DefaultButton
-          onClick={handleSave}
-          disabled={!title.trim()}
-          className="mt-3 flex w-full rounded-xl font-semibold transition-all disabled:opacity-30"
-          style={{
-            background: saved ? "rgba(85,196,135,0.28)" : "rgba(85,196,135,0.15)",
-            border:     `1px solid ${saved ? "rgba(85,196,135,0.5)" : "rgba(85,196,135,0.3)"}`,
-            color:      saved ? "#a7f3c8" : "#72d9a0",
-          }}
-        >
-          <Save className="size-4" />
-          {saved ? "Saved!" : initial ? "Update lesson" : "Save lesson"}
-        </DefaultButton>
-      </div>
-
-      {!isLoggedIn && <No_access />}
-    </div>
+      <ModalFooter
+        error={error}
+        start={
+          !error && (
+            <p className="text-xs text-zinc-500">
+              Logging for{" "}
+              <span className="text-zinc-300">
+                {new Date(date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+              </span>
+            </p>
+          )
+        }
+      >
+        <ModalButton accent={LESSON_COLOR} onClick={handleSave} disabled={!title.trim() || saving || !isLoggedIn}>
+          <Save />
+          {saving ? "Saving…" : initial ? "Update lesson" : "Save lesson"}
+        </ModalButton>
+      </ModalFooter>
+    </>
   );
 }

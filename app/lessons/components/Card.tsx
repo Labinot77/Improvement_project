@@ -9,7 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 interface Props {
   lesson: Lesson;
-  onUpdate: (id: string, values: LessonFormValues) => void;
+  onUpdate: (id: string, values: LessonFormValues) => void | Promise<void>;
   onDelete: () => void;
 }
 

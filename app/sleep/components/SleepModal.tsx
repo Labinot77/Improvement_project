@@ -4,16 +4,22 @@ import { useState, useTransition } from "react";
 import { Moon, Sun, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import ModalHeader from "@/app/components/ModalHeader";
+import {
+  ModalBody,
+  ModalButton,
+  ModalFooter,
+  ModalHeader,
+  modalField,
+  modalLabel,
+  modalTextarea,
+} from "@/app/components/Modal";
+import { keepScroll } from "@/lib/keepScroll";
 import { useModal } from "@/providers/Modalprovider";
 import { SLEEP_COLOR, TARGET_HOURS } from "@/constants/sleep/main";
 import { today } from "@/lib/mics/date";
 import { removeSleep, saveSleep } from "@/app/sleep/actions/main";
 import { calcDuration, formatDuration } from "@/app/sleep/data/main";
 import type { SleepEntry } from "@/types/sleep";
-
-const FIELD = "h-11 rounded-2xl border-white/10 bg-white/[0.04]";
-const LABEL = "mb-2 flex items-center gap-1.5 text-xs font-medium text-zinc-500";
 
 type Props = { onOpenChange: (open: boolean) => void; date?: string; entry?: SleepEntry };
 
@@ -35,7 +41,7 @@ export function SleepModal({ onOpenChange, date: initialDate, entry }: Props) {
     setDismissLocked(true);
     startTransition(async () => {
       try {
-        const res = await fn();
+        const res = await keepScroll(fn);
         if (res && res.error) return setError(res.error);
         onOpenChange(false);
       } catch {
@@ -47,44 +53,44 @@ export function SleepModal({ onOpenChange, date: initialDate, entry }: Props) {
   }
 
   return (
-    <div className="relative overflow-hidden">
+    <>
       <ModalHeader
-        icon={<Moon className="size-4" />}
+        icon={<Moon />}
         color={SLEEP_COLOR}
         title={entry ? "Edit night" : "Log a night"}
         subtitle="When did you fall asleep and wake up?"
       />
 
-      <div className="relative space-y-5 p-6">
-        <div>
-          <span className={LABEL}>Night of</span>
+      <ModalBody>
+        <label className="block">
+          <span className={modalLabel}>Night of</span>
           <Input
             type="date"
             value={date}
             max={today()}
             disabled={!!entry}
             onChange={(e) => setDate(e.target.value)}
-            className={FIELD}
+            className={modalField}
           />
-        </div>
+        </label>
 
         <div className="grid grid-cols-2 gap-4">
-          <label>
-            <span className={LABEL}>
+          <label className="block">
+            <span className={modalLabel}>
               <Moon className="size-3.5" /> Bedtime
             </span>
-            <Input type="time" value={bedtime} onChange={(e) => setBedtime(e.target.value)} className={FIELD} />
+            <Input type="time" value={bedtime} onChange={(e) => setBedtime(e.target.value)} className={modalField} />
           </label>
-          <label>
-            <span className={LABEL}>
+          <label className="block">
+            <span className={modalLabel}>
               <Sun className="size-3.5" /> Wake up
             </span>
-            <Input type="time" value={wakeTime} onChange={(e) => setWakeTime(e.target.value)} className={FIELD} />
+            <Input type="time" value={wakeTime} onChange={(e) => setWakeTime(e.target.value)} className={modalField} />
           </label>
         </div>
 
         {/* Live preview against target */}
-        <div className="rounded-2xl bg-white/[0.04] p-4">
+        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] p-4">
           <div className="flex items-baseline justify-between">
             <span className="text-2xl font-semibold tabular-nums">{formatDuration(hours)}</span>
             <span className="text-sm text-zinc-500">of {TARGET_HOURS}h target</span>
@@ -94,42 +100,44 @@ export function SleepModal({ onOpenChange, date: initialDate, entry }: Props) {
           </div>
         </div>
 
-        <Textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Dreams, wake-ups, caffeine, screens…"
-          rows={3}
-          className="resize-none rounded-2xl border-white/10 bg-white/[0.04]"
-        />
+        <label className="block">
+          <span className={modalLabel}>
+            Notes <span className="text-zinc-600">(optional)</span>
+          </span>
+          <Textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Dreams, wake-ups, caffeine, screens…"
+            rows={3}
+            className={modalTextarea}
+          />
+        </label>
+      </ModalBody>
 
-        <div className="flex items-center justify-end gap-3 pt-1">
-          {error && (
-            <p role="alert" className="mr-auto text-sm text-red-400">
-              {error}
-            </p>
-          )}
-          {entry && (
-            <button
-              type="button"
+      <ModalFooter
+        error={error}
+        start={
+          entry && (
+            <ModalButton
+              variant="danger"
+              icon
               aria-label="Delete night"
               disabled={pending}
               onClick={() => run(() => removeSleep(entry.id))}
-              className="mr-auto grid size-10 place-items-center rounded-full text-zinc-500 transition hover:bg-red-500/10 hover:text-red-400"
             >
-              <Trash2 className="size-4" />
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => run(() => saveSleep({ date, bedtime, wakeTime, notes }))}
-            className="h-10 rounded-full px-6 text-sm font-semibold text-[#11131f] transition-opacity hover:opacity-90 disabled:opacity-40"
-            style={{ background: SLEEP_COLOR }}
-          >
-            {pending ? "Saving…" : entry ? "Update night" : "Save night"}
-          </button>
-        </div>
-      </div>
-    </div>
+              <Trash2 />
+            </ModalButton>
+          )
+        }
+      >
+        <ModalButton
+          accent={SLEEP_COLOR}
+          disabled={pending}
+          onClick={() => run(() => saveSleep({ date, bedtime, wakeTime, notes }))}
+        >
+          {pending ? "Saving…" : entry ? "Update night" : "Save night"}
+        </ModalButton>
+      </ModalFooter>
+    </>
   );
 }

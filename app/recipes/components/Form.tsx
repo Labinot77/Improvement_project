@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { ImagePlus, Plus, Trash2, UtensilsCrossed, X } from "lucide-react";
+import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalField, modalLabel, modalTextarea } from "@/app/components/Modal";
 import { useModal } from "@/providers/Modalprovider";
 import { DIFFICULTIES, MEAL_TYPES, dayKey } from "@/app/recipes/data/main";
 import type { Difficulty, Ingredient, MealType, Recipe, RecipeFormValues, RecipeImageChange } from "@/types/Recipies/main";
@@ -23,16 +24,16 @@ async function shrink(file: File): Promise<File> {
   return new File([blob], file.name.replace(/\.\w+$/, "") + ".webp", { type: "image/webp" });
 }
 
-// Content only: ResponsiveModal (from your provider) is the shell.
+// Content only: the provider wraps it in <Modal>.
 interface RecipeFormProps {
   recipe?: Recipe; // present = edit, absent = create
   onSave: (id: string, values: RecipeFormValues, image?: RecipeImageChange) => void | Promise<void>;
   onOpenChange: (open: boolean) => void;
 }
 
-const field =
-  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-emerald-300/40 [color-scheme:dark]";
-const label = "mb-1.5 block text-sm font-medium text-zinc-300";
+const RECIPE_COLOR = "#6ee7b7";
+const field = modalField;
+const label = modalLabel;
 
 export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
   const { setDismissLocked } = useModal();
@@ -126,10 +127,15 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
   }
 
   return (
-    <div className="px-4 lg:px-0">
-      <h2 className="text-xl font-semibold text-zinc-100">{editing ? "Edit recipe" : "Add recipe"}</h2>
+    <>
+      <ModalHeader
+        icon={<UtensilsCrossed />}
+        color={RECIPE_COLOR}
+        title={editing ? "Edit recipe" : "Add recipe"}
+        subtitle="Photo, ingredients and notes. Only the name and cook time are required."
+      />
 
-      <div className="mt-5 max-h-[60dvh] space-y-5 overflow-y-auto px-0.5 pb-1">
+      <ModalBody>
         {/* Photo: click or drop to upload */}
         <div>
           <span className={label}>Photo</span>
@@ -234,22 +240,18 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
         <div>
           <label htmlFor="r-notes" className={label}>Notes</label>
           <textarea id="r-notes" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)}
-            placeholder="Steps, tips, swaps…" className={`${field} resize-y`} />
+            placeholder="Steps, tips, swaps…" className={`${modalTextarea} resize-y`} />
         </div>
+      </ModalBody>
 
-        {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-      </div>
-
-      <div className="mt-6 flex justify-end gap-2">
-        <button type="button" onClick={() => onOpenChange(false)} disabled={pending}
-          className="rounded-full border border-white/10 px-5 py-2.5 text-sm text-zinc-300 transition hover:bg-white/[0.05] disabled:opacity-60">
+      <ModalFooter error={error}>
+        <ModalButton variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>
           Cancel
-        </button>
-        <button type="button" onClick={submit} disabled={pending}
-          className="rounded-full bg-white px-5 py-2.5 text-sm font-medium text-zinc-900 transition hover:bg-zinc-200 disabled:opacity-60">
+        </ModalButton>
+        <ModalButton accent={RECIPE_COLOR} onClick={submit} disabled={pending}>
           {pending ? "Saving…" : editing ? "Save changes" : "Save recipe"}
-        </button>
-      </div>
-    </div>
+        </ModalButton>
+      </ModalFooter>
+    </>
   );
 }

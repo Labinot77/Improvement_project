@@ -5,7 +5,16 @@ import { Dumbbell, Plus, Trash2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import ModalHeader from "@/app/components/ModalHeader";
+import {
+  ModalBody,
+  ModalButton,
+  ModalFooter,
+  ModalHeader,
+  modalField,
+  modalLabel,
+  modalTextarea,
+} from "@/app/components/Modal";
+import { keepScroll } from "@/lib/keepScroll";
 import { useModal } from "@/providers/Modalprovider";
 import {
   ACTIVITY_COLOR,
@@ -31,8 +40,8 @@ type Props = {
   known?: string[];
 };
 
-const FIELD = "h-10 rounded-xl border-white/10 bg-white/[0.04]";
-const LABEL = "mb-2 block text-xs font-medium text-zinc-500";
+const FIELD = `${modalField} h-10 px-3`; // compact for the set rows
+const LABEL = modalLabel;
 let nextKey = 0;
 
 // Sets for an exercise: from the template, weights from last time
@@ -84,7 +93,7 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
     setDismissLocked(true);
     startTransition(async () => {
       try {
-        const res = await logWorkout({
+        const res = await keepScroll(() => logWorkout({
           date,
           workoutName: name,
           durationMins: Number(duration),
@@ -95,7 +104,7 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
             sets: e.sets.map((s) => ({ reps: Number(s.reps), weightKg: Number(s.weightKg) })),
           })),
           cardio: cardioOn ? { type: cardioType, mins: Number(cardioMins), distanceKm: distance ? Number(distance) : null } : null,
-        });
+        }));
         if (res.error) return setError(res.error);
         onOpenChange(false);
       } catch {
@@ -107,23 +116,23 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
   }
 
   return (
-    <div className="relative overflow-hidden">
+    <>
       <ModalHeader
-        icon={<Dumbbell className="size-4" />}
+        icon={<Dumbbell />}
         color={ACTIVITY_COLOR}
         title={template ? template.name : "Log workout"}
         subtitle="Sets, reps and weight. Last time's numbers are pre-filled."
       />
 
-      <div className="relative space-y-6 p-5 sm:p-6">
+      <ModalBody className="space-y-6">
         <div className="grid grid-cols-2 gap-3">
           <label>
             <span className={LABEL}>Workout</span>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Push day" className={FIELD} />
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Push day" className={modalField} />
           </label>
           <label>
             <span className={LABEL}>Date</span>
-            <Input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} className={FIELD} />
+            <Input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} className={modalField} />
           </label>
         </div>
 
@@ -206,7 +215,7 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
           <button
             type="button"
             onClick={() => setExercises((xs) => [...xs, draftFor("", last)])}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-white/10 text-sm text-zinc-400 transition hover:border-white/25 hover:text-zinc-100"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-white/10 text-sm text-zinc-400 transition hover:border-white/25 hover:text-zinc-100"
           >
             <Plus className="size-4" /> Add exercise
           </button>
@@ -291,31 +300,25 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
           </div>
         </div>
 
-        <Textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="How did it feel? Form cues, pain, PR attempts…"
-          rows={2}
-          className="resize-none rounded-2xl border-white/10 bg-white/[0.04]"
-        />
+        <label className="block">
+          <span className={LABEL}>
+            Notes <span className="text-zinc-600">(optional)</span>
+          </span>
+          <Textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="How did it feel? Form cues, pain, PR attempts…"
+            rows={2}
+            className={modalTextarea}
+          />
+        </label>
+      </ModalBody>
 
-        <div className="flex items-center justify-end gap-4">
-          {error && (
-            <p role="alert" className="mr-auto text-sm text-red-400">
-              {error}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={save}
-            disabled={pending}
-            className="h-11 rounded-full px-7 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
-            style={{ background: ACTIVITY_COLOR }}
-          >
-            {pending ? "Saving…" : "Finish workout"}
-          </button>
-        </div>
-      </div>
-    </div>
+      <ModalFooter error={error}>
+        <ModalButton accent={ACTIVITY_COLOR} onClick={save} disabled={pending}>
+          {pending ? "Saving…" : "Finish workout"}
+        </ModalButton>
+      </ModalFooter>
+    </>
   );
 }

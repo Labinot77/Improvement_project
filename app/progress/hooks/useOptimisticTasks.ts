@@ -2,6 +2,7 @@
 
 import { useOptimistic, useTransition } from "react";
 import { removeTask, setTaskCompleted } from "@/app/progress/actions/main";
+import { keepScroll } from "@/lib/keepScroll";
 import type { TodoTask } from "@/types/Progress/progress";
 
 type Action = { type: "toggle"; id: string } | { type: "remove"; id: string };
@@ -19,7 +20,7 @@ export function useOptimisticTasks(tasks: TodoTask[]) {
   function toggle(t: TodoTask) {
     startTransition(async () => {
       apply({ type: "toggle", id: t.id });
-      await setTaskCompleted(t.id, !t.completed);
+      await keepScroll(() => setTaskCompleted(t.id, !t.completed));
     });
   }
 
@@ -27,7 +28,7 @@ export function useOptimisticTasks(tasks: TodoTask[]) {
   function remove(t: TodoTask) {
     startTransition(async () => {
       apply({ type: "remove", id: t.id });
-      await removeTask(t.id);
+      await keepScroll(() => removeTask(t.id));
     });
   }
 

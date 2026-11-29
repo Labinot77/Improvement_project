@@ -8,6 +8,7 @@ import { useModal } from "@/providers/Modalprovider";
 import { ACTIVITY_META, CARDIO_META, INTENSITY_META } from "@/constants/fitness";
 import { CARD } from "@/constants/ui";
 import { removeActivity } from "@/app/activity/actions/main";
+import { keepScroll } from "@/lib/keepScroll";
 import { formatKg, formatMins, volumeOf } from "@/app/activity/data/main";
 import type { Activity } from "@/types/fitness";
 
@@ -44,7 +45,7 @@ export function WorkoutLog({ activities }: { activities: Activity[] }) {
       onConfirm: () =>
         startTransition(async () => {
           remove(a.id);
-          await removeActivity(a.id);
+          await keepScroll(() => removeActivity(a.id));
         }),
     });
   }

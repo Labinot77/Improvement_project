@@ -4,7 +4,9 @@ import { useOptimistic, useTransition } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Lesson } from "@/types/lessons";
 import { removeLesson, saveLesson } from "@/app/lessons/actions/main";
+import { keepScroll } from "@/lib/keepScroll";
 import { LessonCard } from "./Card";
+import type { LessonFormValues } from "./Form_modal";
 
 type Props = { lessons: Lesson[]; emptyText: string };
 
@@ -19,9 +21,12 @@ export function LessonList({ lessons, emptyText }: Props) {
   function deleteLesson(id: string) {
     startTransition(async () => {
       removeLocal(id);
-      await removeLesson(id);
+      await keepScroll(() => removeLesson(id));
     });
   }
+
+  // Save edits without jumping to the top of the page
+  const updateLesson = (id: string, values: LessonFormValues) => keepScroll(() => saveLesson(id, values));
 
   if (items.length === 0)
     return (
@@ -40,7 +45,7 @@ export function LessonList({ lessons, emptyText }: Props) {
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ duration: 0.25 }}
           >
-            <LessonCard lesson={lesson} onUpdate={saveLesson} onDelete={() => deleteLesson(lesson.id)} />
+            <LessonCard lesson={lesson} onUpdate={updateLesson} onDelete={() => deleteLesson(lesson.id)} />
           </motion.div>
         ))}
       </AnimatePresence>

@@ -2,6 +2,7 @@
 
 import { useModal } from "@/providers/Modalprovider";
 import { deleteEntry, saveEntry } from "@/app/journal/actions/main";
+import { keepScroll } from "@/lib/keepScroll";
 import type { JournalEntry, JournalFormValues } from "@/types/journal";
 
 // Open the journal form / preview modals wired to the server actions
@@ -9,12 +10,12 @@ export function useJournalModals() {
   const { open, closeAll } = useModal();
 
   const save = (id: string | null) => async (values: JournalFormValues) => {
-    const res = await saveEntry(id, values);
+    const res = await keepScroll(() => saveEntry(id, values));
     if (res.error) throw new Error(res.error);
   };
 
   const remove = async (id: string) => {
-    const res = await deleteEntry(id);
+    const res = await keepScroll(() => deleteEntry(id));
     if (res.error) throw new Error(res.error);
   };
 

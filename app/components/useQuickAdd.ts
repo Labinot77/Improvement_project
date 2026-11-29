@@ -3,6 +3,7 @@
 import { BookOpen, Dumbbell, ListChecks, Moon, Pencil, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { useModal } from "@/providers/Modalprovider";
 import { today } from "@/lib/mics/date";
+import { keepScroll } from "@/lib/keepScroll";
 import { saveLesson } from "@/app/lessons/actions/main";
 import { useJournalModals } from "@/app/journal/components/useJournalModals";
 import { useRecipeModals } from "@/app/recipes/components/UseRecipeModal";
@@ -24,7 +25,7 @@ export function useQuickAdd(): QuickAction[] {
       label: "Lesson",
       icon: BookOpen,
       color: "#4ade80",
-      run: () => open("lesson", { selectedDate: today(), onSave: (id, v) => void saveLesson(id, v) }),
+      run: () => open("lesson", { selectedDate: today(), onSave: (id, v) => keepScroll(() => saveLesson(id, v)) }),
     },
     { href: "/journal", label: "Journal", icon: Pencil, color: "#34d399", run: () => journal.openForm({ date: today() }) },
     { href: "/recipes", label: "Recipe", icon: UtensilsCrossed, color: "#e9a25c", run: () => recipes.openForm() },

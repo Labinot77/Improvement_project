@@ -10,6 +10,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createTask } from "@/app/progress/actions/main";
+import {
+  ModalBody,
+  ModalButton,
+  ModalField,
+  ModalFooter,
+  ModalHeader,
+  modalField,
+  modalSelect,
+  modalSelectContent,
+  modalTextarea,
+} from "@/app/components/Modal";
+import { keepScroll } from "@/lib/keepScroll";
 import { formatDate, today } from "@/lib/mics/date";
 import { capitalizeFirstLetter } from "@/lib/mics/helpers";
 import { CATEGORIES, DEFAULT_CATEGORY, DUE_DAYS } from "@/constants/progress/template";
@@ -20,12 +32,6 @@ interface Props {
   /** First day offered in the "Due" dropdown (YYYY-MM-DD). Defaults to today. */
   date?: string;
 }
-
-const fieldClass =
-  "w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 text-sm text-zinc-100 placeholder-zinc-600 transition-colors focus:border-white/25 focus:outline-none focus:ring-2 focus:ring-white/10";
-const triggerClass =
-  "h-11 w-full rounded-2xl border-white/10 bg-white/[0.04] px-4 text-sm text-zinc-100 data-[size=default]:h-11";
-const labelClass = "mb-2 block text-xs font-medium text-zinc-500";
 
 // Today + the next few days, keyed by YYYY-MM-DD
 function dueOptions(base: string) {
@@ -60,12 +66,14 @@ export function TaskModal({ onOpenChange, date }: Props) {
 
     startTransition(async () => {
       try {
-        await createTask({
-          date: due,
-          title: capitalizeFirstLetter(clean),
-          description,
-          category,
-        });
+        await keepScroll(() =>
+          createTask({
+            date: due,
+            title: capitalizeFirstLetter(clean),
+            description,
+            category,
+          }),
+        );
         onOpenChange(false);
       } catch {
         setError("Couldn't save the task. Please try again.");
@@ -74,29 +82,16 @@ export function TaskModal({ onOpenChange, date }: Props) {
   }
 
   return (
-    <div className="relative overflow-hidden">
-      {/* Green glow */}
-      <div className="pointer-events-none absolute -right-16 -top-20 size-44 rounded-full bg-[#55c487]/15 blur-3xl" />
+    <>
+      <ModalHeader
+        icon={<Plus />}
+        color="#55c487"
+        title="New task"
+        subtitle="Add the details now. You can always refine them later."
+      />
 
-      {/* Header (pr-16 leaves room for the shell's close button) */}
-      <div className="relative flex items-center gap-3 border-b border-white/[0.07] p-5 pr-16">
-        <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#55c487]/10 text-[#72d9a0]">
-          <Plus className="size-4" />
-        </div>
-        <div>
-          <h2 className="text-lg font-semibold text-zinc-100">New task</h2>
-          <p className="mt-0.5 text-xs text-white/40">
-            Add the details now—you can always refine them later.
-          </p>
-        </div>
-      </div>
-
-      {/* Form */}
-      <div className="relative space-y-4 p-6">
-        <div>
-          <label htmlFor="task-title" className={labelClass}>
-            Task
-          </label>
+      <ModalBody>
+        <ModalField label="Task" htmlFor="task-title">
           <input
             id="task-title"
             autoFocus
@@ -104,34 +99,31 @@ export function TaskModal({ onOpenChange, date }: Props) {
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && save()}
             placeholder="What needs doing?"
-            className={`${fieldClass} h-11`}
+            className={modalField}
           />
-        </div>
+        </ModalField>
 
-        <div>
-          <label htmlFor="task-description" className={labelClass}>
-            Description <span className="text-zinc-600">(optional)</span>
-          </label>
+        <ModalField
+          label={<>Description <span className="text-zinc-600">(optional)</span></>}
+          htmlFor="task-description"
+        >
           <textarea
             id="task-description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
             placeholder="Add any notes or context…"
-            className={`${fieldClass} resize-none py-3`}
+            className={modalTextarea}
           />
-        </div>
+        </ModalField>
 
         <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="task-category" className={labelClass}>
-              Category
-            </label>
+          <ModalField label="Category" htmlFor="task-category">
             <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger id="task-category" className={triggerClass}>
+              <SelectTrigger id="task-category" className={modalSelect}>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="border-white/10 bg-[#1d1e24] text-zinc-100">
+              <SelectContent className={modalSelectContent}>
                 {CATEGORIES.map((c) => (
                   <SelectItem key={c} value={c}>
                     {c}
@@ -139,17 +131,14 @@ export function TaskModal({ onOpenChange, date }: Props) {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </ModalField>
 
-          <div>
-            <label htmlFor="task-due" className={labelClass}>
-              Due
-            </label>
+          <ModalField label="Due" htmlFor="task-due">
             <Select value={due} onValueChange={setDue}>
-              <SelectTrigger id="task-due" className={triggerClass}>
+              <SelectTrigger id="task-due" className={modalSelect}>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="border-white/10 bg-[#1d1e24] text-zinc-100">
+              <SelectContent className={modalSelectContent}>
                 {options.map((o) => (
                   <SelectItem key={o.value} value={o.value}>
                     {o.label}
@@ -157,25 +146,15 @@ export function TaskModal({ onOpenChange, date }: Props) {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </ModalField>
         </div>
+      </ModalBody>
 
-        <div className="flex items-center justify-end gap-4 pt-2">
-          {error && (
-            <p role="alert" className="mr-auto text-sm text-red-400">
-              {error}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={save}
-            disabled={!title.trim() || pending}
-            className="h-10 rounded-full bg-foreground px-6 text-sm font-semibold text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
-          >
-            {pending ? "Saving…" : "Save task"}
-          </button>
-        </div>
-      </div>
-    </div>
+      <ModalFooter error={error}>
+        <ModalButton onClick={save} disabled={!title.trim() || pending}>
+          {pending ? "Saving…" : "Save task"}
+        </ModalButton>
+      </ModalFooter>
+    </>
   );
 }

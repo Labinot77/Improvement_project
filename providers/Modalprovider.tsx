@@ -6,9 +6,9 @@ import { LoginModal } from "@/app/components/dashboard/modal/login";
 import { ProfileModal } from "@/app/components/dashboard/modal/profile";
 import { LessonModal } from "@/app/lessons/components/Modal/Edit";
 import { ConfirmModal } from "@/app/components/dashboard/modal/Confirm";
-import { RecipeForm } from "@/app/recipes/components/Form"; // NEW
+import { RecipeForm } from "@/app/recipes/components/Form";
 import { RecipePreviewModal } from "@/app/recipes/components/modal/Preview";
-import { ResponsiveModal } from "@/app/components/ResponsiveModal";
+import { Modal, type ModalSize } from "@/app/components/Modal";
 import { JournalForm } from "@/app/journal/components/Modal/Form";
 import { JournalPreviewModal } from "@/app/journal/components/Modal/Preview";
 import { TaskModal } from "@/app/progress/components/Create";
@@ -19,8 +19,8 @@ import { SleepModal } from "@/app/sleep/components/SleepModal";
 import type { SleepEntry } from "@/types/sleep";
 import type { Lesson } from "@/types/lessons";
 import type { Recipe, RecipeFormValues, RecipeImageChange } from "@/types/Recipies/main";
-import { LessonFormValues } from "@/app/lessons/components/Form_modal";
-import Preview from "@/app/lessons/components/Modal/Preview";
+import type { LessonFormValues } from "@/app/lessons/components/Form_modal";
+import { LessonPreviewModal } from "@/app/lessons/components/Modal/Preview";
 import type { JournalEntry, JournalFormValues } from "@/types/journal";
 
 /* -------------------------------------------------------------------------- */
@@ -33,12 +33,12 @@ export type ModalProps = {
   lesson: {
     lesson?: Lesson;
     selectedDate?: string;
-    onSave: (id: string | undefined, values: LessonFormValues) => void;
+    onSave: (id: string | undefined, values: LessonFormValues) => void | Promise<void>;
   };
   lesson_preview: {
-    // Add Edit and delete on it. 
+    // Add Edit and delete on it.
     lesson: Lesson;
-  }
+  };
   confirm: {
     onConfirm: () => void | Promise<void>;
     title?: string;
@@ -79,7 +79,7 @@ type Entry = {
 }[ModalName];
 
 /* -------------------------------------------------------------------------- */
-/*  What each modal renders (content only; the shell is ResponsiveModal)      */
+/*  What each modal renders (content only; the shell is <Modal>)              */
 /* -------------------------------------------------------------------------- */
 
 // `base` carries `open` and `onOpenChange`; every modal component accepts them.
@@ -91,8 +91,8 @@ function renderModal(entry: Entry, base: any) {
       return <ProfileModal {...base} />;
     case "lesson":
       return <LessonModal {...base} {...entry.props} />;
-    case "lesson_preview": 
-    return <Preview {...base} {...entry.props} />;
+    case "lesson_preview":
+      return <LessonPreviewModal {...base} {...entry.props} />;
     case "confirm":
       return <ConfirmModal {...base} {...entry.props} />;
     case "progress_create":
@@ -111,7 +111,7 @@ function renderModal(entry: Entry, base: any) {
       return <JournalForm {...base} {...entry.props} />;
     case "journal_preview":
       return <JournalPreviewModal {...base} {...entry.props} />;
-      
+
     default: {
       // Compile error here means a name in ModalProps has no case above
       const unhandled: never = entry;
@@ -121,26 +121,20 @@ function renderModal(entry: Entry, base: any) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Shell options per modal (anything not listed uses ResponsiveModal's       */
-/*  defaults)                                                                 */
+/*  Desktop width per modal (anything not listed is "md")                     */
+/*  sm 448px · md 512px · lg 672px · xl 896px                                 */
 /* -------------------------------------------------------------------------- */
 
-const TASK_SHELL =
-  "sm:max-w-lg max-h-[90dvh] overflow-y-auto gap-0 overflow-hidden rounded-[24px] border-white/[0.11] bg-[#191a1f] p-0 shadow-[0_32px_100px_rgba(0,0,0,.7)] [&>button]:right-5 [&>button]:top-[22px] [&>button]:grid [&>button]:size-8 [&>button]:place-items-center [&>button]:rounded-full [&>button]:bg-white/[0.06] [&>button]:text-white/50 [&>button]:opacity-100 [&>button]:transition [&>button]:hover:rotate-90 [&>button]:hover:bg-white/[0.1] [&>button]:hover:text-white";
-
-const PREVIEW_SHELL = TASK_SHELL.replace("sm:max-w-lg", "sm:max-w-2xl");
-const WIDE_SHELL = TASK_SHELL.replace("sm:max-w-lg", "sm:max-w-4xl");
-
-const SHELL: Partial<Record<ModalName, { desktopClassName?: string; hideHeader?: boolean }>> = {
-  lesson: { desktopClassName: "sm:max-w-lg" },
-  recipe_form: { desktopClassName: "sm:max-w-3xl max-h-[90dvh] overflow-y-auto", hideHeader: true },
-  recipe_preview: { desktopClassName: "sm:max-w-2xl max-h-[90dvh] overflow-y-auto", hideHeader: true },
-  progress_create: { desktopClassName: TASK_SHELL, hideHeader: true },
-  workout_form: { desktopClassName: PREVIEW_SHELL, hideHeader: true },
-  template_form: { desktopClassName: TASK_SHELL, hideHeader: true },
-  sleep_form: { desktopClassName: TASK_SHELL, hideHeader: true },
-  journal_form: { desktopClassName: WIDE_SHELL, hideHeader: true },
-  journal_preview: { desktopClassName: PREVIEW_SHELL, hideHeader: true },
+const SIZE: Partial<Record<ModalName, ModalSize>> = {
+  login: "sm",
+  profile: "sm",
+  confirm: "sm",
+  workout_form: "lg",
+  recipe_form: "lg",
+  recipe_preview: "lg",
+  lesson_preview: "lg",
+  journal_preview: "lg",
+  journal_form: "xl",
 };
 
 /* -------------------------------------------------------------------------- */
@@ -203,14 +197,9 @@ export function ModalProvider({ children }: { children: ReactNode }) {
         }
 
         return (
-          <ResponsiveModal
-            key={entry.id}
-            open
-            onOpenChange={onOpenChange}
-            {...SHELL[entry.name]}
-          >
+          <Modal key={entry.id} open onOpenChange={onOpenChange} size={SIZE[entry.name]}>
             {renderModal(entry, { open: true, onOpenChange })}
-          </ResponsiveModal>
+          </Modal>
         );
       })}
     </ModalContext.Provider>

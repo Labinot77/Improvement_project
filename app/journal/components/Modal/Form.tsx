@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { PenLine, Shuffle } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import ModalHeader from "@/app/components/ModalHeader";
+import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalField, modalLabel } from "@/app/components/Modal";
 import { useModal } from "@/providers/Modalprovider";
 import { MOODS, formatDay, promptForDate, todayISO, wordCount } from "@/constants/journal";
 import type { JournalEntry, JournalFormValues, Mood } from "@/types/journal";
@@ -15,7 +15,7 @@ type Props = {
   onSave: (values: JournalFormValues) => Promise<void>;
 };
 
-const LABEL = "mb-2 block text-xs font-medium text-zinc-500";
+const LABEL = modalLabel;
 
 // Modal: write or edit an entry. Side panel for date/mood/prompt, big writing area
 export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props) {
@@ -63,15 +63,15 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
   }
 
   return (
-    <div className="relative overflow-hidden">
+    <>
       <ModalHeader
-        icon={<PenLine className="size-4" />}
+        icon={<PenLine />}
         color="#34d399"
         title={entry ? "Edit entry" : "New entry"}
         subtitle={formatDay(date, true)}
       />
 
-      <div className="relative grid gap-6 p-6 md:grid-cols-[17rem_minmax(0,1fr)]">
+      <ModalBody className="grid gap-6 space-y-0 md:grid-cols-[15rem_minmax(0,1fr)]">
         {/* Side panel */}
         <div className="space-y-5">
           <div>
@@ -81,7 +81,7 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
               value={date}
               max={todayISO()}
               onChange={(e) => e.target.value && changeDate(e.target.value)}
-              className="h-11 rounded-2xl border-white/10 bg-white/[0.04] [color-scheme:dark]"
+              className={modalField}
             />
           </div>
 
@@ -93,7 +93,7 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
                   key={m.value}
                   type="button"
                   onClick={() => setMood(m.value)}
-                  className={`flex flex-col items-center gap-1 rounded-2xl px-2 py-2 text-xs transition md:flex-row md:gap-3 md:px-3 md:text-sm ${
+                  className={`flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-xs transition md:flex-row md:gap-3 md:px-3 md:text-sm ${
                     mood === m.value
                       ? "bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/40"
                       : "bg-white/[0.03] text-zinc-400 hover:text-zinc-200"
@@ -126,24 +126,19 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="Write freely…"
-            className="min-h-64 w-full flex-1 resize-none rounded-2xl bg-white/[0.03] p-4 text-[15px] leading-relaxed text-zinc-100 outline-none ring-1 ring-white/[0.06] placeholder:text-zinc-600 focus:ring-emerald-300/40 md:min-h-80"
+            className="min-h-64 w-full flex-1 resize-none rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-[15px] leading-relaxed text-zinc-100 outline-none placeholder:text-zinc-600 focus-visible:border-white/25 focus-visible:ring-2 focus-visible:ring-white/10 md:min-h-80"
           />
-
-          <div className="flex items-center justify-between gap-3">
-            <p className={`text-sm ${error ? "text-rose-300" : "text-zinc-500"}`}>
-              {error ?? `${words} ${words === 1 ? "word" : "words"}`}
-            </p>
-            <button
-              type="button"
-              onClick={save}
-              disabled={saving}
-              className="h-10 rounded-full bg-emerald-400 px-6 text-sm font-semibold text-black transition hover:bg-emerald-300 disabled:opacity-50"
-            >
-              {saving ? "Saving…" : "Save entry"}
-            </button>
-          </div>
         </div>
-      </div>
-    </div>
+      </ModalBody>
+
+      <ModalFooter
+        error={error}
+        start={!error && <p className="text-sm text-zinc-500">{`${words} ${words === 1 ? "word" : "words"}`}</p>}
+      >
+        <ModalButton accent="#34d399" onClick={save} disabled={saving}>
+          {saving ? "Saving…" : "Save entry"}
+        </ModalButton>
+      </ModalFooter>
+    </>
   );
 }
