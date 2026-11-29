@@ -21,7 +21,6 @@ import { PillarTrend } from "./components/PillarTrend";
 import { WeekdayScore } from "./components/WeekdayScore";
 import { Connections } from "./components/Connections";
 
-// Good morning / afternoon / evening
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
@@ -49,7 +48,6 @@ export default async function OverviewPage() {
         </p>
       )}
 
-      <QuickAdd />
       <PillarCards cards={pillarCards(score.days)} />
       <OverviewBoard days={score.days} avg={score.avg} />
 
