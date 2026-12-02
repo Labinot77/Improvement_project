@@ -10,7 +10,7 @@ export default function FocusTip() {
 
   return (
     <section className="rounded-xl border border-border bg-card p-6 shadow-card sm:p-8">
-      <p className="text-xs font-medium text-sage">
+      <p className="text-xs font-medium text-brand">
         Focus tip
       </p>
       <p className="mt-5 text-xl leading-relaxed text-foreground">

@@ -76,7 +76,7 @@ export function DayBreakdown({ day }: { day: DayFacts }) {
           {isToday && (
             <div className="mt-6 border-t border-border pt-5">
               {todo.length === 0 ? (
-                <p className="flex items-center gap-2 text-sage">
+                <p className="flex items-center gap-2 text-brand">
                   <Check className="size-4" /> Everything covered today.
                 </p>
               ) : (

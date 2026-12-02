@@ -1,4 +1,5 @@
-import { ChevronDown } from "lucide-react";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getOverviewData } from "@/app/main/store/main";
 import { getUser } from "@/lib/user/getUser_server";
 import { CONNECTION_DAYS } from "@/constants/main/overview";
@@ -15,7 +16,9 @@ import {
 } from "@/app/main/data/main";
 import { Greeting } from "./components/home/Greeting";
 import { TodayCard } from "./components/home/TodayCard";
-import { ActivityWidget, JournalWidget, LessonWidget, RecipesWidget, ScoreWidget, SleepWidget } from "./components/home/Widgets";
+import { ActivityWidget, JournalWidget, LessonWidget, RecipesWidget, RoutineWidget, ScoreWidget, SleepWidget } from "./components/home/Widgets";
+import { Insights } from "./components/home/Insights";
+import { getRoutine } from "@/app/progress/store/routine";
 import { PillarCards } from "./components/PillarCards";
 import { OverviewBoard } from "./components/OverviewBoard";
 import { CoachNotes } from "./components/CoachNotes";
@@ -26,7 +29,7 @@ import { Connections } from "./components/Connections";
 
 // Dashboard: your day at a glance, one card per area, deeper insights one click away
 export default async function DashboardPage() {
-  const [data, user] = await Promise.all([getOverviewData(), getUser()]);
+  const [data, user, routine] = await Promise.all([getOverviewData(), getUser(), getRoutine()]);
   const score = scoreSummary(data);
   const long = buildDays(data, CONNECTION_DAYS);
   const name = user?.user_metadata?.user_name as string | undefined;
@@ -36,49 +39,45 @@ export default async function DashboardPage() {
       <Greeting name={name} />
 
       {data.error && (
-        <p className="rounded-xl border border-destructive/25 bg-destructive/10 px-5 py-4 text-sm text-destructive">
-          Some data couldn&apos;t load: {data.error}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertTitle>Some data couldn&apos;t load</AlertTitle>
+          <AlertDescription>{data.error}</AlertDescription>
+        </Alert>
       )}
 
-      <div className="grid gap-4 sm:gap-5 lg:grid-cols-3">
-        <TodayCard tasks={data.todayTasks} upcoming={data.upcoming} />
-        <div className="grid gap-4 sm:gap-5">
-          <ScoreWidget score={score.today.score} weekAvg={score.weekAvg} />
-          <LessonWidget lesson={data.latestLesson} />
-        </div>
+      {/*
+        12 columns on wide screens:
+        Today (5, two rows tall) | Sleep (4)           | Activity (3)
+                                 | Non-negotiables (4) | Day score (3)
+        Journal (4)              | Recipes (5)         | Latest lesson (3)
+      */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12 xl:gap-5">
+        <TodayCard tasks={data.todayTasks} upcoming={data.upcoming} className="md:col-span-6 xl:col-span-5 xl:row-span-2" />
+        <SleepWidget entries={data.sleep} className="md:col-span-6 lg:col-span-3 xl:col-span-4" />
+        <ActivityWidget activities={data.activities} className="md:col-span-3 xl:col-span-3" />
+        <RoutineWidget items={routine.items} checks={routine.checks} className="md:col-span-3 lg:col-span-3 xl:col-span-4" />
+        <ScoreWidget score={score.today.score} weekAvg={score.weekAvg} className="md:col-span-3 xl:col-span-3" />
 
-        <SleepWidget entries={data.sleep} />
-        <ActivityWidget activities={data.activities} />
-        <JournalWidget entry={data.latestEntry} />
-
-        <RecipesWidget recipes={data.recentRecipes} />
+        <JournalWidget entry={data.latestEntry} className="md:col-span-3 xl:col-span-4" />
+        <RecipesWidget recipes={data.recentRecipes} className="md:col-span-6 lg:order-last xl:order-none xl:col-span-5" />
+        <LessonWidget lesson={data.latestLesson} className="md:col-span-6 lg:col-span-3 xl:col-span-3" />
       </div>
 
       {/* Secondary: the full analysis, collapsed by default */}
-      <details id="insights" className="group scroll-mt-20">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-4 shadow-card transition-colors hover:bg-muted/50 sm:px-6 [&::-webkit-details-marker]:hidden">
-          <span>
-            <span className="block text-[15px] font-medium">Insights &amp; patterns</span>
-            <span className="block text-sm text-muted-foreground">Trends across areas, your weekly balance, and what affects what.</span>
-          </span>
-          <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-        </summary>
-
-        <div className="mt-5 space-y-5">
-          <PillarCards cards={pillarCards(score.days)} />
-          <OverviewBoard days={score.days} avg={score.avg} />
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-            <CoachNotes notes={coachNotes(data)} />
-            <PillarTrend rows={pillarTrend(score.days)} />
-          </div>
-          <div className="grid gap-5 md:grid-cols-2">
-            <BalanceRadar rows={weeklyBalance(score.days)} />
-            <WeekdayScore rows={weekdayScores(long)} />
-          </div>
-          <Connections items={findConnections(data)} />
+      <Insights>
+        <PillarCards cards={pillarCards(score.days)} />
+        <OverviewBoard days={score.days} avg={score.avg} />
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <CoachNotes notes={coachNotes(data)} />
+          <PillarTrend rows={pillarTrend(score.days)} />
         </div>
-      </details>
+        <div className="grid gap-5 md:grid-cols-2">
+          <BalanceRadar rows={weeklyBalance(score.days)} />
+          <WeekdayScore rows={weekdayScores(long)} />
+        </div>
+        <Connections items={findConnections(data)} />
+      </Insights>
     </div>
   );
 }

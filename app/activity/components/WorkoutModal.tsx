@@ -28,6 +28,9 @@ import { today } from "@/lib/mics/date";
 import { logWorkout } from "@/app/activity/actions/main";
 import type { CardioType, IntensityLevel, WorkoutSet, WorkoutTemplate } from "@/types/fitness";
 import { tint } from "@/lib/color";
+import { toast } from "sonner";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Switch } from "@/components/ui/switch";
 
 type Last = Record<string, Pick<WorkoutSet, "reps" | "weightKg">[]>;
 type SetDraft = { reps: string; weightKg: string };
@@ -108,6 +111,7 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
         }));
         if (res.error) return setError(res.error);
         onOpenChange(false);
+        toast.success("Workout logged", { description: name || undefined });
       } catch {
         setError("Couldn't save the workout. Try again.");
       } finally {
@@ -133,7 +137,7 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
           </label>
           <label>
             <span className={LABEL}>Date</span>
-            <Input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} className={modalField} />
+            <DatePicker value={date} max={today()} onChange={setDate} aria-label="Date" />
           </label>
         </div>
 
@@ -224,16 +228,13 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
 
         {/* Cardio */}
         <div className="rounded-xl border border-border p-3 sm:p-4">
-          <button
-            type="button"
-            onClick={() => setCardioOn((v) => !v)}
-            className="flex w-full items-center justify-between text-sm"
-          >
-            <span className="font-medium text-foreground">Cardio</span>
-            <span className={`rounded-md px-3 py-1 text-xs ${cardioOn ? "bg-primary/20 text-sage" : "bg-foreground/[0.05] text-muted-foreground"}`}>
-              {cardioOn ? "Included" : "Add cardio"}
+          <label className="flex w-full cursor-pointer items-center justify-between gap-3 text-sm">
+            <span>
+              <span className="block font-medium text-foreground">Cardio</span>
+              <span className="block text-xs text-muted-foreground">{cardioOn ? "Included in this session" : "Add a cardio block"}</span>
             </span>
-          </button>
+            <Switch checked={cardioOn} onCheckedChange={setCardioOn} aria-label="Include cardio" />
+          </label>
           {cardioOn && (
             <div className="mt-4 space-y-3">
               <ToggleGroup
@@ -315,7 +316,7 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
         </label>
       </ModalBody>
 
-      <ModalFooter error={error}>
+      <ModalFooter cancel error={error}>
         <ModalButton accent={ACTIVITY_COLOR} onClick={save} disabled={pending}>
           {pending ? "Saving…" : "Finish workout"}
         </ModalButton>

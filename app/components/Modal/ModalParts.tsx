@@ -5,7 +5,9 @@ import { tint } from "@/lib/color";
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
+import { AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { Label } from "@/components/ui/label";
 import { useModalShell } from "./Modal";
 
 /* -------------------------------------------------------------------------- */
@@ -26,8 +28,9 @@ interface HeaderProps {
 
 export function ModalHeader({ title, subtitle, icon, color = "var(--primary)", aside, eyebrow }: HeaderProps) {
   const { surface } = useModalShell();
-  const Title = surface === "drawer" ? DrawerTitle : DialogTitle;
-  const Description = surface === "drawer" ? DrawerDescription : DialogDescription;
+  // Sheet and Dialog share Radix Dialog's Title; drawer and alert have their own
+  const Title = surface === "drawer" ? DrawerTitle : surface === "alert" ? AlertDialogTitle : DialogTitle;
+  const Description = surface === "drawer" ? DrawerDescription : surface === "alert" ? AlertDialogDescription : DialogDescription;
 
   return (
     <div
@@ -40,7 +43,7 @@ export function ModalHeader({ title, subtitle, icon, color = "var(--primary)", a
         {icon && (
           <div
             className="grid size-9 shrink-0 place-items-center rounded-lg [&_svg]:size-4"
-            style={{ background: tint(color, 16), color: color === "var(--primary)" ? "var(--sage-text)" : color }}
+            style={{ background: tint(color, 16), color: color === "var(--primary)" ? "var(--brand-text)" : color }}
           >
             {icon}
           </div>
@@ -88,14 +91,16 @@ export function ModalBody({ className, children }: { className?: string; childre
 interface FooterProps {
   /** Shown in red on the left. */
   error?: ReactNode;
+  /** Adds a "Cancel" button (or your label) that closes the sheet. */
+  cancel?: boolean | string;
   /** Left-aligned content, e.g. a delete button or a word count. */
   start?: ReactNode;
   className?: string;
   children?: ReactNode;
 }
 
-export function ModalFooter({ error, start, className, children }: FooterProps) {
-  const { surface } = useModalShell();
+export function ModalFooter({ error, start, cancel, className, children }: FooterProps) {
+  const { surface, close } = useModalShell();
   return (
     <div
       className={cn(
@@ -112,7 +117,16 @@ export function ModalFooter({ error, start, className, children }: FooterProps) 
           </p>
         )}
       </div>
-      {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
+      {(children || cancel) && (
+        <div className="flex shrink-0 items-center gap-2">
+          {cancel && (
+            <ModalButton variant="ghost" onClick={close}>
+              {typeof cancel === "string" ? cancel : "Cancel"}
+            </ModalButton>
+          )}
+          {children}
+        </div>
+      )}
     </div>
   );
 }
@@ -124,7 +138,7 @@ export function ModalFooter({ error, start, className, children }: FooterProps) 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANT: Record<Variant, string> = {
-  primary: "bg-foreground font-semibold text-background hover:opacity-90",
+  primary: "bg-gradient-brand font-medium text-primary-foreground shadow-sm hover:brightness-110",
   secondary: "border border-border text-foreground/80 hover:bg-foreground/[0.05] hover:text-foreground",
   ghost: "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
   danger: "text-destructive/80 hover:bg-destructive/10 hover:text-destructive",
@@ -139,8 +153,9 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function ModalButton({ variant = "primary", accent, icon = false, className, style, type = "button", ...props }: ButtonProps) {
+  // Section accents are all the brand colour now; only a different colour overrides the gradient
   const accentStyle: CSSProperties | undefined =
-    variant === "primary" && accent ? { background: accent, color: "var(--primary-foreground)", ...style } : style;
+    variant === "primary" && accent && accent !== "var(--primary)" ? { background: accent, color: "var(--primary-foreground)", ...style } : style;
 
   return (
     <button
@@ -178,9 +193,9 @@ export const modalSelectContent = "border-border bg-card text-foreground";
 export function ModalField({ label, htmlFor, className, children }: { label: ReactNode; htmlFor?: string; className?: string; children: ReactNode }) {
   return (
     <div className={className}>
-      <label htmlFor={htmlFor} className={modalLabel}>
+      <Label htmlFor={htmlFor} className="mb-2">
         {label}
-      </label>
+      </Label>
       {children}
     </div>
   );

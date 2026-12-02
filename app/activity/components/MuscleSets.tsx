@@ -41,7 +41,7 @@ export function MuscleSets({ rows }: { rows: ReturnType<typeof muscleSets> }) {
         ))}
       </ul>
       {under.length > 0 && rows.some((r) => r.sets > 0) && (
-        <p className="mt-5 text-sm text-sage/90">Under target: {under.join(", ")}</p>
+        <p className="mt-5 text-sm text-brand/90">Under target: {under.join(", ")}</p>
       )}
     </section>
   );

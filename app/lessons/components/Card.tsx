@@ -25,7 +25,7 @@ export function LessonCard({ lesson, onUpdate, onDelete }: Props) {
       onClick={() => open("lesson_preview", { lesson })}
     >
       <div className="flex items-start justify-between gap-4">
-        <span className="rounded-lg bg-primary/10 px-3.5 py-1.5 text-sm text-sage">
+        <span className="rounded-lg bg-primary/10 px-3.5 py-1.5 text-sm text-brand">
           {lesson.category}
         </span>
 

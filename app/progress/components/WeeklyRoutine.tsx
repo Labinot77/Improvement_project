@@ -131,8 +131,7 @@ type Routine = ReturnType<typeof useRoutine>;
 function DayNumber({ day, isToday }: { day: number; isToday: boolean }) {
   return (
     <span
-      className={`grid size-7 place-items-center rounded-full text-sm tabular-nums ${isToday ? "font-medium text-primary-foreground" : "text-foreground/80"}`}
-      style={isToday ? { background: ROUTINE_COLOR } : undefined}
+      className={`grid size-7 place-items-center rounded-full text-sm tabular-nums ${isToday ? "bg-gradient-brand font-medium text-primary-foreground" : "text-foreground/80"}`}
     >
       {day}
     </span>
@@ -237,7 +236,7 @@ function RoutineRow({
         title={future ? "You can tick this off on the day" : undefined}
         onClick={onToggle}
         className="mt-px grid size-[18px] shrink-0 place-items-center rounded-full border transition disabled:cursor-not-allowed disabled:opacity-40"
-        style={done ? { background: ROUTINE_COLOR, borderColor: ROUTINE_COLOR } : { borderColor: "color-mix(in oklab, var(--foreground) 35%, transparent)" }}
+        style={done ? { backgroundImage: "var(--gradient-brand)", borderColor: "transparent" } : { borderColor: "color-mix(in oklab, var(--foreground) 35%, transparent)" }}
       >
         <AnimatePresence>
           {done && (
@@ -315,10 +314,9 @@ function WeekProgress({ done, total, todayDone, todayTotal, range }: { done: num
           <span className="text-xs tabular-nums text-muted-foreground">{range}</span>
         )}
       </div>
-      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-foreground/[0.06]">
+      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-chart-track">
         <motion.div
-          className="h-full rounded-full"
-          style={{ background: ROUTINE_COLOR }}
+          className="h-full rounded-full bg-gradient-progress"
           initial={false}
           animate={{ width: `${pct}%` }}
           transition={{ type: "spring", stiffness: 160, damping: 26 }}
@@ -397,8 +395,7 @@ function Composer({ defaultDay, onAdd }: { defaultDay: number; onAdd: (title: st
         <button
           type="submit"
           disabled={!title.trim() || !picked.length}
-          className="ml-auto flex h-10 items-center gap-1.5 rounded-lg px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-40 lg:ml-0"
-          style={{ background: ROUTINE_COLOR }}
+          className="ml-auto flex h-10 items-center gap-1.5 rounded-lg bg-gradient-brand px-4 text-sm font-medium text-primary-foreground shadow-sm transition hover:brightness-110 disabled:opacity-40 lg:ml-0"
         >
           <Plus className="size-4" /> Add
         </button>

@@ -32,7 +32,7 @@ async function Entries({ filter, q, page }: { filter: JournalFilter; q: string; 
           </p>
         </div>
       ) : (
-        <MotionList className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <MotionList className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {entries.map((e) => (
             <MotionItem key={e.id} className="flex">
               <JournalButton
@@ -47,7 +47,7 @@ async function Entries({ filter, q, page }: { filter: JournalFilter; q: string; 
                 <span className="mt-3 line-clamp-5 block flex-1 text-sm leading-relaxed text-foreground/80">{e.content}</span>
                 <span className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
                   {wordCount(e.content)} words
-                  <span className="text-sage opacity-0 transition group-hover:opacity-100">Open →</span>
+                  <span className="text-brand opacity-0 transition group-hover:opacity-100">Open →</span>
                 </span>
               </JournalButton>
             </MotionItem>

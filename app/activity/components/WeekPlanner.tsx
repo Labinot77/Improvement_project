@@ -60,7 +60,7 @@ export function WeekPlanner({ days, stats, last, known }: Props) {
             } ${d.isFuture ? "opacity-40" : "hover:border-border"}`}
           >
             <span className="text-[11px] text-muted-foreground">{d.label}</span>
-            <span className={`text-lg font-semibold ${d.isToday ? "text-sage" : "text-foreground"}`}>{d.dayNum}</span>
+            <span className={`text-lg font-semibold ${d.isToday ? "text-brand" : "text-foreground"}`}>{d.dayNum}</span>
             <div className="flex flex-1 flex-col items-center gap-1">
               {d.sessions.map((s) => (
                 <span

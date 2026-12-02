@@ -32,7 +32,7 @@ export default function Loading() {
               <h2 className="text-xl font-semibold">Weekly plan</h2>
               <div className={`${pulse} mt-2.5 h-4 w-32 rounded-md`} />
             </div>
-            <Utensils className="size-6 text-sage" aria-hidden />
+            <Utensils className="size-6 text-brand" aria-hidden />
           </div>
 
           <div className="mt-8 flex flex-col gap-4">

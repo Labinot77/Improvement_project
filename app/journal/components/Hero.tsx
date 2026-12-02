@@ -49,7 +49,7 @@ export async function JournalHero() {
               const e = byDate.get(d);
               const future = d > today;
               const cls = `flex flex-col items-center gap-0.5 rounded-xl py-2.5 text-xs transition ${
-                e ? "bg-primary/15 text-sage" : "bg-foreground/[0.03] text-muted-foreground"
+                e ? "bg-primary/15 text-brand" : "bg-foreground/[0.03] text-muted-foreground"
               } ${d === today ? "ring-1 ring-primary/60" : ""}`;
               const inner = (
                 <>

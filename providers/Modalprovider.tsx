@@ -8,7 +8,7 @@ import { LessonModal } from "@/app/lessons/components/Modal/Edit";
 import { ConfirmModal } from "@/app/components/dashboard/modal/Confirm";
 import { RecipeForm } from "@/app/recipes/components/Form";
 import { RecipePreviewModal } from "@/app/recipes/components/modal/Preview";
-import { Modal, type ModalSize } from "@/app/components/Modal";
+import { Modal, type ModalSize, type ModalVariant } from "@/app/components/Modal";
 import { JournalForm } from "@/app/journal/components/Modal/Form";
 import { JournalPreviewModal } from "@/app/journal/components/Modal/Preview";
 import { TaskModal } from "@/app/progress/components/Create";
@@ -125,6 +125,12 @@ function renderModal(entry: Entry, base: any) {
 /*  sm 448px · md 512px · lg 672px · xl 896px                                 */
 /* -------------------------------------------------------------------------- */
 
+// Forms and detail views open as side sheets; these are the exceptions
+const VARIANT: Partial<Record<ModalName, ModalVariant>> = {
+  confirm: "alert",
+  login: "dialog",
+};
+
 const SIZE: Partial<Record<ModalName, ModalSize>> = {
   login: "sm",
   profile: "sm",
@@ -197,7 +203,7 @@ export function ModalProvider({ children }: { children: ReactNode }) {
         }
 
         return (
-          <Modal key={entry.id} open onOpenChange={onOpenChange} size={SIZE[entry.name]}>
+          <Modal key={entry.id} open onOpenChange={onOpenChange} size={SIZE[entry.name]} variant={VARIANT[entry.name]}>
             {renderModal(entry, { open: true, onOpenChange })}
           </Modal>
         );

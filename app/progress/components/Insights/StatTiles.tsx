@@ -16,7 +16,7 @@ function Delta({ value, suffix = "" }: { value: number; suffix?: string }) {
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${
-        up ? "bg-primary/10 text-sage" : "bg-destructive/10 text-destructive"
+        up ? "bg-primary/10 text-brand" : "bg-destructive/10 text-destructive"
       }`}
     >
       <Icon className="size-3" />
@@ -80,7 +80,7 @@ export function StatTiles({ stats }: { stats: ProgressStats }) {
       <Tile
         index={0}
         icon={<Trophy className="size-4" />}
-        tint="bg-primary/10 text-sage"
+        tint="bg-primary/10 text-brand"
         label="Best streak"
         value={stats.bestStreak}
         unit="days"
@@ -89,7 +89,7 @@ export function StatTiles({ stats }: { stats: ProgressStats }) {
       <Tile
         index={1}
         icon={<CalendarRange className="size-4" />}
-        tint="bg-primary/10 text-sage"
+        tint="bg-primary/10 text-brand"
         label="This week"
         value={stats.weekRate}
         unit="%"
@@ -98,7 +98,7 @@ export function StatTiles({ stats }: { stats: ProgressStats }) {
       <Tile
         index={2}
         icon={<Activity className="size-4" />}
-        tint="bg-primary/10 text-sage"
+        tint="bg-primary/10 text-brand"
         label="Momentum"
         value={stats.momentum}
         unit="/100"
@@ -108,7 +108,7 @@ export function StatTiles({ stats }: { stats: ProgressStats }) {
       <Tile
         index={3}
         icon={<CheckCheck className="size-4" />}
-        tint="bg-primary/10 text-sage"
+        tint="bg-primary/10 text-brand"
         label="Completed"
         value={stats.completed30}
         unit="tasks"

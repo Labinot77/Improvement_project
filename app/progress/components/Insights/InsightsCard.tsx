@@ -7,7 +7,7 @@ import { Sparkles } from "lucide-react";
 export function InsightsCard({ insights }: { insights: string[] }) {
   return (
     <section className="rounded-xl border border-border bg-card p-6 shadow-card sm:p-8">
-      <p className="flex items-center gap-2 text-xs font-medium text-sage">
+      <p className="flex items-center gap-2 text-xs font-medium text-brand">
         <Sparkles className="size-3.5" />
         What the data says
       </p>

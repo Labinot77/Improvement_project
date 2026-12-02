@@ -13,7 +13,7 @@ export const TEMPLATE = `## What went well today?
 
 `;
 export const ACCENT = "var(--primary)";
-export const EYEBROW_COLOR = "text-sage";
+export const EYEBROW_COLOR = "text-brand";
 
 export { CARD } from "@/constants/ui";
 

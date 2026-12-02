@@ -1,4 +1,4 @@
-export { Modal, useModalShell, type ModalProps, type ModalSize } from "./Modal";
+export { Modal, useModalShell, type ModalProps, type ModalSize, type ModalVariant } from "./Modal";
 export {
   ModalHeader,
   ModalBody,

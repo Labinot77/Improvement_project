@@ -4,6 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 import { ModalHeader } from "@/app/components/Modal";
 import type { Lesson } from "@/types/lessons";
 import { LESSON_COLOR, LessonFormModal, type LessonFormValues } from "../Form_modal";
+import { toast } from "sonner";
 
 interface Props {
   open: boolean;
@@ -32,6 +33,7 @@ export function LessonModal({ onOpenChange, lesson, selectedDate, onSave }: Prop
         onSave={async (values) => {
           await onSave(lesson?.id, values);
           onOpenChange(false);
+          toast.success(isEditing ? "Lesson updated" : "Lesson saved", { description: values.title });
         }}
       />
     </>

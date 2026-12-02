@@ -5,4 +5,5 @@ export const EYEBROW = "text-sm text-muted-foreground";
 export const AXIS_TICK = { fill: "var(--muted-foreground)", fontSize: 11 };
 export const GRID_STROKE = "var(--border)";
 /** Page wrapper: consistent width and spacing on every page */
-export const PAGE = "mx-auto w-full max-w-6xl space-y-8 px-4 py-6 sm:space-y-10 sm:px-8 sm:py-10";
+/** Page wrapper: wide (up to 1680px) so dashboards use the screen, same on every page */
+export const PAGE = "mx-auto w-full max-w-[1680px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8 2xl:px-10";

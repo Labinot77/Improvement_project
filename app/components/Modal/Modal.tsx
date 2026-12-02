@@ -3,38 +3,47 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import { AlertDialog, AlertDialogContent } from "@/components/ui/alert-dialog";
 import { useIsMobile } from "@/lib/Mobile";
 import { cn } from "@/lib/utils";
 
 /* -------------------------------------------------------------------------- */
-/*  Shared modal shell                                                        */
+/*  Shared overlay shell                                                      */
 /*                                                                            */
-/*  Dialog on desktop (>= lg), bottom Drawer on mobile. The panel is a flex   */
-/*  column: <ModalHeader> and <ModalFooter> stay put while <ModalBody>        */
-/*  scrolls, so long forms never overflow the screen.                         */
+/*  variant "sheet"  (default) forms & details: right-side Sheet on desktop   */
+/*  variant "dialog" focused steps (sign in): centred Dialog on desktop       */
+/*  variant "alert"  confirmations: AlertDialog everywhere                    */
+/*  On phones, sheet and dialog become a bottom drawer.                       */
 /*                                                                            */
 /*  <Modal open onOpenChange size="md">                                       */
-/*    <ModalHeader icon={<Plus />} color="var(--primary)" title="New task" />        */
-/*    <ModalBody>…fields…</ModalBody>                                         */
+/*    <ModalHeader icon={<Plus />} title="New task" subtitle="…" />           */
+/*    <ModalBody>…fields…</ModalBody>       (the only part that scrolls)      */
 /*    <ModalFooter error={error}><ModalButton>Save</ModalButton></ModalFooter>*/
 /*  </Modal>                                                                  */
 /* -------------------------------------------------------------------------- */
 
 export type ModalSize = "sm" | "md" | "lg" | "xl";
+export type ModalVariant = "sheet" | "dialog" | "alert";
 
-/** Desktop max-widths. Mobile is always a full-width drawer. */
-const WIDTH: Record<ModalSize, string> = {
-  sm: "sm:max-w-md", //  448px: confirmations, account
-  md: "sm:max-w-lg", //  512px: short forms
-  lg: "sm:max-w-2xl", // 672px: long forms, previews
-  xl: "sm:max-w-4xl", // 896px: two-column layouts
+// Prefixed like the base SheetContent classes so they override them
+const SHEET_WIDTH: Record<ModalSize, string> = {
+  sm: "data-[side=right]:sm:max-w-[420px]",
+  md: "data-[side=right]:sm:max-w-[480px]",
+  lg: "data-[side=right]:sm:max-w-[600px]",
+  xl: "data-[side=right]:sm:max-w-[820px]",
+};
+const DIALOG_WIDTH: Record<ModalSize, string> = {
+  sm: "sm:max-w-md",
+  md: "sm:max-w-lg",
+  lg: "sm:max-w-2xl",
+  xl: "sm:max-w-4xl",
 };
 
-const PANEL =
-  "flex flex-col gap-0 overflow-hidden border border-border bg-card p-0 text-foreground shadow-xl shadow-black/[0.08] dark:shadow-black/40 ring-0";
+const PANEL = "flex flex-col gap-0 overflow-hidden border-border bg-card p-0 text-foreground";
 
-type Surface = "dialog" | "drawer";
+type Surface = "sheet" | "dialog" | "drawer" | "alert";
 const ModalContext = createContext<{ surface: Surface; close: () => void } | null>(null);
 
 /** Which primitive the modal is rendered with, plus a close() helper. */
@@ -47,55 +56,67 @@ export function useModalShell() {
 export interface ModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Desktop width. Defaults to "md". */
   size?: ModalSize;
-  /** Hide the round close button in the top-right corner. */
+  variant?: ModalVariant;
   hideClose?: boolean;
   className?: string;
   children: ReactNode;
 }
 
-export function Modal({ open, onOpenChange, size = "md", hideClose = false, className, children }: ModalProps) {
+export function Modal({ open, onOpenChange, size = "md", variant = "sheet", hideClose = false, className, children }: ModalProps) {
   const isMobile = useIsMobile();
   const close = () => onOpenChange(false);
-  const surface: Surface = isMobile ? "drawer" : "dialog";
+  const surface: Surface = variant === "alert" ? "alert" : isMobile ? "drawer" : variant;
 
   const body = (
     <ModalContext.Provider value={{ surface, close }}>
-      {!hideClose && <CloseButton surface={surface} onClick={close} />}
+      {!hideClose && surface !== "alert" && <CloseButton surface={surface} onClick={close} />}
       {children}
     </ModalContext.Provider>
   );
 
-  if (isMobile) {
+  if (surface === "alert") {
+    return (
+      <AlertDialog open={open} onOpenChange={onOpenChange}>
+        <AlertDialogContent className={cn("gap-0 p-0", className)}>{body}</AlertDialogContent>
+      </AlertDialog>
+    );
+  }
+
+  if (surface === "drawer") {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent
-          className={cn(
-            PANEL,
-            "rounded-t-xl border-x-0 border-b-0 data-[vaul-drawer-direction=bottom]:max-h-[92dvh]",
-            className,
-          )}
-        >
+        <DrawerContent className={cn(PANEL, "rounded-t-xl border-x-0 border-b-0 data-[vaul-drawer-direction=bottom]:max-h-[92dvh]", className)}>
           {body}
         </DrawerContent>
       </Drawer>
     );
   }
 
+  if (surface === "dialog") {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent showCloseButton={false} className={cn(PANEL, "max-h-[90dvh] w-full rounded-xl border shadow-pop ring-0", DIALOG_WIDTH[size], className)}>
+          {body}
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="right"
         showCloseButton={false}
-        className={cn(PANEL, "max-h-[90dvh] w-full rounded-xl", WIDTH[size], className)}
+        className={cn(PANEL, "shadow-pop data-[side=right]:w-full data-[side=right]:border-l", SHEET_WIDTH[size], className)}
       >
         {body}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }
 
-// Vertically centred on the header's icon (the drawer has a drag handle above it)
+// Lines up with the header icon (the drawer has a drag handle above it)
 function CloseButton({ surface, onClick }: { surface: Surface; onClick: () => void }) {
   return (
     <button

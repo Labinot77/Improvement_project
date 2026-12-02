@@ -30,7 +30,7 @@ export function FilterTabs() {
           href={href(f.key)}
           scroll={false}
           className={`relative shrink-0 rounded-lg px-3.5 py-2 text-sm transition-colors ${
-            active === f.key ? "text-sage" : "text-muted-foreground hover:text-foreground"
+            active === f.key ? "text-brand" : "text-muted-foreground hover:text-foreground"
           }`}
         >
           {active === f.key && (

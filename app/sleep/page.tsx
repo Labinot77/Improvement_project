@@ -7,6 +7,7 @@ import { today } from "@/lib/mics/date";
 import { LastNight } from "./components/LastNight";
 import { RecentNights } from "./components/RecentNights";
 import { PAGE } from "@/constants/ui";
+import LoadError from "@/app/components/LoadError";
 
 // Sleep page: log last night, a few numbers, and the last two weeks
 export default async function SleepPage() {
@@ -47,14 +48,14 @@ export default async function SleepPage() {
       />
 
       {error && (
-        <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-5 py-4 text-destructive">
-          Couldn&apos;t load your nights: {error}
-        </p>
+        <LoadError what="nights" error={error} />
       )}
 
-      <LastNight entry={lastNight} usual={usual} />
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <div className="space-y-6">
+          <LastNight entry={lastNight} usual={usual} />
 
-      <div className={`${CARD} grid grid-cols-3 divide-x divide-border`}>
+          <div className={`${CARD} grid grid-cols-3 divide-x divide-border`}>
         {stats.map((st) => (
           <div key={st.label} className="p-4 sm:p-6">
             <p className="text-xs text-muted-foreground sm:text-sm">{st.label}</p>
@@ -62,9 +63,11 @@ export default async function SleepPage() {
             <p className="mt-1 hidden text-xs text-muted-foreground/75 sm:block">{st.hint}</p>
           </div>
         ))}
-      </div>
+          </div>
+        </div>
 
-      <RecentNights nights={recentNights(entries)} usual={usual} />
+        <RecentNights nights={recentNights(entries)} usual={usual} />
+      </div>
     </div>
   );
 }

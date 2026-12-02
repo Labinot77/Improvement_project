@@ -39,7 +39,14 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --color-sage: var(--sage-text);
+  --color-brand: var(--brand-text);
+  --color-background-2: var(--background-2);
+  --color-elevated: var(--elevated);
+  --color-accent-2: var(--accent-2);
+  --color-accent-3: var(--accent-3);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --shadow-pop: var(--shadow-pop);
   --color-chart-track: var(--chart-track);
   --shadow-card: var(--shadow-card);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -58,102 +65,166 @@ body {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Design tokens                                                             */
-/*  Charcoal + warm off-white neutrals, one muted sage accent.                */
-/*  Use the semantic classes (bg-card, text-muted-foreground, border-border,  */
-/*  bg-primary…) rather than raw colours so both themes stay in sync.        */
+/*  Design tokens: the only place colours are defined.                        */
+/*  Light: warm stone + forest green. Dark: midnight blue-grey + lavender,    */
+/*  teal and blue, with gradients. Components use the semantic names          */
+/*  (bg-card, text-muted-foreground, bg-primary, text-brand…) or the          */
+/*  gradient utilities below, so both themes stay in step.                    */
 /* -------------------------------------------------------------------------- */
 
 :root {
-  --background: #f8f8f5;
-  --foreground: #242622;
-  --card: #ffffff;
-  --card-foreground: #242622;
-  --popover: #ffffff;
-  --popover-foreground: #242622;
+  --background: #eae9e2; /* main background */
+  --background-2: #e3e2d9; /* secondary background: sidebar, wells */
+  --foreground: #252821;
+  --card: #f7f6f0; /* cards, sheets */
+  --card-foreground: #252821;
+  --elevated: #fbfaf6; /* popovers, menus */
+  --popover: #fbfaf6;
+  --popover-foreground: #252821;
 
-  /* Sage: fills, highlights, progress. --sage-text is the readable text shade */
-  --primary: #829681;
-  --primary-foreground: #1c211b; /* charcoal on sage: 5:1, white would only reach 3.2:1 */
-  --sage-text: #5d7160;
-  --sage-soft: #829681;
+  --primary: #557a60; /* forest green */
+  --primary-foreground: #f7f6f0;
+  --brand-text: #4a6c54; /* readable accent text */
+  --accent-2: #879d80; /* muted sage */
+  --accent-3: #b59a6a; /* warm sand */
 
-  --secondary: #f1f1ec;
-  --secondary-foreground: #242622;
-  --muted: #f1f1ec;
-  --muted-foreground: #73766f; /* the brief's #858780, a shade darker so small text passes WCAG AA */
-  --accent: #f1f1ec;
-  --accent-foreground: #242622;
-  --destructive: #b5534a;
-  --border: #eaeae5;
-  --input: #e2e2dc;
-  --ring: #829681;
+  --secondary: #e3e2d9;
+  --secondary-foreground: #252821;
+  --muted: #ebeae3; /* fills inside cards */
+  --muted-foreground: #73776f;
+  --accent: #e6e5dc;
+  --accent-foreground: #252821;
+  --destructive: #b0493f;
+  --success: #557a60;
+  --warning: #a9782f;
+  --border: #d4d3ca;
+  --input: #d4d3ca;
+  --ring: #557a60;
 
-  /* Charts: sage first, then quiet supporting tones */
-  --chart-1: #829681;
-  --chart-2: #c2a77c;
-  --chart-3: #8c97a3;
-  --chart-4: #b98b7c;
-  --chart-5: #b9bcb3;
-  --chart-track: rgba(36, 38, 34, 0.07);
+  --chart-1: #557a60;
+  --chart-2: #879d80;
+  --chart-3: #b59a6a;
+  --chart-4: #a77b6b;
+  --chart-5: #8d97a0;
+  --chart-track: rgba(37, 40, 33, 0.08);
+
+  /* Gradients: solid in light mode, so the same classes work in both themes */
+  --gradient-brand: linear-gradient(135deg, #557a60, #557a60);
+  --gradient-progress: linear-gradient(90deg, #557a60, #6b8c70);
+  --gradient-highlight: linear-gradient(#f7f6f0, #f7f6f0);
+  --gradient-border: linear-gradient(135deg, #d4d3ca, #d4d3ca);
+  --gradient-text: linear-gradient(90deg, #252821, #252821);
+  --page-glow: none;
 
   --radius: 0.625rem; /* lg 10px · xl 14px */
 
-  --sidebar: #f8f8f5;
-  --sidebar-foreground: #242622;
-  --sidebar-primary: #829681;
-  --sidebar-primary-foreground: #1c211b;
-  --sidebar-accent: #eeeee8;
-  --sidebar-accent-foreground: #242622;
-  --sidebar-border: #eaeae5;
-  --sidebar-ring: #829681;
+  --sidebar: #e3e2d9;
+  --sidebar-foreground: #252821;
+  --sidebar-primary: #557a60;
+  --sidebar-primary-foreground: #f7f6f0;
+  --sidebar-accent: #d9d8cd;
+  --sidebar-accent-foreground: #252821;
+  --sidebar-border: #d4d3ca;
+  --sidebar-ring: #557a60;
 
-  --shadow-card: 0 1px 2px rgba(36, 38, 34, 0.04);
+  --shadow-card: 0 1px 2px rgba(37, 40, 33, 0.05);
+  --shadow-pop: 0 12px 32px -12px rgba(37, 40, 33, 0.25);
   color-scheme: light;
 }
 
 .dark {
-  --background: #171916;
-  --foreground: #f0f1eb;
-  --card: #222620;
-  --card-foreground: #f0f1eb;
-  --popover: #262a24;
-  --popover-foreground: #f0f1eb;
+  --background: #11151c; /* deep midnight charcoal */
+  --background-2: #181e28; /* dark blue-grey */
+  --foreground: #f1f3f8;
+  --card: #202938;
+  --card-foreground: #f1f3f8;
+  --elevated: #273344;
+  --popover: #273344;
+  --popover-foreground: #f1f3f8;
 
-  --primary: #91a78b;
-  --primary-foreground: #161a15;
-  --sage-text: #a8bca2;
-  --sage-soft: #91a78b;
+  --primary: #a78bfa; /* electric lavender */
+  --primary-foreground: #14111f;
+  --brand-text: #c4b5fd;
+  --accent-2: #4dd4c7; /* luminous teal */
+  --accent-3: #60a5fa; /* soft blue */
 
-  --secondary: #2a2e27;
-  --secondary-foreground: #f0f1eb;
-  --muted: #2a2e27;
-  --muted-foreground: #9a9e95;
-  --accent: #2a2e27;
-  --accent-foreground: #f0f1eb;
-  --destructive: #d9776a;
-  --border: #333830;
-  --input: #3a3f37;
-  --ring: #91a78b;
+  --secondary: #181e28;
+  --secondary-foreground: #f1f3f8;
+  --muted: #273344;
+  --muted-foreground: #a1acbc;
+  --accent: #2c3a4e;
+  --accent-foreground: #f1f3f8;
+  --destructive: #f87171;
+  --success: #4dd4c7;
+  --warning: #fbbf24;
+  --border: #2d394c;
+  --input: #34425a;
+  --ring: #a78bfa;
 
-  --chart-1: #91a78b;
-  --chart-2: #c9b38a;
-  --chart-3: #8f9aa6;
-  --chart-4: #c29687;
-  --chart-5: #5d6259;
-  --chart-track: rgba(240, 241, 235, 0.07);
+  --chart-1: #a78bfa;
+  --chart-2: #4dd4c7;
+  --chart-3: #60a5fa;
+  --chart-4: #f0abfc;
+  --chart-5: #64748b;
+  --chart-track: rgba(241, 243, 248, 0.08);
 
-  --sidebar: #1b1d1a;
-  --sidebar-foreground: #f0f1eb;
-  --sidebar-primary: #91a78b;
-  --sidebar-primary-foreground: #161a15;
-  --sidebar-accent: #262a24;
-  --sidebar-accent-foreground: #f0f1eb;
-  --sidebar-border: #2b2f29;
-  --sidebar-ring: #91a78b;
+  --gradient-brand: linear-gradient(135deg, #a78bfa, #60a5fa);
+  --gradient-progress: linear-gradient(90deg, #4dd4c7, #60a5fa);
+  --gradient-highlight:
+    radial-gradient(120% 140% at 0% 0%, rgba(167, 139, 250, 0.18), transparent 55%),
+    radial-gradient(90% 120% at 100% 100%, rgba(96, 165, 250, 0.1), transparent 60%),
+    linear-gradient(160deg, #232d3f, #202938);
+  --gradient-border: linear-gradient(135deg, rgba(167, 139, 250, 0.7), rgba(96, 165, 250, 0.35) 60%, rgba(77, 212, 199, 0.5));
+  --gradient-text: linear-gradient(90deg, #c4b5fd, #93c5fd);
+  --page-glow:
+    radial-gradient(1100px 520px at 75% -8%, rgba(167, 139, 250, 0.09), transparent 60%),
+    radial-gradient(800px 480px at 5% 0%, rgba(77, 212, 199, 0.05), transparent 60%);
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --sidebar: #181e28;
+  --sidebar-foreground: #f1f3f8;
+  --sidebar-primary: #a78bfa;
+  --sidebar-primary-foreground: #14111f;
+  --sidebar-accent: #222b3a;
+  --sidebar-accent-foreground: #f1f3f8;
+  --sidebar-border: #232c3b;
+  --sidebar-ring: #a78bfa;
+
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 24px -16px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 24px 48px -16px rgba(0, 0, 0, 0.7);
   color-scheme: dark;
+}
+
+/* Gradient helpers (solid colours in light mode, gradients in dark) */
+@utility bg-gradient-brand {
+  background-image: var(--gradient-brand);
+}
+@utility bg-gradient-progress {
+  background-image: var(--gradient-progress);
+}
+@utility bg-highlight {
+  background-image: var(--gradient-highlight);
+}
+@utility text-gradient {
+  background-image: var(--gradient-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* 1px gradient border for selected / highlighted components */
+@utility border-gradient {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: var(--gradient-border);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
 }
 
 @layer base {
@@ -162,6 +233,8 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+    background-image: var(--page-glow);
+    background-attachment: fixed;
   }
   html {
     @apply font-sans;

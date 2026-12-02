@@ -43,7 +43,11 @@ export function Greeting({ name }: { name?: string }) {
         </p>
         <h1 className="mt-1 text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">
           {hello}
-          {name ? `, ${name}` : ""}
+          {name && (
+            <>
+              , <span className="text-gradient">{name}</span>
+            </>
+          )}
         </h1>
         <p className="mt-1.5 text-[15px] text-muted-foreground">{date ? INTENTIONS[dayOfYear % INTENTIONS.length] : " "}</p>
       </div>
@@ -59,7 +63,7 @@ export function Greeting({ name }: { name?: string }) {
         <button
           type="button"
           onClick={() => open("progress_create", {})}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-3.5 text-sm font-medium text-background transition hover:opacity-90 active:scale-[0.98]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-brand px-3.5 text-sm font-medium text-primary-foreground shadow-sm transition hover:brightness-110 active:scale-[0.98]"
         >
           <Plus className="size-4" /> New task
         </button>

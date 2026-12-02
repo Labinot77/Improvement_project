@@ -2,10 +2,14 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ImagePlus, Plus, Trash2, UtensilsCrossed, X } from "lucide-react";
-import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalField, modalLabel, modalTextarea } from "@/app/components/Modal";
+import { MEAL_META } from "@/constants/recipes";
+import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalField, modalLabel, modalSelect, modalSelectContent, modalTextarea } from "@/app/components/Modal";
 import { useModal } from "@/providers/Modalprovider";
 import { DIFFICULTIES, MEAL_TYPES, dayKey } from "@/app/recipes/data/main";
 import type { Difficulty, Ingredient, MealType, Recipe, RecipeFormValues, RecipeImageChange } from "@/types/Recipies/main";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const MAX_SIDE = 1600; // px, longest edge after resize
 const ACCEPT = "image/jpeg,image/png,image/webp";
@@ -160,7 +164,7 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
               onDragLeave={() => setDragging(false)}
               onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files?.[0]); }}
               className={`flex h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm transition ${
-                dragging ? "border-primary/60 bg-primary/10 text-sage" : "border-border text-muted-foreground hover:border-border hover:text-foreground/80"
+                dragging ? "border-primary/60 bg-primary/10 text-brand" : "border-border text-muted-foreground hover:border-border hover:text-foreground/80"
               }`}>
               <ImagePlus className="size-6" aria-hidden />
               <span>Click or drop a photo</span>
@@ -178,15 +182,33 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label htmlFor="r-meal" className={label}>Meal type</label>
-            <select id="r-meal" value={mealType} onChange={(e) => setMealType(e.target.value as MealType)} className={field}>
-              {MEAL_TYPES.map((m) => <option key={m}>{m}</option>)}
-            </select>
+            <Select value={mealType} onValueChange={(v) => setMealType(v as MealType)}>
+              <SelectTrigger id="r-meal" className={modalSelect}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className={modalSelectContent}>
+                {MEAL_TYPES.map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {MEAL_META[m].icon} {m}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div>
             <label htmlFor="r-diff" className={label}>Difficulty</label>
-            <select id="r-diff" value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)} className={`${field} capitalize`}>
-              {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
-            </select>
+            <Select value={difficulty} onValueChange={(v) => setDifficulty(v as Difficulty)}>
+              <SelectTrigger id="r-diff" className={`${modalSelect} capitalize`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className={modalSelectContent}>
+                {DIFFICULTIES.map((d) => (
+                  <SelectItem key={d} value={d} className="capitalize">
+                    {d}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
@@ -201,7 +223,7 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
           </div>
           <div>
             <label htmlFor="r-date" className={label}>Planned for</label>
-            <input id="r-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={field} />
+            <DatePicker id="r-date" value={date} onChange={setDate} />
           </div>
         </div>
 
@@ -210,9 +232,12 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
           <input id="r-cost" type="number" min={0} step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="e.g. 12.50" className={field} />
         </div>
 
-        <label className="flex items-center gap-2.5 text-sm text-foreground/80">
-          <input type="checkbox" checked={overnight} onChange={(e) => setOvernight(e.target.checked)} className="size-4 accent-primary" />
-          Needs an overnight rest
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5 text-sm">
+          <span>
+            <span className="block font-medium text-foreground">Needs an overnight rest</span>
+            <span className="block text-xs text-muted-foreground">Shown as &ldquo;Overnight&rdquo; instead of a cook time</span>
+          </span>
+          <Switch checked={overnight} onCheckedChange={setOvernight} aria-label="Needs an overnight rest" />
         </label>
 
         <div>
@@ -232,7 +257,7 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
             ))}
           </div>
           <button type="button" onClick={() => setIngredients((l) => [...l, { id: crypto.randomUUID(), name: "", amount: "" }])}
-            className="mt-2 flex items-center gap-1.5 text-sm text-sage hover:text-sage">
+            className="mt-2 flex items-center gap-1.5 text-sm text-brand hover:text-brand">
             <Plus className="size-4" /> Add ingredient
           </button>
         </div>

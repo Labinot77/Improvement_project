@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { subDays } from "date-fns";
 import { Moon, Sun, Trash2 } from "lucide-react";
-import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalField, modalTextarea } from "@/app/components/Modal";
+import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalTextarea } from "@/app/components/Modal";
 import { useModal } from "@/providers/Modalprovider";
 import { DEFAULT_WAKE, SLEEP_COLOR, TARGET_BEDTIME, TARGET_HOURS } from "@/constants/sleep/main";
 import { formatDate, today } from "@/lib/mics/date";
@@ -11,6 +11,7 @@ import { calcDuration, formatDuration, nightLabel } from "@/app/sleep/data/main"
 import type { SleepEntry } from "@/types/sleep";
 import { TimeField } from "./TimeField";
 import { useLogSleep } from "./useLogSleep";
+import { DatePicker } from "@/components/ui/date-picker";
 
 type Props = {
   onOpenChange: (open: boolean) => void;
@@ -40,7 +41,7 @@ export function SleepModal({ onOpenChange, date: initialDate, entry, defaults }:
 
   const chip = (active: boolean) =>
     `h-9 rounded-lg px-3.5 text-sm transition ${
-      active ? "bg-primary/15 text-sage ring-1 ring-primary/40" : "bg-foreground/[0.04] text-muted-foreground hover:text-foreground"
+      active ? "bg-primary/15 text-brand ring-1 ring-primary/40" : "bg-foreground/[0.04] text-muted-foreground hover:text-foreground"
     }`;
 
   return (
@@ -66,14 +67,7 @@ export function SleepModal({ onOpenChange, date: initialDate, entry, defaults }:
               Earlier…
             </button>
             {pickDate && (
-              <input
-                type="date"
-                aria-label="Morning you woke up"
-                value={date}
-                max={today()}
-                onChange={(e) => e.target.value && setDate(e.target.value)}
-                className={`${modalField} h-9 w-auto`}
-              />
+              <DatePicker value={date} max={today()} onChange={setDate} aria-label="Morning you woke up" className="h-9 w-auto" />
             )}
           </div>
         )}
@@ -112,7 +106,7 @@ export function SleepModal({ onOpenChange, date: initialDate, entry, defaults }:
         )}
       </ModalBody>
 
-      <ModalFooter
+      <ModalFooter cancel
         error={error}
         start={
           entry && (

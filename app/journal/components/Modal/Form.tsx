@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { PenLine, Shuffle } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalField, modalLabel } from "@/app/components/Modal";
+import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalLabel } from "@/app/components/Modal";
 import { useModal } from "@/providers/Modalprovider";
 import { MOODS, formatDay, promptForDate, todayISO, wordCount } from "@/constants/journal";
 import type { JournalEntry, JournalFormValues, Mood } from "@/types/journal";
+import { DatePicker } from "@/components/ui/date-picker";
 
 type Props = {
   onOpenChange: (open: boolean) => void;
@@ -76,13 +76,7 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
         <div className="space-y-5">
           <div>
             <span className={LABEL}>Date</span>
-            <Input
-              type="date"
-              value={date}
-              max={todayISO()}
-              onChange={(e) => e.target.value && changeDate(e.target.value)}
-              className={modalField}
-            />
+            <DatePicker value={date} max={todayISO()} onChange={changeDate} aria-label="Date" />
           </div>
 
           <div>
@@ -95,7 +89,7 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
                   onClick={() => setMood(m.value)}
                   className={`flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-xs transition md:flex-row md:gap-3 md:px-3 md:text-sm ${
                     mood === m.value
-                      ? "bg-primary/15 text-sage ring-1 ring-primary/40"
+                      ? "bg-primary/15 text-brand ring-1 ring-primary/40"
                       : "bg-foreground/[0.03] text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -115,7 +109,7 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
               type="button"
               onClick={shuffle}
               aria-label="Another prompt"
-              className="shrink-0 rounded-full p-2 text-muted-foreground transition hover:bg-foreground/5 hover:text-sage"
+              className="shrink-0 rounded-full p-2 text-muted-foreground transition hover:bg-foreground/5 hover:text-brand"
             >
               <Shuffle className="size-4" />
             </button>
@@ -131,7 +125,7 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
         </div>
       </ModalBody>
 
-      <ModalFooter
+      <ModalFooter cancel
         error={error}
         start={!error && <p className="text-sm text-muted-foreground">{`${words} ${words === 1 ? "word" : "words"}`}</p>}
       >

@@ -73,7 +73,7 @@ export const RecipeCard = forwardRef<HTMLLIElement, Props>(function RecipeCard({
       </div>
 
       <div className="pointer-events-none p-5">
-        <h3 className="line-clamp-2 text-lg font-semibold leading-snug transition-colors group-hover:text-sage">
+        <h3 className="line-clamp-2 text-lg font-semibold leading-snug transition-colors group-hover:text-brand">
           {recipe.title}
         </h3>
 

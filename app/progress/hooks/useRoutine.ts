@@ -4,6 +4,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import { addRoutineItem, removeRoutineItem, toggleRoutineCheck } from "@/app/progress/actions/routine";
 import { keepScroll } from "@/lib/keepScroll";
 import type { RoutineChecks, RoutineItem } from "@/types/Routine/routine";
+import { toast } from "sonner";
 
 type State = { items: RoutineItem[]; checks: RoutineChecks };
 type Action =
@@ -31,13 +32,14 @@ export function useRoutine(initial: State) {
   const [state, apply] = useOptimistic(initial, reduce);
   const [error, setError] = useState("");
 
-  function run(action: Action, call: () => Promise<{ error?: string } | void>) {
+  function run(action: Action, call: () => Promise<{ error?: string } | void>, done?: string) {
     setError("");
     startTransition(async () => {
       apply(action);
       try {
         const res = await keepScroll(call);
         if (res && res.error) setError(res.error);
+        else if (done) toast.success(done);
       } catch {
         setError("Couldn't save that. Try again.");
       }
@@ -48,7 +50,7 @@ export function useRoutine(initial: State) {
     ...state,
     error,
     isDone: (id: string, date: string) => (state.checks[id] ?? []).includes(date),
-    add: (title: string, weekdays: number[]) => run({ type: "add", title, weekdays }, () => addRoutineItem(title, weekdays)),
+    add: (title: string, weekdays: number[]) => run({ type: "add", title, weekdays }, () => addRoutineItem(title, weekdays), weekdays.length > 1 ? `Added to ${weekdays.length} days` : "Added"),
     remove: (id: string) => run({ type: "remove", id }, () => removeRoutineItem(id)),
     toggle: (id: string, date: string, done: boolean) =>
       run({ type: "toggle", id, date, done }, () => toggleRoutineCheck(id, date, done)),

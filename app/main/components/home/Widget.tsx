@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
-import { CARD } from "@/constants/ui";
+import { ArrowUpRight } from "lucide-react";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -9,43 +9,56 @@ type Props = {
   href?: string;
   linkLabel?: string;
   icon?: ReactNode;
+  /** Small element next to the title, e.g. a badge */
+  meta?: ReactNode;
+  /** Gradient surface + border in dark mode, for the card that matters most */
+  highlight?: boolean;
   className?: string;
+  contentClassName?: string;
   children: ReactNode;
 };
 
-// Dashboard card: small header with a link to the full section
-export function Widget({ title, href, linkLabel = "Open", icon, className, children }: Props) {
+// Dashboard card: icon + title, an optional badge, and a link to the full section
+export function Widget({ title, href, linkLabel = "Open", icon, meta, highlight, className, contentClassName, children }: Props) {
   return (
-    <section className={cn(CARD, "flex flex-col p-5 sm:p-6", className)}>
-      <header className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-[15px] font-medium">
-          {icon && <span className="text-muted-foreground [&_svg]:size-4">{icon}</span>}
+    <Card highlight={highlight} className={cn("group/widget hover:border-foreground/15", className)}>
+      <CardHeader>
+        <CardTitle>
+          {icon && (
+            <span className="grid size-7 place-items-center rounded-lg bg-primary/12 text-brand [&_svg]:size-4">{icon}</span>
+          )}
           {title}
-        </h2>
+          {meta}
+        </CardTitle>
         {href && (
-          <Link
-            href={href}
-            className="group inline-flex items-center gap-1 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {linkLabel}
-            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-          </Link>
+          <CardAction>
+            <Link
+              href={href}
+              className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              {linkLabel}
+              <ArrowUpRight className="size-3.5 transition-transform group-hover/widget:-translate-y-px group-hover/widget:translate-x-px" />
+            </Link>
+          </CardAction>
         )}
-      </header>
-      <div className="flex flex-1 flex-col">{children}</div>
-    </section>
+      </CardHeader>
+      <CardContent className={cn("pb-5 sm:pb-6", contentClassName)}>{children}</CardContent>
+    </Card>
   );
 }
 
-// Muted one-liner for widgets with nothing to show yet
-export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
+// Friendly empty state: a quiet icon, one line, and an optional action
+export function Empty({ icon, children, action }: { icon?: ReactNode; children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col items-start justify-center gap-3 py-2">
-      <p className="text-sm text-muted-foreground">{children}</p>
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 py-4 text-center">
+      {icon && (
+        <span className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground [&_svg]:size-5">{icon}</span>
+      )}
+      <p className="max-w-60 text-sm text-muted-foreground">{children}</p>
       {action}
     </div>
   );
 }
 
 export const LINK_BUTTON =
-  "inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-sm text-foreground transition-colors hover:bg-muted active:scale-[0.98]";
+  "inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm text-foreground transition-colors hover:bg-muted active:scale-[0.98] [&_svg]:size-3.5";

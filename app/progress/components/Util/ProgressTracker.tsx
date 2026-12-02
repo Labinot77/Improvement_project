@@ -82,6 +82,12 @@ export default function ProgressTracker() {
         className="relative mx-auto mt-8 size-40"
       >
         <svg viewBox="0 0 100 100" className="size-40 -rotate-90" aria-hidden>
+          <defs>
+            <linearGradient id="today-ring" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="var(--accent-2)" />
+              <stop offset="100%" stopColor="var(--primary)" />
+            </linearGradient>
+          </defs>
           <circle cx="50" cy="50" r={RING.radius} fill="none" strokeWidth={RING.stroke} className="stroke-chart-track" />
           <motion.circle
             cx="50"
@@ -89,7 +95,7 @@ export default function ProgressTracker() {
             r={RING.radius}
             fill="none"
             strokeWidth={RING.stroke}
-            stroke={ACCENT}
+            stroke="url(#today-ring)"
             strokeDasharray={RING.circumference}
             initial={{ strokeDashoffset: RING.circumference }}
             animate={{ strokeDashoffset: RING.circumference * (1 - pct / 100) }}

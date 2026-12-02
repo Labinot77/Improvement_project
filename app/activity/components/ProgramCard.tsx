@@ -32,7 +32,7 @@ export function ProgramCard({ templates, next, last, known }: Props) {
       <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         {/* Up next */}
         <div>
-          <p className="text-xs font-medium text-sage">Up next</p>
+          <p className="text-xs font-medium text-brand">Up next</p>
           {next ? (
             <>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{next.template.name}</h2>
@@ -131,11 +131,11 @@ export function ProgramCard({ templates, next, last, known }: Props) {
                     className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 ${isNext ? "bg-primary/10 ring-1 ring-primary/30" : "bg-foreground/[0.03]"}`}
                   >
                     <span className="text-xs tabular-nums text-muted-foreground">{i + 1}</span>
-                    <button type="button" onClick={() => start(t)} className="min-w-0 flex-1 truncate text-left text-foreground hover:text-sage">
+                    <button type="button" onClick={() => start(t)} className="min-w-0 flex-1 truncate text-left text-foreground hover:text-brand">
                       {t.name}
                       <span className="ml-2 text-xs text-muted-foreground">{t.exercises.length} exercises</span>
                     </button>
-                    {isNext && <span className="text-xs text-sage">next</span>}
+                    {isNext && <span className="text-xs text-brand">next</span>}
                     <button
                       type="button"
                       aria-label={`Edit ${t.name}`}

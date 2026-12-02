@@ -55,7 +55,7 @@ export function DayDetail({ day }: { day: DayStat | undefined }) {
                     className="flex items-center gap-3"
                   >
                     {t.completed ? (
-                      <CheckCircle2 className="size-4 shrink-0 text-sage" />
+                      <CheckCircle2 className="size-4 shrink-0 text-brand" />
                     ) : (
                       <Circle className="size-4 shrink-0 text-muted-foreground/75" />
                     )}

@@ -2,11 +2,13 @@ import { deleteRecipe, saveRecipe } from "@/app/recipes/actions/main";
 import { useModal } from "@/providers/Modalprovider";
 import { keepScroll } from "@/lib/keepScroll";
 import type { Recipe, RecipeFormValues, RecipeImageChange } from "@/types/Recipies/main";
+import { toast } from "sonner";
 
 // Same handlers for the form and the preview. Thrown errors are shown by the modals.
 async function onSave(id: string, values: RecipeFormValues, image?: RecipeImageChange) {
   const res = await keepScroll(() => saveRecipe(id, values, image ?? null));
   if (res.error) throw new Error(res.error);
+  toast.success(`“${values.title}” saved`);
 }
 
 async function onDelete(id: string) {

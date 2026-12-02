@@ -151,7 +151,7 @@ export function LessonFormModal({ initial, selectedDate, onSave }: Props) {
         {!isLoggedIn && <No_access />}
       </ModalBody>
 
-      <ModalFooter
+      <ModalFooter cancel
         error={error}
         start={
           !error && (

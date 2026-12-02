@@ -1,8 +1,8 @@
 import type { JournalEntry, JournalFilter, Mood } from "@/types/journal";
 
 export const MOODS: { value: Mood; label: string; emoji: string; chip: string }[] = [
-  { value: "great", label: "Great", emoji: "😄", chip: "bg-primary/20 text-sage" },
-  { value: "good", label: "Good", emoji: "🙂", chip: "bg-primary/10 text-sage" },
+  { value: "great", label: "Great", emoji: "😄", chip: "bg-primary/20 text-brand" },
+  { value: "good", label: "Good", emoji: "🙂", chip: "bg-primary/10 text-brand" },
   { value: "okay", label: "Okay", emoji: "😐", chip: "bg-muted text-foreground/80" },
   { value: "low", label: "Low", emoji: "😕", chip: "bg-chart-2/15 text-foreground/80" },
   { value: "rough", label: "Rough", emoji: "😣", chip: "bg-chart-4/15 text-foreground/80" },

@@ -149,7 +149,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
 
         {/* Grid */}
         {results.length > 0 ? (
-          <motion.ul layout className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <motion.ul layout className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 xl:gap-5">
             <AnimatePresence mode="popLayout" initial={false}>
               {items.map((r) => (
                 <RecipeCard

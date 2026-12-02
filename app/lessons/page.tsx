@@ -4,6 +4,7 @@ import UrlPagination from "@/app/components/UrlPagination";
 import { ALL_CATEGORIES } from "./constants/Main";
 import { LessonList } from "./components/List";
 import { PAGE_SIZE, getLessonsPage } from "./store/main";
+import LoadError from "@/app/components/LoadError";
 
 type Search = { category?: string; q?: string; page?: string };
 
@@ -15,9 +16,7 @@ async function Results({ category, q, page }: { category: string; q: string; pag
   return (
     <div className="space-y-6">
       {error && (
-        <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-5 py-4 text-destructive">
-          Couldn&apos;t load your lessons: {error}
-        </p>
+        <LoadError what="lessons" error={error} />
       )}
       <p className="text-sm text-muted-foreground">
         {total} {total === 1 ? "lesson" : "lessons"}

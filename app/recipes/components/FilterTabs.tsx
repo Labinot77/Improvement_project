@@ -20,7 +20,7 @@ export function FilterTabs({ active, counts, onChange }: Props) {
           onClick={() => onChange(f)}
           aria-pressed={active === f}
           className={`relative flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50  ${
-            active === f ? "font-medium text-sage" : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
+            active === f ? "font-medium text-brand" : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
           }`}
         >
           {active === f && (
@@ -31,7 +31,7 @@ export function FilterTabs({ active, counts, onChange }: Props) {
             />
           )}
           <span className="relative">{f}</span>
-          <span className={`relative text-xs tabular-nums ${active === f ? "text-sage/70" : "text-muted-foreground/75"}`}>
+          <span className={`relative text-xs tabular-nums ${active === f ? "text-brand/70" : "text-muted-foreground/75"}`}>
             {counts[f]}
           </span>
         </button>

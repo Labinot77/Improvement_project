@@ -20,7 +20,7 @@ import { ThemeFlip, ThemeToggle } from "./ThemeToggle";
 
 // Item styling shared by nav links and footer links
 const ITEM =
-  "h-9 gap-3 rounded-lg px-2.5 text-[14px] text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground data-[active=true]:bg-primary/12 data-[active=true]:font-medium data-[active=true]:text-foreground [&>svg]:size-[18px] data-[active=true]:[&>svg]:text-sage group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center";
+  "h-9 gap-3 rounded-lg px-2.5 text-[14px] text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground relative data-[active=true]:bg-primary/12 data-[active=true]:font-medium data-[active=true]:text-foreground [&>svg]:size-[18px] data-[active=true]:[&>svg]:text-brand dark:data-[active=true]:bg-[linear-gradient(90deg,rgba(167,139,250,0.18),rgba(96,165,250,0.05))] data-[active=true]:before:absolute data-[active=true]:before:inset-y-2 data-[active=true]:before:-left-3 data-[active=true]:before:w-[3px] data-[active=true]:before:rounded-r-full data-[active=true]:before:bg-gradient-brand group-data-[collapsible=icon]:before:hidden group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center";
 
 export default function AppSidebar() {
   const pathname = usePathname();
@@ -38,7 +38,7 @@ export default function AppSidebar() {
           href="/main"
           className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
-          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-brand text-primary-foreground shadow-sm">
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden>
               <path d="M5 13.5 9.5 18 19 7" />
             </svg>

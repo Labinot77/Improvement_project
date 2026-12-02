@@ -41,7 +41,7 @@ export function ReflectionPrompt({
         transition={{ delay: 0.1 }}
         className="max-w-2xl"
       >
-        <p className="text-xs font-medium text-sage">
+        <p className="text-xs font-medium text-brand">
           Reflection prompt
         </p>
 

@@ -25,6 +25,7 @@ import { keepScroll } from "@/lib/keepScroll";
 import { formatDate, today } from "@/lib/mics/date";
 import { capitalizeFirstLetter } from "@/lib/mics/helpers";
 import { CATEGORIES, DEFAULT_CATEGORY, DUE_DAYS } from "@/constants/progress/template";
+import { toast } from "sonner";
 
 interface Props {
   open: boolean;
@@ -75,6 +76,7 @@ export function TaskModal({ onOpenChange, date }: Props) {
           }),
         );
         onOpenChange(false);
+        toast.success("Task added", { description: capitalizeFirstLetter(clean) });
       } catch {
         setError("Couldn't save the task. Please try again.");
       }
@@ -150,7 +152,7 @@ export function TaskModal({ onOpenChange, date }: Props) {
         </div>
       </ModalBody>
 
-      <ModalFooter error={error}>
+      <ModalFooter cancel error={error}>
         <ModalButton onClick={save} disabled={!title.trim() || pending}>
           {pending ? "Saving…" : "Save task"}
         </ModalButton>

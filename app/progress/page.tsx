@@ -12,6 +12,7 @@ import { StatTiles } from "./components/Insights/StatTiles";
 import { InsightsSection } from "./components/Insights/InsightsSection";
 import { WeeklyRoutine } from "./components/WeeklyRoutine";
 import HeaderStat from "@/app/components/HeaderStat";
+import LoadError from "@/app/components/LoadError";
 
 // To-dos page: today's tasks, weekly non-negotiables, live progress and insights
 export default async function TodosPage() {
@@ -27,15 +28,13 @@ export default async function TodosPage() {
       />
 
       {error && (
-        <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-5 py-4 text-destructive">
-          Couldn&apos;t load your tasks: {error}
-        </p>
+        <LoadError what="tasks" error={error} />
       )}
 
       {stats && <StatTiles stats={stats} />}
 
       <TodayProvider tasks={todayTasks}>
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]">
           <div className="space-y-10">
             <TodayTasks />
             <UpcomingTasks tasks={upcoming} />
@@ -49,9 +48,7 @@ export default async function TodosPage() {
       </TodayProvider>
 
       {routine.error ? (
-        <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-5 py-4 text-destructive">
-          Couldn&apos;t load your weekly routine: {routine.error}
-        </p>
+        <LoadError what="weekly routine" error={routine.error} />
       ) : (
         <WeeklyRoutine items={routine.items} checks={routine.checks} />
       )}

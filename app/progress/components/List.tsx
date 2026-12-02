@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useModal } from "@/providers/Modalprovider";
 import type { TodoTask } from "@/types/Progress/progress";
-import { ACCENT } from "@/constants/progress/template";
 
 // "Mon, Nov 24"
 function shortDate(date: string) {
@@ -65,7 +64,7 @@ export function TaskList({ tasks, onToggle, onRemove, showDate = false }: Props)
               className="relative grid size-7 shrink-0 place-items-center rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
               style={
                 t.completed
-                  ? { background: ACCENT, borderColor: ACCENT }
+                  ? { backgroundImage: "var(--gradient-brand)", borderColor: "transparent" }
                   : { borderColor: "color-mix(in oklab, var(--foreground) 32%, transparent)" }
               }
             >
@@ -88,7 +87,7 @@ export function TaskList({ tasks, onToggle, onRemove, showDate = false }: Props)
                       animate={{ scale: 2.2, opacity: 0 }}
                       transition={{ duration: 0.5 }}
                       className="pointer-events-none absolute inset-0 rounded-full"
-                      style={{ background: ACCENT }}
+                      style={{ backgroundImage: "var(--gradient-brand)" }}
                     />
                   </>
                 )}

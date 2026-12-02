@@ -5,16 +5,16 @@ import { AlertTriangle, Sparkles, TrendingUp } from "lucide-react";
 import type { CoachNote } from "@/app/main/data/main";
 
 const TONE = {
-  good: { icon: TrendingUp, cls: "text-sage bg-primary/10" },
-  warn: { icon: AlertTriangle, cls: "text-sage bg-primary/10" },
-  info: { icon: Sparkles, cls: "text-sage bg-primary/10" },
+  good: { icon: TrendingUp, cls: "text-brand bg-primary/10" },
+  warn: { icon: AlertTriangle, cls: "text-brand bg-primary/10" },
+  info: { icon: Sparkles, cls: "text-brand bg-primary/10" },
 };
 
 // Plain-language feedback, staggered in
 export function CoachNotes({ notes }: { notes: CoachNote[] }) {
   return (
     <section className="rounded-xl border border-border bg-card p-6 shadow-card sm:p-8">
-      <p className="text-xs font-medium text-sage">What stands out</p>
+      <p className="text-xs font-medium text-brand">What stands out</p>
       <ul className="mt-5 space-y-3">
         {notes.map((n, i) => {
           const t = TONE[n.tone];

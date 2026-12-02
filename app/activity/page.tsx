@@ -27,6 +27,7 @@ import { CardioCard } from "./components/CardioCard";
 import { LoadGauge } from "./components/LoadGauge";
 import { WorkoutLog } from "./components/WorkoutLog";
 import { PAGE } from "@/constants/ui";
+import LoadError from "@/app/components/LoadError";
 
 // Gym page: program, week, strength progress, muscle balance, volume, cardio, log
 export default async function ActivityPage() {
@@ -53,9 +54,7 @@ export default async function ActivityPage() {
       />
 
       {error && (
-        <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-5 py-4 text-destructive">
-          Couldn&apos;t load your workouts: {error}
-        </p>
+        <LoadError what="workouts" error={error} />
       )}
 
       <ProgramCard templates={templates} next={nextTemplate(templates, activities)} last={last} known={known} />

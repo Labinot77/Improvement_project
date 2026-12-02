@@ -10,7 +10,7 @@ export function Connections({ items }: { items: Connection[] }) {
   return (
     <section className="space-y-6">
       <div>
-        <p className={`${EYEBROW} text-sage`}>Connections</p>
+        <p className={`${EYEBROW} text-brand`}>Connections</p>
         <h2 className="mt-2 text-3xl font-semibold tracking-tight">How your days affect each other</h2>
         <p className="mt-2 text-muted-foreground">Patterns from your last {CONNECTION_DAYS} days.</p>
       </div>
