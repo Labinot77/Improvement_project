@@ -1,124 +1,101 @@
 "use client";
 
-import { Clock, Moon, Trash2, ImageIcon } from "lucide-react";
+import { forwardRef } from "react";
+import { motion } from "framer-motion";
+import { Clock, Moon, Pencil, Trash2 } from "lucide-react";
 import type { Recipe } from "@/types/Recipies/main";
-import { MEAL_META, DIFFICULTY_META } from "@/constants/recipes";
-import { Button } from "@/components/ui/button";
-import { useModal } from "@/providers/Modalprovider";
-import { formatCurrency } from "@/lib/mics/helpers";
+import { DIFFICULTY_META, MEAL_META } from "@/constants/recipes";
+import { cover, formatCost, formatTime } from "@/app/recipes/data/main";
 
 interface Props {
   recipe: Recipe;
-  onClick: () => void;
+  onOpen: () => void;
+  onEdit: () => void;
   onDelete: () => void;
 }
 
-function formatMinutes(mins: number) {
-  if (mins <= 0) return null;
-  if (mins < 60) return `${mins}m`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return m ? `${h}h ${m}m` : `${h}h`;
-}
+const ICON_BUTTON =
+  "grid size-9 place-items-center rounded-full bg-black/45 text-white/80 backdrop-blur transition hover:bg-black/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/60";
 
-export function RecipeCard({ recipe, onClick, onDelete }: Props) {
+// Recipe tile: tap to open, quick edit/delete on hover (always visible on touch)
+export const RecipeCard = forwardRef<HTMLLIElement, Props>(function RecipeCard({ recipe, onOpen, onEdit, onDelete }, ref) {
   const meal = MEAL_META[recipe.mealType];
   const difficulty = DIFFICULTY_META[recipe.difficulty];
-  const totalLabel = formatMinutes(recipe.cookMinutes);
-  const { open } = useModal();
-  const previewIngredients = recipe.ingredients.slice(0, 3);
-  const remainingCount = recipe.ingredients.length - previewIngredients.length;
+  const cost = formatCost(recipe);
 
   return (
-    <div
-      onClick={onClick}
-      className="cursor-pointer rounded-xl border border-white/[0.06] bg-white/[0.02]
-        hover:border-white/[0.1] transition-all flex h-full min-h-40 overflow-hidden"
+    <motion.li
+      ref={ref}
+      layout
+      initial={{ opacity: 0, y: 16, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
+      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+      whileHover={{ y: -4 }}
+      whileTap={{ scale: 0.98 }}
+      className="group relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#11131a] transition-colors duration-300 hover:border-white/20 hover:shadow-[0_18px_50px_-20px_rgba(0,0,0,.8)]"
     >
-      {/* Image / placeholder — left column, fills card height */}
-      <div className="relative w-40 shrink-0 self-stretch bg-white/[0.03] flex items-center justify-center">
-        {recipe.imageUrl?.[0] ? (
-          <img
-            src={recipe.imageUrl[0]}
-            alt={recipe.title}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        ) : (
-          <ImageIcon className="size-7 text-zinc-700" />
-        )}
+      {/* Whole card opens the preview */}
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`Open ${recipe.title}`}
+        className="absolute inset-0 z-[1] rounded-[1.75rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-300/50"
+      />
+
+      <div className="relative h-48 overflow-hidden">
+        <div
+          className="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-105"
+          style={cover(recipe)}
+        />
+        <span
+          className="absolute left-4 top-4 rounded-full bg-black/45 px-3 py-1 text-xs font-medium backdrop-blur"
+          style={{ color: meal.color }}
+        >
+          {meal.icon} {recipe.mealType}
+        </span>
+
+        {/* Quick actions sit above the open button */}
+        <div className="absolute right-3 top-3 z-[2] flex gap-1.5 transition duration-200 [@media(hover:hover)]:translate-y-[-4px] [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:translate-y-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100">
+          <button type="button" onClick={onEdit} aria-label={`Edit ${recipe.title}`} className={ICON_BUTTON}>
+            <Pencil className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            aria-label={`Delete ${recipe.title}`}
+            className={`${ICON_BUTTON} hover:bg-red-500/80`}
+          >
+            <Trash2 className="size-4" />
+          </button>
+        </div>
       </div>
 
-      <div className="px-4 py-3 flex flex-col gap-2 flex-1 min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span
-              className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
-              style={{ color: meal.color, background: `${meal.color}1a` }}
-            >
-              {meal.icon} {recipe.mealType}
-            </span>
-            {recipe.needsOvernightRest && (
-              <span className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-indigo-400 bg-indigo-400/10">
-                <Moon className="size-3" />
-              </span>
-            )}
-          </div>
-          <Button
-            variant={"ghost"}
-            onClick={(e) => {
-              e.stopPropagation();
-              open("confirm", {
-                onConfirm() {
-                  onDelete();
-                },
-              });
-            }}
-            className="text-zinc-600 hover:text-red-400 transition-colors shrink-0"
-          >
-            <Trash2 className="size-3.5" />
-          </Button>
-        </div>
+      <div className="pointer-events-none p-5">
+        <h3 className="line-clamp-2 text-lg font-semibold leading-snug transition-colors group-hover:text-emerald-200">
+          {recipe.title}
+        </h3>
 
-        <h3 className="text-sm font-medium text-zinc-100 line-clamp-2">{recipe.title}</h3>
-
-        {previewIngredients.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {previewIngredients.map((ing) => (
-              <span
-                key={ing.id}
-                className="rounded-full border border-white/[0.06] px-2 py-0.5 text-[11px] text-zinc-400"
-              >
-                {ing.name}
-              </span>
-            ))}
-            {remainingCount > 0 && (
-              <span className="rounded-full border border-white/[0.06] px-2 py-0.5 text-[11px] text-zinc-600">
-                +{remainingCount}
-              </span>
-            )}
-          </div>
-        )}
-
-        <div className="mt-auto flex items-center gap-3 text-xs text-zinc-500 flex-wrap">
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-500">
+          <span className="flex items-center gap-1.5">
+            {recipe.needsOvernightRest ? <Moon className="size-4" aria-hidden /> : <Clock className="size-4" aria-hidden />}
+            {formatTime(recipe)}
+          </span>
           <span
-            className="rounded-full px-1.5 py-0.5 text-[10px] font-medium"
+            className="rounded-full px-2 py-0.5 text-xs font-medium"
             style={{ color: difficulty.color, background: `${difficulty.color}1a` }}
           >
             {difficulty.label}
           </span>
-          {totalLabel && (
-            <span className="flex items-center gap-1">
-              <Clock className="size-3" /> {totalLabel}
-            </span>
-          )}
-          {recipe.servings && <span>{recipe.servings} servings</span>}
-          {recipe.estimatedCost != null && (
-            <span className="ml-auto text-zinc-400 tabular-nums whitespace-nowrap">
-              {formatCurrency(recipe.estimatedCost, recipe.costCurrency)}
-            </span>
-          )}
+          {cost && <span className="ml-auto tabular-nums text-zinc-300">{cost}</span>}
         </div>
+
+        {recipe.ingredients.length > 0 && (
+          <p className="mt-3 truncate text-xs text-zinc-600">
+            {recipe.ingredients.map((i) => i.name).join(" · ")}
+          </p>
+        )}
       </div>
-    </div>
+    </motion.li>
   );
-}
+});

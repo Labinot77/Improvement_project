@@ -1,30 +1,30 @@
-import { Clock, Utensils } from "lucide-react";
-import { FILTERS, cover, dayKey, formatCost, formatTime, matchesFilter, weekday, type Filter } from "@/app/recipes/data/main";
+import { Utensils } from "lucide-react";
+import { FILTERS, SORTS, cover, dayKey, formatTime, type Filter, type Sort } from "@/app/recipes/data/main";
 import { getRecipes } from "@/app/recipes/store/main";
 import { RecipeButton } from "@/app/recipes/components/Button";
-import { FilterTabs } from "@/app/recipes/components/FilterTabs";
-import { MotionItem, MotionList } from "@/app/recipes/Motion";
+import { RecipeBrowser } from "@/app/recipes/components/RecipeBrowser";
 
 const focus = "focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/50";
 
 export default async function RecipesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filter?: string }>;
+  searchParams: Promise<{ filter?: string; q?: string; sort?: string; page?: string }>;
 }) {
-const { filter } = await searchParams;
-const active: Filter = FILTERS.includes(filter as Filter)
-  ? (filter as Filter)
-  : "All recipes";
+  const params = await searchParams;
+  const initial = {
+    filter: FILTERS.includes(params.filter as Filter) ? (params.filter as Filter) : "All recipes",
+    sort: SORTS.includes(params.sort as Sort) ? (params.sort as Sort) : "Newest",
+    q: params.q ?? "",
+    page: Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1),
+  } as const;
 
   const recipes = await getRecipes();
   const today = dayKey();
 
   const dinners = recipes.filter((r) => r.mealType === "Dinner");
   const featured = dinners.find((r) => r.date === today) ?? dinners[0];
-  const visible = recipes.filter(
-    (r) => r.id !== featured?.id && matchesFilter(r, active)
-  );
+  const rest = recipes.filter((r) => r.id !== featured?.id);
 
   // Weekly plan = recipes planned for the next 7 days
   const plan = recipes
@@ -37,14 +37,14 @@ const active: Filter = FILTERS.includes(filter as Filter)
         <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-6xl">Recipes</h1>
         <p className="mt-4 text-lg text-zinc-500">Save favorites, plan meals, and make healthy choices easier.</p>
 
-        <FilterTabs active={active} />
-
         <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
           {featured && (
-            <article
-              className="flex min-h-[28rem] flex-col justify-between overflow-hidden rounded-[2rem] border border-white/10 p-8 lg:col-span-7"
-              style={cover(featured)}
-            >
+            <article className="group relative isolate flex min-h-[28rem] flex-col justify-between overflow-hidden rounded-[2rem] border border-white/10 p-8 lg:col-span-7">
+              <div
+                aria-hidden
+                className="absolute inset-0 -z-10 transition-transform duration-700 ease-out group-hover:scale-105"
+                style={cover(featured)}
+              />
               <span className="w-fit rounded-full bg-white/15 px-4 py-2 text-sm backdrop-blur">Tonight&apos;s pick</span>
               <div>
                 <p className="text-lg text-zinc-300/80">{featured.mealType} · {formatTime(featured)}</p>
@@ -52,7 +52,7 @@ const active: Filter = FILTERS.includes(filter as Filter)
                 <RecipeButton
                   mode="preview"
                   recipe={featured}
-                  className={`mt-8 rounded-full bg-white px-7 py-3.5 text-base font-medium text-zinc-900 transition hover:bg-zinc-200 ${focus}`}
+                  className={`mt-8 rounded-full bg-white px-7 py-3.5 text-base font-medium text-zinc-900 transition hover:-translate-y-0.5 hover:bg-zinc-200 active:translate-y-0 ${focus}`}
                 >
                   View recipe
                 </RecipeButton>
@@ -97,35 +97,7 @@ const active: Filter = FILTERS.includes(filter as Filter)
           </section>
         </div>
 
-        {visible.length === 0 && (
-          <p className="mt-6 rounded-[2rem] border border-white/10 bg-[#11131a] p-10 text-center text-zinc-500">
-            No recipes in this category yet.
-          </p>
-        )}
-
-        <MotionList className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {visible.map((r) => (
-            <MotionItem key={r.id}>
-              <RecipeButton
-                mode="preview"
-                recipe={r}
-                className={`block w-full overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#11131a] text-left transition hover:border-white/20 ${focus}`}
-              >
-                <div className="h-52" style={cover(r)} />
-                <div className="p-6">
-                  <p className="text-sm text-emerald-300">{r.mealType}</p>
-                  <h3 className="mt-2 text-xl font-semibold leading-snug">{r.title}</h3>
-                  <p className="mt-4 flex items-center justify-between gap-2 text-zinc-500">
-                    <span className="flex items-center gap-2">
-                      <Clock className="size-4" aria-hidden /> {formatTime(r)}
-                    </span>
-                    {formatCost(r) && <span>{formatCost(r)}</span>}
-                  </p>
-                </div>
-              </RecipeButton>
-            </MotionItem>
-          ))}
-        </MotionList>
+        <RecipeBrowser recipes={rest} initial={initial} />
       </main>
   );
 }

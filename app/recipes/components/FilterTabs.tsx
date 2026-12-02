@@ -1,22 +1,26 @@
 "use client";
 
-import Link from "next/link";
 import { motion } from "framer-motion";
 import { FILTERS, type Filter } from "@/app/recipes/data/main";
 
-export function FilterTabs({ active }: { active: Filter }) {
+interface Props {
+  active: Filter;
+  counts: Record<Filter, number>;
+  onChange: (f: Filter) => void;
+}
+
+// Meal filters with a sliding pill and a count per filter
+export function FilterTabs({ active, counts, onChange }: Props) {
   return (
-    <nav aria-label="Filter recipes" className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mt-9 sm:flex-wrap sm:gap-3 sm:px-0">
+    <nav aria-label="Filter recipes" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
       {FILTERS.map((f) => (
-        <Link
+        <button
           key={f}
-          href={f === "All recipes" ? "/recipes" : `/recipes?filter=${encodeURIComponent(f)}`}
-          scroll={false}
-          aria-current={active === f ? "page" : undefined}
-          className={`relative shrink-0 rounded-full px-4 py-2 text-sm sm:px-6 sm:py-3 sm:text-base transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/50 ${
-            active === f
-              ? "font-medium text-emerald-300"
-              : "text-zinc-400 hover:text-zinc-200"
+          type="button"
+          onClick={() => onChange(f)}
+          aria-pressed={active === f}
+          className={`relative flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/50 sm:px-5 sm:py-2.5 ${
+            active === f ? "font-medium text-emerald-300" : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
           }`}
         >
           {active === f && (
@@ -27,7 +31,10 @@ export function FilterTabs({ active }: { active: Filter }) {
             />
           )}
           <span className="relative">{f}</span>
-        </Link>
+          <span className={`relative text-xs tabular-nums ${active === f ? "text-emerald-300/70" : "text-zinc-600"}`}>
+            {counts[f]}
+          </span>
+        </button>
       ))}
     </nav>
   );

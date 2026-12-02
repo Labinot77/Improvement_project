@@ -19,5 +19,12 @@ export function useRecipeModals() {
   return {
     openForm: (recipe?: Recipe) => open("recipe_form", { recipe, onSave }),
     openPreview: (recipe: Recipe) => open("recipe_preview", { recipe, onSave, onDelete }),
+    confirmDelete: (recipe: Recipe) =>
+      open("confirm", {
+        title: "Delete recipe",
+        itemName: recipe.title,
+        confirmLabel: "Delete",
+        onConfirm: () => onDelete(recipe.id),
+      }),
   };
 }

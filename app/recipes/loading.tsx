@@ -14,17 +14,6 @@ export default function Loading() {
       <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-6xl">Recipes</h1>
       <p className="mt-4 text-lg text-zinc-500">Save favorites, plan meals, and make healthy choices easier.</p>
 
-      {/* Filter pills, widths follow the real labels */}
-      <div className="mt-9 flex flex-wrap gap-3" aria-hidden>
-        {FILTERS.map((f) => (
-          <div
-            key={f}
-            className="h-[50px] animate-pulse rounded-full border border-white/10 bg-white/[0.03]"
-            style={{ width: `${f.length * 9 + 52}px` }}
-          />
-        ))}
-      </div>
-
       <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12" aria-hidden>
         {/* Featured card */}
         <article className="flex min-h-[28rem] flex-col justify-between overflow-hidden rounded-[2rem] border border-white/10 bg-[#11131a] p-8 lg:col-span-7">
@@ -57,14 +46,23 @@ export default function Loading() {
         </section>
       </div>
 
+      {/* Toolbar: filter pills (widths follow the real labels) and search */}
+      <div className="mt-12 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between" aria-hidden>
+        <div className="flex flex-wrap gap-2">
+          {FILTERS.map((f) => (
+            <div key={f} className={`${pulse} h-10 rounded-full`} style={{ width: `${f.length * 8 + 56}px` }} />
+          ))}
+        </div>
+        <div className={`${pulse} h-11 w-full rounded-full lg:w-96`} />
+      </div>
+
       {/* Recipe cards */}
-      <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4" aria-hidden>
+      <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-hidden>
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#11131a]">
-            <div className={`${pulse} h-52`} />
-            <div className="p-6">
-              <div className={`${pulse} h-4 w-16 rounded-md`} />
-              <div className={`${pulse} mt-3 h-6 w-4/5 rounded-md`} />
+            <div className={`${pulse} h-48`} />
+            <div className="p-5">
+              <div className={`${pulse} h-6 w-4/5 rounded-md`} />
               <div className="mt-4 flex items-center justify-between">
                 <div className={`${pulse} h-4 w-20 rounded-md`} />
                 <div className={`${pulse} h-4 w-12 rounded-md`} />
