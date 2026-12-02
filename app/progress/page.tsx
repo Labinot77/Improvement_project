@@ -1,6 +1,7 @@
 import { Flame } from "lucide-react";
 import PageHeader from "@/app/components/PageHeader";
 import { getTodosData } from "@/app/progress/store/main";
+import { getRoutine } from "@/app/progress/store/routine";
 import { CARD, EYEBROW_COLOR } from "@/constants/progress/template";
 import { TodayProvider } from "./components/TodayProvider";
 import { TodayTasks } from "./components/TodayTasks";
@@ -9,10 +10,11 @@ import ProgressTracker from "./components/Util/ProgressTracker";
 import FocusTip from "./components/Util/FocusTip";
 import { StatTiles } from "./components/Insights/StatTiles";
 import { InsightsSection } from "./components/Insights/InsightsSection";
+import { WeeklyRoutine } from "./components/WeeklyRoutine";
 
-// To-dos page: today's tasks, live progress and insights
+// To-dos page: today's tasks, weekly non-negotiables, live progress and insights
 export default async function TodosPage() {
-  const { todayTasks, upcoming, stats, error } = await getTodosData();
+  const [{ todayTasks, upcoming, stats, error }, routine] = await Promise.all([getTodosData(), getRoutine()]);
   const streak = stats?.streak ?? 0;
 
   return (
@@ -56,6 +58,14 @@ export default async function TodosPage() {
           </aside>
         </div>
       </TodayProvider>
+
+      {routine.error ? (
+        <p className="rounded-2xl border border-red-500/20 bg-red-500/10 px-5 py-4 text-red-300">
+          Couldn&apos;t load your weekly routine: {routine.error}
+        </p>
+      ) : (
+        <WeeklyRoutine items={routine.items} checks={routine.checks} />
+      )}
 
       {stats && <InsightsSection stats={stats} />}
     </div>
