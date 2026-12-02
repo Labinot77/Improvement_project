@@ -91,7 +91,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
 
   return (
     <MotionConfig reducedMotion="user">
-      <section aria-label="Your recipes" className="mt-12 scroll-mt-24" ref={topRef}>
+      <section aria-label="Your recipes" className="scroll-mt-20" ref={topRef}>
         {/* Toolbar */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <FilterTabs active={filter} counts={counts} onChange={(f) => update({ filter: f })} />
@@ -99,7 +99,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
           <div className="flex items-center gap-2">
             <label className="relative flex-1 lg:w-72 lg:flex-none">
               <span className="sr-only">Search recipes</span>
-              <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-zinc-500" aria-hidden />
+              <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <input
                 ref={searchRef}
                 type="search"
@@ -107,19 +107,19 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
                 onChange={(e) => update({ q: e.target.value })}
                 onKeyDown={(e) => e.key === "Escape" && update({ q: "" })}
                 placeholder="Search recipes or ingredients"
-                className="h-11 w-full rounded-full border border-white/10 bg-white/[0.04] pl-11 pr-10 text-sm text-zinc-100 placeholder:text-zinc-600 transition focus:border-white/25 focus:outline-none focus:ring-2 focus:ring-emerald-300/20 [&::-webkit-search-cancel-button]:hidden"
+                className="h-11 w-full rounded-lg border border-border bg-foreground/[0.04] pl-11 pr-10 text-sm text-foreground placeholder:text-muted-foreground/75 transition focus:border-border focus:outline-none focus:ring-2 focus:ring-primary/20 [&::-webkit-search-cancel-button]:hidden"
               />
               {q ? (
                 <button
                   type="button"
                   onClick={() => update({ q: "" })}
                   aria-label="Clear search"
-                  className="absolute right-3 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-zinc-500 transition hover:bg-white/10 hover:text-zinc-200"
+                  className="absolute right-3 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition hover:bg-foreground/10 hover:text-foreground"
                 >
                   <X className="size-3.5" />
                 </button>
               ) : (
-                <kbd className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded border border-white/10 px-1.5 text-[10px] text-zinc-600 lg:block">
+                <kbd className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 text-[10px] text-muted-foreground/75 lg:block">
                   /
                 </kbd>
               )}
@@ -129,7 +129,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
               value={sort}
               onChange={(e) => update({ sort: e.target.value as Sort })}
               aria-label="Sort recipes"
-              className="h-11 cursor-pointer rounded-full border border-white/10 bg-white/[0.04] px-4 text-sm text-zinc-300 transition hover:border-white/20 focus:outline-none focus:ring-2 focus:ring-emerald-300/20 [color-scheme:dark]"
+              className="h-11 cursor-pointer rounded-lg border border-border bg-foreground/[0.04] px-4 text-sm text-foreground/80 transition hover:border-border focus:outline-none focus:ring-2 focus:ring-primary/20 "
             >
               {SORTS.map((s) => (
                 <option key={s} value={s}>
@@ -141,7 +141,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
         </div>
 
         {/* Result line */}
-        <p className="mt-6 text-sm text-zinc-500" aria-live="polite">
+        <p className="mt-6 text-sm text-muted-foreground" aria-live="polite">
           {results.length
             ? `Showing ${from}–${to} of ${results.length} ${results.length === 1 ? "recipe" : "recipes"}${q.trim() ? ` for “${q.trim()}”` : ""}`
             : " "}
@@ -166,12 +166,12 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mt-4 flex flex-col items-center rounded-[2rem] border border-dashed border-white/10 px-6 py-14 text-center"
+            className="mt-4 flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-14 text-center"
           >
-            <p className="text-lg text-zinc-300">
+            <p className="text-lg text-foreground/80">
               {q.trim() ? `Nothing matches “${q.trim()}”` : recipes.length ? "No recipes in this category yet" : "No recipes yet"}
             </p>
-            <p className="mt-1 text-sm text-zinc-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               {q.trim() || filter !== "All recipes" ? "Try another search or filter." : "Add your first recipe to start your collection."}
             </p>
             <div className="mt-6 flex gap-2">
@@ -179,7 +179,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
                 <button
                   type="button"
                   onClick={() => update({ q: "", filter: "All recipes" })}
-                  className="h-10 rounded-full border border-white/10 px-5 text-sm text-zinc-300 transition hover:bg-white/[0.05]"
+                  className="h-10 rounded-lg border border-border px-5 text-sm text-foreground/80 transition hover:bg-foreground/[0.05]"
                 >
                   Clear filters
                 </button>
@@ -187,7 +187,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
               <button
                 type="button"
                 onClick={() => openForm()}
-                className="flex h-10 items-center gap-2 rounded-full bg-emerald-300 px-5 text-sm font-medium text-zinc-900 transition hover:bg-emerald-200"
+                className="flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-background transition hover:bg-primary"
               >
                 <Plus className="size-4" /> Add recipe
               </button>
@@ -201,7 +201,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
             <PageArrow dir="prev" disabled={page === 1} onClick={() => goTo(page - 1)} />
             {pageList(page, pages).map((p, i) =>
               p === "…" ? (
-                <span key={`gap-${i}`} className="w-8 text-center text-zinc-600">
+                <span key={`gap-${i}`} className="w-8 text-center text-muted-foreground/75">
                   …
                 </span>
               ) : (
@@ -211,14 +211,14 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
                   onClick={() => goTo(p)}
                   aria-current={p === page ? "page" : undefined}
                   aria-label={`Page ${p}`}
-                  className={`relative size-10 rounded-full text-sm tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/50 ${
-                    p === page ? "font-medium text-zinc-900" : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100"
+                  className={`relative size-10 rounded-full text-sm tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+                    p === page ? "font-medium text-background" : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
                   }`}
                 >
                   {p === page && (
                     <motion.span
                       layoutId="recipe-page-pill"
-                      className="absolute inset-0 rounded-full bg-emerald-300"
+                      className="absolute inset-0 rounded-full bg-primary"
                       transition={{ type: "spring", bounce: 0.2, duration: 0.35 }}
                     />
                   )}
@@ -242,7 +242,7 @@ function PageArrow({ dir, disabled, onClick }: { dir: "prev" | "next"; disabled:
       onClick={onClick}
       disabled={disabled}
       aria-label={dir === "prev" ? "Previous page" : "Next page"}
-      className="grid size-10 place-items-center rounded-full border border-white/10 text-zinc-300 transition hover:bg-white/[0.05] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/50 disabled:pointer-events-none disabled:opacity-30"
+      className="grid size-10 place-items-center rounded-full border border-border text-foreground/80 transition hover:bg-foreground/[0.05] hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:pointer-events-none disabled:opacity-30"
     >
       <Icon className="size-4" />
     </button>

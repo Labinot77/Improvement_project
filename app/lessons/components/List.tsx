@@ -30,7 +30,7 @@ export function LessonList({ lessons, emptyText }: Props) {
 
   if (items.length === 0)
     return (
-      <p className="rounded-3xl border border-white/[0.06] bg-[#16181b] px-6 py-12 text-center text-zinc-500">{emptyText}</p>
+      <p className="rounded-xl border border-border bg-card px-6 py-12 text-center text-muted-foreground">{emptyText}</p>
     );
 
   return (

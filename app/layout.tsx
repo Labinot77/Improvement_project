@@ -7,6 +7,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import AppSidebar from "./components/layout/Sidebar";
 import AppTopbar from "./components/layout/Topbar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThemeProvider } from "@/providers/ThemeProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,7 +33,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "contain",
-  themeColor: "#000000",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f8f8f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#171916" },
+  ],
 };
 
 export default async function RootLayout({
@@ -47,22 +51,23 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning // next-themes sets the theme class before React loads
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full dark">
-        <TooltipProvider>
-
-        <ModalProvider>
-          <SidebarProvider defaultOpen={defaultOpen} >
-            <AppSidebar />
-            <SidebarInset>
-              <AppTopbar />
-              {children}
-            </SidebarInset>
-          </SidebarProvider>
-        </ModalProvider>
-        </TooltipProvider>
-
+      <body className="min-h-full bg-background text-foreground">
+        <ThemeProvider>
+          <TooltipProvider>
+            <ModalProvider>
+              <SidebarProvider defaultOpen={defaultOpen}>
+                <AppSidebar />
+                <SidebarInset className="bg-background">
+                  <AppTopbar />
+                  {children}
+                </SidebarInset>
+              </SidebarProvider>
+            </ModalProvider>
+          </TooltipProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

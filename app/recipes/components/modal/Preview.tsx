@@ -16,9 +16,9 @@ interface RecipePreviewModalProps {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-3 text-center">
+    <div className="rounded-xl border border-border bg-foreground/[0.03] p-3 text-center">
       <p className="text-sm font-semibold capitalize">{value}</p>
-      <p className="mt-1 text-[9px] uppercase tracking-[.12em] text-white/25">{label}</p>
+      <p className="mt-1 text-[9px] tracking-[.12em] text-foreground/60">{label}</p>
     </div>
   );
 }
@@ -53,19 +53,19 @@ export function RecipePreviewModal({ recipe, onSave, onDelete, onOpenChange }: R
 
   return (
     <>
-      <ModalHeader icon={<Utensils />} color="#6ee7b7" title={recipe.title} subtitle={meta} />
+      <ModalHeader icon={<Utensils />} color="var(--primary)" title={recipe.title} subtitle={meta} />
 
       <ModalBody className="space-y-0 p-0">
         {/* Cover */}
         <div className="relative h-56 overflow-hidden" style={cover(recipe)}>
           {!recipe.imageUrl?.[0] && (
             <div className="grid h-full place-items-center">
-              <Utensils className="h-12 w-12 text-white/15" aria-hidden />
+              <Utensils className="h-12 w-12 text-foreground/60" aria-hidden />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#191a1f] via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent" />
           <div className="absolute bottom-5 left-5">
-            <span className="rounded-full border border-white/15 bg-black/25 px-3 py-1.5 text-[10px] text-white/80 backdrop-blur-md">
+            <span className="rounded-md border border-border bg-black/35 px-3 py-1.5 text-[11px] text-white/85 backdrop-blur-md">
               {recipe.mealType}
             </span>
           </div>
@@ -82,21 +82,21 @@ export function RecipePreviewModal({ recipe, onSave, onDelete, onOpenChange }: R
             <section>
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold">Ingredients</h3>
-                <span className="text-[10px] text-white/25">
+                <span className="text-[10px] text-foreground/60">
                   {recipe.ingredients.length} {recipe.ingredients.length === 1 ? "item" : "items"}
                 </span>
               </div>
               {recipe.ingredients.length === 0 ? (
-                <p className="mt-4 text-xs text-white/30">No ingredients saved yet.</p>
+                <p className="mt-4 text-xs text-foreground/60">No ingredients saved yet.</p>
               ) : (
-                <div className="mt-4 divide-y divide-white/[0.06]">
+                <div className="mt-4 divide-y divide-border">
                   {recipe.ingredients.map((i) => (
                     <div key={i.id} className="flex items-center justify-between gap-4 py-3 first:pt-0">
                       <div className="flex items-center gap-2.5">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#55c487]" />
-                        <span className="text-xs text-white/65">{i.name}</span>
+                        <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                        <span className="text-xs text-foreground/60">{i.name}</span>
                       </div>
-                      <span className="shrink-0 text-[10px] text-white/30">{i.amount}</span>
+                      <span className="shrink-0 text-[10px] text-foreground/60">{i.amount}</span>
                     </div>
                   ))}
                 </div>
@@ -105,8 +105,8 @@ export function RecipePreviewModal({ recipe, onSave, onDelete, onOpenChange }: R
 
             <section>
               <h3 className="text-sm font-semibold">Method</h3>
-              <div className="mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
-                <p className="whitespace-pre-line text-sm leading-7 text-white/50">
+              <div className="mt-4 rounded-xl border border-border bg-foreground/[0.025] p-4">
+                <p className="whitespace-pre-line text-sm leading-7 text-foreground/60">
                   {recipe.notes || "No method saved yet."}
                 </p>
               </div>
@@ -125,7 +125,7 @@ export function RecipePreviewModal({ recipe, onSave, onDelete, onOpenChange }: R
         <ModalButton variant="ghost" onClick={() => onOpenChange(false)}>
           Close
         </ModalButton>
-        <ModalButton accent="#6ee7b7" onClick={edit}>
+        <ModalButton accent="var(--primary)" onClick={edit}>
           <Pencil /> Edit recipe
         </ModalButton>
       </ModalFooter>

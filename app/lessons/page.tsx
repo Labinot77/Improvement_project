@@ -15,11 +15,11 @@ async function Results({ category, q, page }: { category: string; q: string; pag
   return (
     <div className="space-y-6">
       {error && (
-        <p className="rounded-2xl border border-red-500/20 bg-red-500/10 px-5 py-4 text-red-300">
+        <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-5 py-4 text-destructive">
           Couldn&apos;t load your lessons: {error}
         </p>
       )}
-      <p className="text-sm text-zinc-500">
+      <p className="text-sm text-muted-foreground">
         {total} {total === 1 ? "lesson" : "lessons"}
         {q && <> matching “{q}”</>}
         {pages > 1 && <> · page {Math.min(page, pages)} of {pages}</>}

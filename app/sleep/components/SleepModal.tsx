@@ -39,8 +39,8 @@ export function SleepModal({ onOpenChange, date: initialDate, entry, defaults }:
   const unlock = () => setDismissLocked(false);
 
   const chip = (active: boolean) =>
-    `h-9 rounded-full px-4 text-sm transition ${
-      active ? "bg-[#8b9cf7]/15 text-[#c3cbfb] ring-1 ring-[#8b9cf7]/40" : "bg-white/[0.04] text-zinc-400 hover:text-zinc-200"
+    `h-9 rounded-lg px-3.5 text-sm transition ${
+      active ? "bg-primary/15 text-sage ring-1 ring-primary/40" : "bg-foreground/[0.04] text-muted-foreground hover:text-foreground"
     }`;
 
   return (
@@ -84,11 +84,11 @@ export function SleepModal({ onOpenChange, date: initialDate, entry, defaults }:
         </div>
 
         <div className="space-y-2">
-          <p className="text-sm text-zinc-400">
-            <span className="text-xl font-semibold tabular-nums text-zinc-100">{formatDuration(hours)}</span> of sleep
-            <span className="text-zinc-600"> · target {TARGET_HOURS}h</span>
+          <p className="text-sm text-muted-foreground">
+            <span className="text-xl font-semibold tabular-nums text-foreground">{formatDuration(hours)}</span> of sleep
+            <span className="text-muted-foreground/75"> · target {TARGET_HOURS}h</span>
           </p>
-          <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="h-1.5 overflow-hidden rounded-full bg-foreground/[0.06]">
             <div
               className="h-full rounded-full transition-all duration-500"
               style={{ width: `${Math.min(100, (hours / TARGET_HOURS) * 100)}%`, background: SLEEP_COLOR }}
@@ -106,7 +106,7 @@ export function SleepModal({ onOpenChange, date: initialDate, entry, defaults }:
             className={modalTextarea}
           />
         ) : (
-          <button type="button" onClick={() => setShowNotes(true)} className="text-sm text-zinc-500 transition hover:text-zinc-200">
+          <button type="button" onClick={() => setShowNotes(true)} className="text-sm text-muted-foreground transition hover:text-foreground">
             + Add a note
           </button>
         )}

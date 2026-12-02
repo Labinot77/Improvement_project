@@ -29,14 +29,14 @@ export function FilterTabs() {
           key={f.key}
           href={href(f.key)}
           scroll={false}
-          className={`relative shrink-0 rounded-full px-4 py-2 text-sm transition-colors ${
-            active === f.key ? "text-emerald-300" : "text-zinc-400 hover:text-zinc-200"
+          className={`relative shrink-0 rounded-lg px-3.5 py-2 text-sm transition-colors ${
+            active === f.key ? "text-sage" : "text-muted-foreground hover:text-foreground"
           }`}
         >
           {active === f.key && (
             <motion.span
               layoutId="journal-filter-pill"
-              className="absolute inset-0 rounded-full bg-emerald-400/15 ring-1 ring-emerald-300/40"
+              className="absolute inset-0 rounded-lg bg-primary/15 ring-1 ring-primary/30"
               transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
             />
           )}

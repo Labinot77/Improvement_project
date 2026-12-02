@@ -5,14 +5,14 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { AXIS_TICK, CARD, GRID_STROKE } from "@/constants/ui";
 import type { DayFacts } from "@/app/main/data/main";
 
-const config = { value: { label: "Day score", color: "#7c6cf0" } } satisfies ChartConfig;
+const config = { value: { label: "Day score", color: "var(--primary)" } } satisfies ChartConfig;
 
 // Bar colour by score band
 function bandColor(score: number | null) {
-  if (score === null) return "rgba(255,255,255,0.06)";
-  if (score >= 75) return "#7c6cf0";
-  if (score >= 50) return "#a39af5";
-  return "#e9a25c";
+  if (score === null) return "color-mix(in oklab, var(--foreground) 10%, transparent)";
+  if (score >= 75) return "var(--primary)";
+  if (score >= 50) return "var(--chart-3)";
+  return "var(--primary)";
 }
 
 type Props = { days: DayFacts[]; avg: number | null; selected: string; onSelect: (date: string) => void };
@@ -28,7 +28,7 @@ export function ScoreChart({ days, avg, selected, onSelect }: Props) {
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
       <h2 className="text-lg font-medium">Day score</h2>
-      <p className="mb-6 text-sm text-zinc-500">
+      <p className="mb-6 text-sm text-muted-foreground">
         To-dos, sleep, movement and learning in one number. {avg !== null && `Your ${days.length}-day average is ${avg}.`}
       </p>
       <ChartContainer config={config} className="h-64 w-full">
@@ -36,8 +36,8 @@ export function ScoreChart({ days, avg, selected, onSelect }: Props) {
           <CartesianGrid vertical={false} strokeDasharray="3 3" stroke={GRID_STROKE} />
           <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} minTickGap={16} />
           <YAxis domain={[0, 100]} tick={AXIS_TICK} axisLine={false} tickLine={false} />
-          {avg !== null && <ReferenceLine y={avg} stroke="#e9a25c" strokeDasharray="4 4" strokeOpacity={0.5} />}
-          <ChartTooltip cursor={{ fill: "rgba(255,255,255,0.03)" }} content={<ChartTooltipContent hideIndicator />} />
+          {avg !== null && <ReferenceLine y={avg} stroke="var(--primary)" strokeDasharray="4 4" strokeOpacity={0.5} />}
+          <ChartTooltip cursor={{ fill: "color-mix(in oklab, var(--foreground) 5%, transparent)" }} content={<ChartTooltipContent hideIndicator />} />
           <Bar
             dataKey="value"
             radius={[6, 6, 2, 2]}

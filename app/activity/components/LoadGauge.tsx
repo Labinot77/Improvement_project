@@ -32,7 +32,7 @@ export function LoadGauge({ ratio, acute, chronic, zone }: Props) {
         <h2 className="text-lg font-medium">Training load</h2>
         <Tooltip>
           <TooltipTrigger asChild>
-            <button type="button" aria-label="About training load" className="text-zinc-600 hover:text-zinc-300">
+            <button type="button" aria-label="About training load" className="text-muted-foreground/75 hover:text-foreground/80">
               <Info className="size-4" />
             </button>
           </TooltipTrigger>
@@ -61,14 +61,14 @@ export function LoadGauge({ ratio, acute, chronic, zone }: Props) {
         })}
         <motion.circle
           r={7}
-          fill="#16181b"
-          stroke="white"
+          fill="var(--card)"
+          stroke="var(--foreground)"
           strokeWidth={3}
           initial={{ cx: point(0).x, cy: point(0).y }}
           animate={{ cx: needle.x, cy: needle.y }}
           transition={{ type: "spring", stiffness: 60, damping: 14 }}
         />
-        <text x="100" y="96" textAnchor="middle" className="fill-zinc-100 text-[26px] font-semibold">
+        <text x="100" y="96" textAnchor="middle" className="fill-foreground text-[26px] font-semibold">
           {ratio === null ? "—" : ratio.toFixed(2)}
         </text>
       </svg>
@@ -76,18 +76,18 @@ export function LoadGauge({ ratio, acute, chronic, zone }: Props) {
       <p className="mt-2 text-center font-medium" style={{ color: zone?.color }}>
         {zone?.label ?? "Not enough data"}
       </p>
-      <p className="mt-1 text-center text-sm text-zinc-500">
+      <p className="mt-1 text-center text-sm text-muted-foreground">
         {zone?.tip ?? "Log a few weeks of sessions to see your load."}
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-3 text-center">
-        <div className="rounded-2xl bg-white/[0.03] py-3">
+        <div className="rounded-xl bg-foreground/[0.03] py-3">
           <p className="text-xl font-semibold tabular-nums">{acute}</p>
-          <p className="text-xs text-zinc-500">7-day load</p>
+          <p className="text-xs text-muted-foreground">7-day load</p>
         </div>
-        <div className="rounded-2xl bg-white/[0.03] py-3">
+        <div className="rounded-xl bg-foreground/[0.03] py-3">
           <p className="text-xl font-semibold tabular-nums">{chronic}</p>
-          <p className="text-xs text-zinc-500">Weekly norm</p>
+          <p className="text-xs text-muted-foreground">Weekly norm</p>
         </div>
       </div>
     </section>

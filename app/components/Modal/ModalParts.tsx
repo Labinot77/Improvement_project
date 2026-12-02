@@ -1,5 +1,7 @@
 "use client";
 
+import { tint } from "@/lib/color";
+
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
@@ -18,11 +20,11 @@ interface HeaderProps {
   color?: string;
   /** Extra content on the right of the title (e.g. a chip). */
   aside?: ReactNode;
-  /** Small uppercase label above the title. */
+  /** Small label above the title. */
   eyebrow?: ReactNode;
 }
 
-export function ModalHeader({ title, subtitle, icon, color = "#a1a1aa", aside, eyebrow }: HeaderProps) {
+export function ModalHeader({ title, subtitle, icon, color = "var(--primary)", aside, eyebrow }: HeaderProps) {
   const { surface } = useModalShell();
   const Title = surface === "drawer" ? DrawerTitle : DialogTitle;
   const Description = surface === "drawer" ? DrawerDescription : DialogDescription;
@@ -30,33 +32,28 @@ export function ModalHeader({ title, subtitle, icon, color = "#a1a1aa", aside, e
   return (
     <div
       className={cn(
-        "relative shrink-0 border-b border-white/[0.07] pr-16 text-left",
+        "relative shrink-0 border-b border-border pr-16 text-left",
         surface === "drawer" ? "px-5 py-4" : "px-6 py-5",
       )}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-16 -top-20 size-44 rounded-full opacity-20 blur-3xl"
-        style={{ background: color }}
-      />
       <div className="relative flex min-h-10 items-center gap-3">
         {icon && (
           <div
-            className="grid size-10 shrink-0 place-items-center rounded-xl [&_svg]:size-[18px]"
-            style={{ background: `${color}1f`, color }}
+            className="grid size-9 shrink-0 place-items-center rounded-lg [&_svg]:size-4"
+            style={{ background: tint(color, 16), color: color === "var(--primary)" ? "var(--sage-text)" : color }}
           >
             {icon}
           </div>
         )}
         <div className="min-w-0 flex-1">
           {eyebrow && (
-            <p className="mb-0.5 text-[10px] font-medium uppercase tracking-[0.18em]" style={{ color }}>
+            <p className="mb-0.5 text-[10px] font-medium" style={{ color }}>
               {eyebrow}
             </p>
           )}
-          <Title className="truncate text-lg font-semibold leading-tight text-zinc-100">{title}</Title>
+          <Title className="truncate text-lg font-semibold leading-tight text-foreground">{title}</Title>
           {subtitle && (
-            <Description className="mt-1 text-xs leading-snug text-zinc-500">{subtitle}</Description>
+            <Description className="mt-1 text-xs leading-snug text-muted-foreground">{subtitle}</Description>
           )}
         </div>
         {aside && <div className="shrink-0">{aside}</div>}
@@ -102,7 +99,7 @@ export function ModalFooter({ error, start, className, children }: FooterProps) 
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center gap-3 border-t border-white/[0.07] bg-black/10",
+        "flex shrink-0 items-center gap-3 border-t border-border bg-foreground/[0.015]",
         surface === "drawer" ? "px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]" : "px-6 py-4",
         className,
       )}
@@ -110,7 +107,7 @@ export function ModalFooter({ error, start, className, children }: FooterProps) 
       <div className="flex min-w-0 flex-1 items-center gap-3">
         {start}
         {error && (
-          <p role="alert" className="min-w-0 text-sm text-red-400">
+          <p role="alert" className="min-w-0 text-sm text-destructive">
             {error}
           </p>
         )}
@@ -128,9 +125,9 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANT: Record<Variant, string> = {
   primary: "bg-foreground font-semibold text-background hover:opacity-90",
-  secondary: "border border-white/10 text-zinc-300 hover:bg-white/[0.05] hover:text-zinc-100",
-  ghost: "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100",
-  danger: "text-red-300/80 hover:bg-red-500/10 hover:text-red-300",
+  secondary: "border border-border text-foreground/80 hover:bg-foreground/[0.05] hover:text-foreground",
+  ghost: "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
+  danger: "text-destructive/80 hover:bg-destructive/10 hover:text-destructive",
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -143,14 +140,14 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export function ModalButton({ variant = "primary", accent, icon = false, className, style, type = "button", ...props }: ButtonProps) {
   const accentStyle: CSSProperties | undefined =
-    variant === "primary" && accent ? { background: accent, color: "#0d0e12", ...style } : style;
+    variant === "primary" && accent ? { background: accent, color: "var(--primary-foreground)", ...style } : style;
 
   return (
     <button
       type={type}
       className={cn(
-        "inline-flex h-10 items-center justify-center gap-2 rounded-full text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0",
-        icon ? "w-10 px-0" : "px-5",
+        "inline-flex h-9 items-center justify-center gap-2 rounded-lg text-sm font-medium active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0",
+        icon ? "w-9 px-0" : "px-4",
         VARIANT[variant],
         className,
       )}
@@ -165,17 +162,17 @@ export function ModalButton({ variant = "primary", accent, icon = false, classNa
 /* -------------------------------------------------------------------------- */
 
 export const modalField =
-  "h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-sm text-zinc-100 placeholder:text-zinc-600 transition-colors focus-visible:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/10 [color-scheme:dark] md:text-sm";
+  "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/70 transition-colors focus-visible:border-primary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 md:text-sm";
 
 export const modalTextarea = cn(modalField, "h-auto resize-none py-3 leading-relaxed");
 
-export const modalLabel = "mb-2 flex items-center gap-1.5 text-xs font-medium text-zinc-500";
+export const modalLabel = "mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground";
 
 /** Select trigger to match modalField (shadcn <SelectTrigger>). */
 export const modalSelect =
-  "h-11 w-full rounded-xl border-white/10 bg-white/[0.04] px-3.5 text-sm text-zinc-100 data-[size=default]:h-11";
+  "h-10 w-full rounded-lg border-input bg-background px-3 text-sm text-foreground data-[size=default]:h-10";
 
-export const modalSelectContent = "border-white/10 bg-[#1d1e24] text-zinc-100";
+export const modalSelectContent = "border-border bg-card text-foreground";
 
 /** Label + control wrapper. */
 export function ModalField({ label, htmlFor, className, children }: { label: ReactNode; htmlFor?: string; className?: string; children: ReactNode }) {

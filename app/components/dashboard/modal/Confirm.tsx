@@ -54,7 +54,7 @@ export function ConfirmModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const destructive = variant ? variant === "destructive" : destructiveProp ?? true;
-  const color = destructive ? "#f87171" : "#818cf8";
+  const color = destructive ? "var(--destructive)" : "var(--primary)";
 
   const HeaderIcon = icon ?? AlertTriangle;
   const ConfirmIcon = confirmIcon ?? (destructive ? Trash2 : undefined);
@@ -84,7 +84,7 @@ export function ConfirmModal({
       <ModalHeader icon={<HeaderIcon />} color={color} title={title} subtitle={subtitle} />
 
       <ModalBody>
-        <p className="text-sm leading-relaxed text-zinc-400">{body}</p>
+        <p className="text-sm leading-relaxed text-muted-foreground">{body}</p>
       </ModalBody>
 
       <ModalFooter error={error}>
@@ -96,8 +96,8 @@ export function ConfirmModal({
           disabled={loading}
           className={
             destructive
-              ? "border border-red-500/30 bg-red-500/15 text-red-300 hover:bg-red-500/25 hover:opacity-100"
-              : "border border-indigo-500/30 bg-indigo-500/15 text-indigo-300 hover:bg-indigo-500/25 hover:opacity-100"
+              ? "border border-destructive/30 bg-destructive/15 text-destructive hover:bg-destructive/25 hover:opacity-100"
+              : "border border-primary/30 bg-primary/15 text-sage hover:bg-primary/25 hover:opacity-100"
           }
         >
           {!loading && ConfirmIcon && <ConfirmIcon />}

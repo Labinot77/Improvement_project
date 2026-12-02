@@ -33,16 +33,16 @@ export function PillarCards({ cards }: { cards: ReturnType<typeof pillarCards> }
             transition={{ delay: i * 0.06 }}
             whileHover={{ y: -3 }}
           >
-            <Link href={p.href} className={`${CARD} group block rounded-2xl p-5 transition-colors hover:border-white/[0.12]`}>
+            <Link href={p.href} className={`${CARD} group block rounded-xl p-5 transition-colors hover:border-border`}>
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-sm text-zinc-400">
+                <span className="flex items-center gap-2 text-sm text-muted-foreground">
                   <span className="size-2 rounded-full" style={{ background: p.color }} />
                   {p.label}
                 </span>
-                <ArrowUpRight className="size-4 text-zinc-600 transition group-hover:text-zinc-300" />
+                <ArrowUpRight className="size-4 text-muted-foreground/75 transition group-hover:text-foreground/80" />
               </div>
               <p className="mt-3 text-3xl font-semibold tabular-nums">{c.value}</p>
-              <p className="mt-1 truncate text-sm text-zinc-500">{c.foot}</p>
+              <p className="mt-1 truncate text-sm text-muted-foreground">{c.foot}</p>
               <div className="mt-3">
                 <Spark values={c.spark} color={p.color} />
               </div>

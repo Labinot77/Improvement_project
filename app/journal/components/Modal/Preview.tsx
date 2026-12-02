@@ -52,7 +52,7 @@ export function JournalPreviewModal({ entry, onSave, onDelete }: Props) {
     <>
       <ModalHeader
         icon={<BookOpen />}
-        color="#34d399"
+        color="var(--primary)"
         eyebrow="Journal entry"
         title={formatDay(entry.date, true)}
         aside={<MoodChip mood={entry.mood} />}
@@ -60,18 +60,18 @@ export function JournalPreviewModal({ entry, onSave, onDelete }: Props) {
 
       <ModalBody>
         {entry.prompt && (
-          <div className="rounded-2xl bg-emerald-400/[0.06] p-4 ring-1 ring-emerald-300/10">
-            <p className="font-serif text-sm italic leading-relaxed text-zinc-300">{entry.prompt}</p>
+          <div className="rounded-xl bg-primary/[0.06] p-4 ring-1 ring-primary/10">
+            <p className="font-serif text-sm italic leading-relaxed text-foreground/80">{entry.prompt}</p>
           </div>
         )}
 
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-200">{entry.content}</p>
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{entry.content}</p>
 
         <div className="grid grid-cols-3 gap-2">
           {stats.map((s) => (
-            <div key={s.label} className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-3">
-              <p className="text-[10px] uppercase tracking-wider text-zinc-500">{s.label}</p>
-              <p className="mt-1 text-sm font-medium text-zinc-100">{s.value}</p>
+            <div key={s.label} className="rounded-xl border border-border bg-foreground/[0.03] p-3">
+              <p className="text-[10px] text-muted-foreground">{s.label}</p>
+              <p className="mt-1 text-sm font-medium text-foreground">{s.value}</p>
             </div>
           ))}
         </div>
@@ -84,7 +84,7 @@ export function JournalPreviewModal({ entry, onSave, onDelete }: Props) {
           </ModalButton>
         }
       >
-        <ModalButton accent="#34d399" onClick={edit}>
+        <ModalButton accent="var(--primary)" onClick={edit}>
           <Pencil /> Edit
         </ModalButton>
       </ModalFooter>

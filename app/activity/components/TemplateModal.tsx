@@ -69,7 +69,7 @@ export function TemplateModal({ onOpenChange, template }: Props) {
           ))}
         </datalist>
 
-        <div className="grid grid-cols-[1fr_3.5rem_3.5rem_2rem] items-center gap-2 text-xs text-zinc-500">
+        <div className="grid grid-cols-[1fr_3.5rem_3.5rem_2rem] items-center gap-2 text-xs text-muted-foreground">
           <span>Exercise</span>
           <span>Sets</span>
           <span>Reps</span>
@@ -83,7 +83,7 @@ export function TemplateModal({ onOpenChange, template }: Props) {
                 type="button"
                 aria-label="Remove exercise"
                 onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}
-                className="grid size-8 place-items-center rounded-full text-zinc-600 hover:text-zinc-300"
+                className="grid size-8 place-items-center rounded-full text-muted-foreground/75 hover:text-foreground/80"
               >
                 <X className="size-3.5" />
               </button>
@@ -93,7 +93,7 @@ export function TemplateModal({ onOpenChange, template }: Props) {
         <button
           type="button"
           onClick={() => setRows((rs) => [...rs, { key: nextKey++, name: "", sets: "3", reps: "8" }])}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-white/10 text-sm text-zinc-400 transition hover:border-white/25 hover:text-zinc-100"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border text-sm text-muted-foreground transition hover:border-border hover:text-foreground"
         >
           <Plus className="size-4" /> Add exercise
         </button>

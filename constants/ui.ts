@@ -1,5 +1,8 @@
-// Shared surface styles used by every page
-export const CARD = "rounded-3xl border border-white/[0.06] bg-[#16181b]";
-export const EYEBROW = "text-sm font-medium uppercase tracking-[0.3em]";
-export const AXIS_TICK = { fill: "#71717a", fontSize: 10 };
-export const GRID_STROKE = "rgba(255,255,255,0.04)";
+// Shared surface styles used by every page (see the tokens in app/globals.css)
+export const CARD = "rounded-xl border border-border bg-card shadow-card";
+/** Small muted label above a value. Sentence case, no tracking. */
+export const EYEBROW = "text-sm text-muted-foreground";
+export const AXIS_TICK = { fill: "var(--muted-foreground)", fontSize: 11 };
+export const GRID_STROKE = "var(--border)";
+/** Page wrapper: consistent width and spacing on every page */
+export const PAGE = "mx-auto w-full max-w-6xl space-y-8 px-4 py-6 sm:space-y-10 sm:px-8 sm:py-10";

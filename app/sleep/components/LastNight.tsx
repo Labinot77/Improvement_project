@@ -20,7 +20,7 @@ export function LastNight({ entry, usual }: Props) {
 
 function Bar({ hours }: { hours: number }) {
   return (
-    <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
+    <div className="h-2 overflow-hidden rounded-full bg-foreground/[0.06]">
       <div
         className="h-full rounded-full transition-all duration-500"
         style={{ width: `${Math.min(100, (hours / TARGET_HOURS) * 100)}%`, background: SLEEP_COLOR }}
@@ -38,16 +38,16 @@ function Logged({ entry, usual }: { entry: SleepEntry; usual: Props["usual"] }) 
     <section className={`${CARD} p-6 sm:p-8`}>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-zinc-500">Last night</p>
+          <p className="text-sm text-muted-foreground">Last night</p>
           <p className="mt-1 text-5xl font-semibold tabular-nums tracking-tight">{formatDuration(entry.durationHours)}</p>
-          <p className="mt-2 text-zinc-400">
-            {entry.bedtime} <span className="text-zinc-600">→</span> {entry.wakeTime}
+          <p className="mt-2 text-muted-foreground">
+            {entry.bedtime} <span className="text-muted-foreground/75">→</span> {entry.wakeTime}
           </p>
         </div>
         <button
           type="button"
           onClick={() => open("sleep_form", { entry, defaults: usual })}
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-white/10 px-4 text-sm text-zinc-300 transition hover:bg-white/[0.05] hover:text-zinc-100"
+          className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm text-foreground/80 transition hover:bg-foreground/[0.05] hover:text-foreground"
         >
           <Pencil className="size-4" /> Edit
         </button>
@@ -55,12 +55,12 @@ function Logged({ entry, usual }: { entry: SleepEntry; usual: Props["usual"] }) 
 
       <div className="mt-6 space-y-2">
         <Bar hours={entry.durationHours} />
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-muted-foreground">
           {diff >= 0 ? `Target of ${TARGET_HOURS}h reached` : `${formatDuration(-diff)} short of your ${TARGET_HOURS}h target`}
         </p>
       </div>
 
-      {entry.notes && <p className="mt-5 border-t border-white/[0.06] pt-4 text-sm text-zinc-400">{entry.notes}</p>}
+      {entry.notes && <p className="mt-5 border-t border-border pt-4 text-sm text-muted-foreground">{entry.notes}</p>}
     </section>
   );
 }
@@ -75,7 +75,7 @@ function QuickLog({ usual }: { usual: Props["usual"] }) {
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
       <h2 className="text-lg font-medium">How did you sleep last night?</h2>
-      <p className="mt-1 text-sm text-zinc-500">Your usual times are filled in. Adjust them if last night was different.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Your usual times are filled in. Adjust them if last night was different.</p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <TimeField id="quick-bed" label={<><Moon className="size-3.5" /> Went to bed</>} value={bedtime} onChange={setBedtime} />
@@ -84,8 +84,8 @@ function QuickLog({ usual }: { usual: Props["usual"] }) {
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-48 flex-1 space-y-2">
-          <p className="text-sm text-zinc-400">
-            <span className="text-xl font-semibold tabular-nums text-zinc-100">{formatDuration(hours)}</span> of sleep
+          <p className="text-sm text-muted-foreground">
+            <span className="text-xl font-semibold tabular-nums text-foreground">{formatDuration(hours)}</span> of sleep
           </p>
           <Bar hours={hours} />
         </div>
@@ -93,14 +93,14 @@ function QuickLog({ usual }: { usual: Props["usual"] }) {
           type="button"
           disabled={pending}
           onClick={() => save({ date: today(), bedtime, wakeTime })}
-          className="inline-flex h-12 items-center rounded-full px-6 font-medium text-[#11131f] transition hover:opacity-90 disabled:opacity-50"
+          className="inline-flex h-10 items-center rounded-lg px-4 font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
           style={{ background: SLEEP_COLOR }}
         >
           {pending ? "Saving…" : "Save last night"}
         </button>
       </div>
 
-      {error && <p role="alert" className="mt-3 text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
     </section>
   );
 }

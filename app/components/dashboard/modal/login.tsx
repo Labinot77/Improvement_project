@@ -13,7 +13,7 @@ const STATS = [
   { label: "Insights", value: "∞" },
 ];
 
-const PROVIDER_BUTTON = "h-12 w-full rounded-xl border-white/[0.08] bg-white/[0.03] text-zinc-100";
+const PROVIDER_BUTTON = "h-12 w-full rounded-xl border-border bg-foreground/[0.03] text-foreground";
 
 // Content only: the provider wraps it in <Modal>
 export function LoginModal() {
@@ -31,7 +31,7 @@ export function LoginModal() {
     <>
       <ModalHeader
         icon={<TrendingUp />}
-        color="#34d399"
+        color="var(--primary)"
         eyebrow="Life Tracker"
         title="Sign in to your dashboard"
         subtitle="Track every dimension of your life: sleep, fitness and progress."
@@ -40,9 +40,9 @@ export function LoginModal() {
       <ModalBody>
         <div className="grid grid-cols-3 gap-2">
           {STATS.map((s) => (
-            <div key={s.label} className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5 text-center">
-              <p className="text-base font-semibold text-zinc-100">{s.value}</p>
-              <p className="text-xs text-zinc-500">{s.label}</p>
+            <div key={s.label} className="rounded-xl border border-border bg-foreground/[0.03] px-3 py-2.5 text-center">
+              <p className="text-base font-semibold text-foreground">{s.value}</p>
+              <p className="text-xs text-muted-foreground">{s.label}</p>
             </div>
           ))}
         </div>
@@ -57,7 +57,7 @@ export function LoginModal() {
         </div>
       </ModalBody>
 
-      <ModalFooter start={<p className="w-full text-center text-xs text-zinc-500">Your data is private and only visible to you.</p>} />
+      <ModalFooter start={<p className="w-full text-center text-xs text-muted-foreground">Your data is private and only visible to you.</p>} />
     </>
   );
 }

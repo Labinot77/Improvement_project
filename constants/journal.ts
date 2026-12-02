@@ -1,11 +1,11 @@
 import type { JournalEntry, JournalFilter, Mood } from "@/types/journal";
 
 export const MOODS: { value: Mood; label: string; emoji: string; chip: string }[] = [
-  { value: "great", label: "Great", emoji: "😄", chip: "bg-emerald-400/15 text-emerald-300" },
-  { value: "good", label: "Good", emoji: "🙂", chip: "bg-lime-400/15 text-lime-300" },
-  { value: "okay", label: "Okay", emoji: "😐", chip: "bg-zinc-400/15 text-zinc-300" },
-  { value: "low", label: "Low", emoji: "😕", chip: "bg-amber-400/15 text-amber-300" },
-  { value: "rough", label: "Rough", emoji: "😣", chip: "bg-rose-400/15 text-rose-300" },
+  { value: "great", label: "Great", emoji: "😄", chip: "bg-primary/20 text-sage" },
+  { value: "good", label: "Good", emoji: "🙂", chip: "bg-primary/10 text-sage" },
+  { value: "okay", label: "Okay", emoji: "😐", chip: "bg-muted text-foreground/80" },
+  { value: "low", label: "Low", emoji: "😕", chip: "bg-chart-2/15 text-foreground/80" },
+  { value: "rough", label: "Rough", emoji: "😣", chip: "bg-chart-4/15 text-foreground/80" },
 ];
 
 export const moodOf = (m: Mood) => MOODS.find((x) => x.value === m) ?? MOODS[2];

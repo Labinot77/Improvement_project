@@ -7,7 +7,7 @@ export default function ListSkeleton({ count = 6, className = "sm:grid-cols-2 xl
       <Skeleton className="h-4 w-40" />
       <div className={`grid gap-4 ${className}`}>
         {Array.from({ length: count }, (_, i) => (
-          <Skeleton key={i} className={`${height} rounded-3xl`} />
+          <Skeleton key={i} className={`${height} rounded-xl`} />
         ))}
       </div>
     </div>

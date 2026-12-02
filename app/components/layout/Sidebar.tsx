@@ -2,15 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Settings } from "lucide-react";
-import { NAV } from "@/constants/Sidebar";
-
+import { LogIn, Settings } from "lucide-react";
+import { APP_NAME, NAV } from "@/constants/Sidebar";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -19,123 +16,104 @@ import {
 } from "@/components/ui/sidebar";
 import { getUser } from "@/lib/user/getUser_client";
 import { useModal } from "@/providers/Modalprovider";
+import { ThemeFlip, ThemeToggle } from "./ThemeToggle";
 
-// const WORKSPACES = [
-//   { name: "Momentum", description: "Personal space", initial: "M" },
-//   { name: "Studio", description: "Work space", initial: "S" },
-// ];
+// Item styling shared by nav links and footer links
+const ITEM =
+  "h-9 gap-3 rounded-lg px-2.5 text-[14px] text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground data-[active=true]:bg-primary/12 data-[active=true]:font-medium data-[active=true]:text-foreground [&>svg]:size-[18px] data-[active=true]:[&>svg]:text-sage group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center";
 
 export default function AppSidebar() {
   const pathname = usePathname();
   const { user, isLoggedIn } = getUser();
   const { open } = useModal();
 
-  const name = user?.user_metadata?.user_name ?? "Unknown";
-  const initials = name.slice(0, 2).toUpperCase();
-  const verified = user?.user_metadata?.email_verified;
+  const name: string = user?.user_metadata?.user_name ?? user?.email ?? "Account";
+  const avatar: string | undefined = user?.user_metadata?.avatar_url;
 
   return (
-    <Sidebar collapsible="icon" side="left">
-      <SidebarHeader className="p-3 pt-5">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <div className="flex w-full items-center gap-3 group-data-[collapsible=icon]:justify-center">
-              <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-emerald-300 to-emerald-600 text-base font-semibold text-emerald-950 shadow-lg shadow-emerald-500/20">
-                {user?.user_metadata.user_name?.slice(0, 2).toUpperCase()}
-              </div>
-
-              <div className="grid min-w-0 text-left leading-tight group-data-[collapsible=icon]:hidden">
-                <span className="truncate text-lg font-semibold">
-                  {user?.user_metadata.user_name}
-                </span>
-                <span className="truncate text-sm text-muted-foreground">
-                  Personal Space
-                </span>
-              </div>
-            </div>
-          </SidebarMenuItem>
-        </SidebarMenu>
+    <Sidebar collapsible="icon" side="left" className="border-sidebar-border">
+      {/* Logo */}
+      <SidebarHeader className="px-3 pb-2 pt-4">
+        <Link
+          href="/main"
+          className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+        >
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden>
+              <path d="M5 13.5 9.5 18 19 7" />
+            </svg>
+          </span>
+          <span className="truncate text-[15px] font-semibold tracking-tight group-data-[collapsible=icon]:hidden">{APP_NAME}</span>
+        </Link>
       </SidebarHeader>
 
-      <SidebarContent className="px-2 group-data-[collapsible=icon]:px-0">
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu className="gap-1.5">
-              {NAV.map(({ title, href, icon: Icon }) => {
-                const active =
-                  href === "/" ? pathname === "/" : pathname.startsWith(href);
-                return (
-                  <SidebarMenuItem key={href}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={active}
-                      tooltip={title}
-                      className="h-12 gap-4 rounded-xl px-4 text-base text-muted-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:text-foreground [&>svg]:size-5 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&>span]:hidden"
-                    >
-                      <Link href={href}>
-                        <Icon />
-                        <span>{title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+      {/* Sections */}
+      <SidebarContent className="px-3 py-2 group-data-[collapsible=icon]:px-1.5">
+        <SidebarMenu className="gap-0.5">
+          {NAV.map(({ title, href, icon: Icon }) => {
+            const active = pathname === href || pathname.startsWith(`${href}/`);
+            return (
+              <SidebarMenuItem key={href}>
+                <SidebarMenuButton asChild isActive={active} tooltip={title} className={ITEM}>
+                  <Link href={href} aria-current={active ? "page" : undefined}>
+                    <Icon />
+                    <span>{title}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            );
+          })}
+        </SidebarMenu>
       </SidebarContent>
 
-      <SidebarFooter className="p-3">
-        <SidebarMenu>
+      {/* Settings, theme, account */}
+      <SidebarFooter className="gap-3 px-3 pb-4 group-data-[collapsible=icon]:px-1.5">
+        <SidebarMenu className="gap-0.5">
           <SidebarMenuItem>
-            {isLoggedIn ? (
-              <div
-                className="flex items-center gap-3 rounded-2xl border bg-sidebar-accent/40 p-2
-                     group-data-[collapsible=icon]:justify-center
-                     group-data-[collapsible=icon]:border-transparent
-                     group-data-[collapsible=icon]:bg-transparent
-                     group-data-[collapsible=icon]:p-0"
-              >
-                {/* Avatar */}
-                <div className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold">
-                  {initials}
-                </div>
-
-                {/* User info (hidden when sidebar is collapsed) */}
-                <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-                  <p className="truncate text-sm font-medium leading-tight">
-                    {name}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {verified ? "Verified" : "Not verified"}
-                  </p>
-                </div>
-
-                {/* Settings (hidden when sidebar is collapsed) */}
-                <SidebarMenuButton
-                  asChild
-                  tooltip="Settings"
-                  className="h-8 w-8 flex-none justify-center p-0 group-data-[collapsible=icon]:hidden"
-                  onClick={() => open('profile', {})}
-                >
-                    <Settings className="size-4" />
-                </SidebarMenuButton>
-              </div>
-            ) : (
-              <SidebarMenuButton
-                variant={"default"}
-                className="w-full group-data-[collapsible=icon]:hidden"
-                onClick={() => open("login", {})}
-                asChild
-                tooltip="Signin"
-              >
-                <p>
-                Sign in
-                </p>
-              </SidebarMenuButton>
-            )}
+            <SidebarMenuButton asChild isActive={pathname.startsWith("/settings")} tooltip="Settings" className={ITEM}>
+              <Link href="/settings">
+                <Settings />
+                <span>Settings</span>
+              </Link>
+            </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+
+        <ThemeToggle className="group-data-[collapsible=icon]:hidden" />
+        <ThemeFlip className="mx-auto hidden group-data-[collapsible=icon]:grid" />
+
+        <div className="border-t border-sidebar-border pt-3">
+          {isLoggedIn ? (
+            <button
+              type="button"
+              onClick={() => open("profile", {})}
+              className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-sidebar-accent group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
+              title="Account"
+            >
+              {avatar ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatar} alt="" className="size-7 shrink-0 rounded-full object-cover" />
+              ) : (
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-xs font-medium">
+                  {name.slice(0, 2).toUpperCase()}
+                </span>
+              )}
+              <span className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+                <span className="block truncate text-sm font-medium leading-tight">{name}</span>
+                <span className="block truncate text-xs text-muted-foreground">View account</span>
+              </span>
+            </button>
+          ) : (
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton onClick={() => open("login", {})} tooltip="Sign in" className={ITEM}>
+                  <LogIn />
+                  <span>Sign in</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          )}
+        </div>
       </SidebarFooter>
 
       <SidebarRail />

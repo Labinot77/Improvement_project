@@ -14,10 +14,10 @@ export function CategoryBreakdown({
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
       <h2 className="text-lg font-medium">By category</h2>
-      <p className="text-sm text-zinc-500">Last 30 days</p>
+      <p className="text-sm text-muted-foreground">Last 30 days</p>
 
       {categories.length === 0 ? (
-        <p className="mt-6 text-zinc-500">No tasks in the last 30 days.</p>
+        <p className="mt-6 text-muted-foreground">No tasks in the last 30 days.</p>
       ) : (
         <ul className="mt-6 space-y-5">
           {categories.map((c) => {
@@ -25,8 +25,8 @@ export function CategoryBreakdown({
             return (
               <li key={c.name} className="group">
                 <div className="mb-2 flex items-baseline justify-between text-sm">
-                  <span className="text-zinc-300">{c.name}</span>
-                  <span className="text-zinc-500 tabular-nums">
+                  <span className="text-foreground/80">{c.name}</span>
+                  <span className="text-muted-foreground tabular-nums">
                     <span className="opacity-0 transition-opacity group-hover:opacity-100">
                       {c.done}/{c.total} ·{" "}
                     </span>
@@ -43,7 +43,7 @@ export function CategoryBreakdown({
                 >
                   <Progress
                     value={pct}
-                    className="h-2 bg-white/[0.06] [&>[data-slot=progress-indicator]]:bg-[#7c6cf0] group-hover:[&>[data-slot=progress-indicator]]:bg-[#9a8df5]"
+                    className="h-2 bg-foreground/[0.06] [&>[data-slot=progress-indicator]]:bg-primary group-hover:[&>[data-slot=progress-indicator]]:bg-[#9a8df5]"
                   />
                 </motion.div>
               </li>

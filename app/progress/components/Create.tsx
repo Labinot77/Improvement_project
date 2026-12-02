@@ -85,7 +85,7 @@ export function TaskModal({ onOpenChange, date }: Props) {
     <>
       <ModalHeader
         icon={<Plus />}
-        color="#55c487"
+        color="var(--primary)"
         title="New task"
         subtitle="Add the details now. You can always refine them later."
       />
@@ -104,7 +104,7 @@ export function TaskModal({ onOpenChange, date }: Props) {
         </ModalField>
 
         <ModalField
-          label={<>Description <span className="text-zinc-600">(optional)</span></>}
+          label={<>Description <span className="text-muted-foreground/75">(optional)</span></>}
           htmlFor="task-description"
         >
           <textarea

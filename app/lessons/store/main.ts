@@ -87,3 +87,18 @@ export async function deleteLesson(id: string) {
   const { error } = await supabase.from("lessons").delete().eq("id", id).eq("user_id", user.id);
   if (error) throw new Error(error.message);
 }
+
+// Most recent lesson (dashboard)
+export async function getLatestLesson(): Promise<Lesson | null> {
+  const user = await getUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("lessons")
+    .select("id, title, body, category, impact, date, created_at")
+    .eq("user_id", user.id)
+    .order("date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(1);
+  return data?.[0] ? toLesson(data[0] as Row) : null;
+}

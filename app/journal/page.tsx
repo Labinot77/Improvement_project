@@ -18,7 +18,7 @@ async function Entries({ filter, q, page }: { filter: JournalFilter; q: string; 
 
   return (
     <>
-      <p className="text-sm text-zinc-500">
+      <p className="text-sm text-muted-foreground">
         {total} {total === 1 ? "entry" : "entries"}
         {q && <> matching “{q}”</>}
         {pages > 1 && <> · page {Math.min(page, pages)} of {pages}</>}
@@ -26,8 +26,8 @@ async function Entries({ filter, q, page }: { filter: JournalFilter; q: string; 
 
       {entries.length === 0 ? (
         <div className={`${CARD} p-10 text-center`}>
-          <p className="text-zinc-300">Nothing here.</p>
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="text-foreground/80">Nothing here.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             {q ? "Try a different search." : filter === "all" ? "Write your first entry above." : "Try another filter."}
           </p>
         </div>
@@ -37,17 +37,17 @@ async function Entries({ filter, q, page }: { filter: JournalFilter; q: string; 
             <MotionItem key={e.id} className="flex">
               <JournalButton
                 entry={e}
-                className="group relative flex w-full flex-col overflow-hidden rounded-3xl border border-white/[0.06] bg-[#16181b] p-6 text-left transition hover:-translate-y-0.5 hover:border-emerald-300/25"
+                className="group relative flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card p-6 text-left transition hover:-translate-y-0.5 hover:border-primary/25"
               >
                 <span className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium text-zinc-100">{formatDay(e.date)}</span>
+                  <span className="text-sm font-medium text-foreground">{formatDay(e.date)}</span>
                   <MoodChip mood={e.mood} />
                 </span>
-                {e.prompt && <span className="mt-3 line-clamp-1 block text-xs italic text-zinc-500">{e.prompt}</span>}
-                <span className="mt-3 line-clamp-5 block flex-1 text-sm leading-relaxed text-zinc-300">{e.content}</span>
-                <span className="mt-4 flex items-center justify-between text-xs text-zinc-500">
+                {e.prompt && <span className="mt-3 line-clamp-1 block text-xs italic text-muted-foreground">{e.prompt}</span>}
+                <span className="mt-3 line-clamp-5 block flex-1 text-sm leading-relaxed text-foreground/80">{e.content}</span>
+                <span className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
                   {wordCount(e.content)} words
-                  <span className="text-emerald-300 opacity-0 transition group-hover:opacity-100">Open →</span>
+                  <span className="text-sage opacity-0 transition group-hover:opacity-100">Open →</span>
                 </span>
               </JournalButton>
             </MotionItem>

@@ -5,8 +5,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function RecipeSkeleton() {
   return (
     <div
-      className="rounded-xl border border-white/[0.06] bg-white/[0.02]
-        flex h-full min-h-40 overflow-hidden"
+      className="rounded-xl border border-border bg-foreground/[0.02]
+ flex h-full min-h-40 overflow-hidden"
     >
       <Skeleton className="w-40 shrink-0 self-stretch rounded-none" />
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { tint } from "@/lib/color";
+
 import { useState } from "react";
 import { Save } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,7 +24,7 @@ import {
 } from "@/app/components/Modal";
 import { useModal } from "@/providers/Modalprovider";
 
-export const LESSON_COLOR = "#55c487";
+export const LESSON_COLOR = "var(--primary)";
 
 export type LessonFormValues = {
   title: string;
@@ -85,7 +87,7 @@ export function LessonFormModal({ initial, selectedDate, onSave }: Props) {
             />
           </ModalField>
 
-          <ModalField label={<>Details <span className="text-zinc-600">(optional)</span></>} htmlFor="lesson-body">
+          <ModalField label={<>Details <span className="text-muted-foreground/75">(optional)</span></>} htmlFor="lesson-body">
             <Textarea
               id="lesson-body"
               placeholder="Describe the lesson, context, what happened and what you'll do differently…"
@@ -109,7 +111,7 @@ export function LessonFormModal({ initial, selectedDate, onSave }: Props) {
                 </SelectTrigger>
                 <SelectContent className={modalSelectContent}>
                   {ALL_CATEGORIES.filter((c) => c !== "All").map((cat) => (
-                    <SelectItem key={cat} value={cat} className="focus:bg-white/[0.06] focus:text-zinc-100">
+                    <SelectItem key={cat} value={cat} className="focus:bg-foreground/[0.06] focus:text-foreground">
                       <span className="flex items-center gap-2">
                         <span>{CATEGORY_META[cat].icon}</span>
                         <span style={{ color: CATEGORY_META[cat].color }}>{cat}</span>
@@ -132,9 +134,9 @@ export function LessonFormModal({ initial, selectedDate, onSave }: Props) {
                       onClick={() => setImpact(imp)}
                       className="rounded-xl border text-xs font-medium transition"
                       style={{
-                        borderColor: active ? color : "rgba(255,255,255,0.08)",
-                        background: active ? `${color}20` : "transparent",
-                        color: active ? color : "#71717a",
+                        borderColor: active ? color : "color-mix(in oklab, var(--foreground) 13%, transparent)",
+                        background: active ? tint(color, 16) : "transparent",
+                        color: active ? color : "var(--muted-foreground)",
                       }}
                     >
                       {label}
@@ -153,9 +155,9 @@ export function LessonFormModal({ initial, selectedDate, onSave }: Props) {
         error={error}
         start={
           !error && (
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-muted-foreground">
               Logging for{" "}
-              <span className="text-zinc-300">
+              <span className="text-foreground/80">
                 {new Date(date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
               </span>
             </p>

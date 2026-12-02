@@ -32,7 +32,7 @@ export function ReflectionPrompt({
       variants={fadeUp}
       initial="hidden"
       animate="show"
-      className="flex flex-col justify-between gap-6 rounded-3xl border border-white/[0.06] bg-[#16181b] p-6 sm:p-8 md:flex-row md:items-center"
+      className="flex flex-col justify-between gap-6 rounded-xl border border-border bg-card p-6 sm:p-8 md:flex-row md:items-center"
     >
       <motion.div
         variants={fadeUp}
@@ -41,7 +41,7 @@ export function ReflectionPrompt({
         transition={{ delay: 0.1 }}
         className="max-w-2xl"
       >
-        <p className="text-xs font-medium uppercase tracking-[0.25em] text-emerald-400">
+        <p className="text-xs font-medium text-sage">
           Reflection prompt
         </p>
 
@@ -49,7 +49,7 @@ export function ReflectionPrompt({
           {prompt}
         </h2>
 
-        <p className="mt-3 text-zinc-500">
+        <p className="mt-3 text-muted-foreground">
           Turn experience into something you can return to.
         </p>
       </motion.div>

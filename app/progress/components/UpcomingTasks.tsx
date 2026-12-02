@@ -14,7 +14,7 @@ export function UpcomingTasks({ tasks }: { tasks: TodoTask[] }) {
     <section>
       <h2 className="mb-4 flex items-baseline gap-2 text-lg font-medium">
         Upcoming
-        <span className="text-zinc-600">{items.length}</span>
+        <span className="text-muted-foreground/75">{items.length}</span>
       </h2>
       <div className={`${CARD} overflow-hidden`}>
         <TaskList tasks={items} onToggle={toggle} onRemove={remove} showDate />

@@ -33,15 +33,15 @@ export function LessonPreviewModal({ lesson, onOpenChange }: Props) {
       <ModalHeader icon={<BookOpen />} color={LESSON_COLOR} eyebrow="Lesson" title={lesson.title} subtitle={day} />
 
       <ModalBody>
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-200">
-          {lesson.body || <span className="text-zinc-500">No details written for this lesson.</span>}
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+          {lesson.body || <span className="text-muted-foreground">No details written for this lesson.</span>}
         </p>
 
         <div className="grid grid-cols-3 gap-2">
           {stats.map((s) => (
-            <div key={s.label} className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-3">
-              <p className="text-[10px] uppercase tracking-wider text-zinc-500">{s.label}</p>
-              <p className="mt-1 truncate text-sm font-medium" style={{ color: s.color ?? "#f4f4f5" }}>
+            <div key={s.label} className="rounded-xl border border-border bg-foreground/[0.03] p-3">
+              <p className="text-[10px] text-muted-foreground">{s.label}</p>
+              <p className="mt-1 truncate text-sm font-medium" style={{ color: s.color ?? "var(--foreground)" }}>
                 {s.value}
               </p>
             </div>

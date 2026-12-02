@@ -11,8 +11,8 @@ import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalField } from "@/
 
 const supabase = createClient();
 
-const SECTION = "rounded-2xl border border-white/[0.06] bg-white/[0.03] p-4";
-const SECTION_TITLE = "mb-3 flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-zinc-500";
+const SECTION = "rounded-xl border border-border bg-foreground/[0.03] p-4";
+const SECTION_TITLE = "mb-3 flex items-center gap-2 text-xs font-medium text-muted-foreground";
 
 // Content only: the provider wraps it in <Modal>
 export function ProfileModal() {
@@ -52,7 +52,7 @@ export function ProfileModal() {
             <User />
           )
         }
-        color="#a1a1aa"
+        color="var(--muted-foreground)"
         title={username ?? "Profile"}
         subtitle={email}
       />
@@ -64,12 +64,12 @@ export function ProfileModal() {
           </p>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <p className="text-xs text-zinc-600">Provider</p>
-              <p className="mt-0.5 text-sm font-medium capitalize text-zinc-200">{user?.app_metadata?.provider ?? "—"}</p>
+              <p className="text-xs text-muted-foreground/75">Provider</p>
+              <p className="mt-0.5 text-sm font-medium capitalize text-foreground">{user?.app_metadata?.provider ?? "—"}</p>
             </div>
             <div>
-              <p className="text-xs text-zinc-600">Member since</p>
-              <p className="mt-0.5 text-sm font-medium text-zinc-200">
+              <p className="text-xs text-muted-foreground/75">Member since</p>
+              <p className="mt-0.5 text-sm font-medium text-foreground">
                 {user?.created_at
                   ? new Date(user.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric" })
                   : "—"}
@@ -96,7 +96,7 @@ export function ProfileModal() {
               type="button"
               onClick={() => setShowApiKey((v) => !v)}
               aria-label={showApiKey ? "Hide key" : "Show key"}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground/80"
               tabIndex={-1}
             >
               {showApiKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -117,7 +117,7 @@ export function ProfileModal() {
         <ModalButton
           onClick={handleSignOut}
           disabled={signingOut}
-          className="border border-red-500/30 bg-red-500/15 text-red-300 hover:bg-red-500/25 hover:opacity-100"
+          className="border border-destructive/30 bg-destructive/15 text-destructive hover:bg-destructive/25 hover:opacity-100"
         >
           <LogOut />
           {signingOut ? "Signing out…" : "Sign out"}

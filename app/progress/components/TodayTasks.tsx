@@ -28,22 +28,22 @@ export function TodayTasks() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-baseline gap-2 text-lg font-medium">
           Today
-          <span className="text-zinc-600">{items.length}</span>
+          <span className="text-muted-foreground/75">{items.length}</span>
         </h2>
         <ToggleGroup
           type="single"
           value={filter}
           onValueChange={(v) => v && setFilter(v as Filter)}
-          className="rounded-full border border-white/[0.06] bg-white/[0.02] p-1"
+          className="rounded-full border border-border bg-foreground/[0.02] p-1"
         >
           {FILTERS.map((f) => (
             <ToggleGroupItem
               key={f}
               value={f}
-              className="h-7 rounded-full px-3 text-xs capitalize text-zinc-500 data-[state=on]:bg-white/[0.08] data-[state=on]:text-zinc-100"
+              className="h-7 rounded-md px-3 text-xs capitalize text-muted-foreground data-[state=on]:bg-foreground/[0.08] data-[state=on]:text-foreground"
             >
               {f}
-              <span className="ml-1 tabular-nums text-zinc-600">{counts[f]}</span>
+              <span className="ml-1 tabular-nums text-muted-foreground/75">{counts[f]}</span>
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -51,7 +51,7 @@ export function TodayTasks() {
 
       <div className={`${CARD} overflow-hidden`}>
         {shown.length === 0 ? (
-          <p className="px-6 py-8 text-center text-zinc-500">
+          <p className="px-6 py-8 text-center text-muted-foreground">
             {items.length === 0
               ? "No tasks for today yet."
               : filter === "done"

@@ -29,10 +29,10 @@ export function CategoryChips() {
           href={href(cat)}
           scroll={false}
           aria-current={active === cat ? "page" : undefined}
-          className={`flex h-10 shrink-0 items-center rounded-full border px-4 text-sm transition-colors sm:h-11 sm:px-5 ${
+          className={`flex h-9 shrink-0 items-center rounded-lg border px-3.5 text-sm transition-colors ${
             active === cat
-              ? "border-white bg-white font-medium text-zinc-900"
-              : "border-white/[0.1] text-zinc-400 hover:border-white/20 hover:text-zinc-100"
+              ? "border-foreground bg-foreground font-medium text-background"
+              : "border-border text-muted-foreground hover:border-border hover:text-foreground"
           }`}
         >
           {cat}

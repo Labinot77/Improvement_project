@@ -20,7 +20,7 @@ export function DayDetail({ day }: { day: DayStat | undefined }) {
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2 }}
         >
-          <p className="text-xs font-medium uppercase tracking-[0.25em] text-zinc-500">Selected day</p>
+          <p className="text-xs font-medium text-muted-foreground">Selected day</p>
           <h2 className="mt-2 text-xl font-medium">
             {day
               ? new Date(`${day.date}T12:00:00`).toLocaleDateString("en-US", {
@@ -32,18 +32,18 @@ export function DayDetail({ day }: { day: DayStat | undefined }) {
           </h2>
 
           {!day || day.total === 0 ? (
-            <p className="mt-6 text-zinc-500">No tasks were planned this day.</p>
+            <p className="mt-6 text-muted-foreground">No tasks were planned this day.</p>
           ) : (
             <>
               <div className="mt-5 flex items-baseline justify-between text-sm">
-                <span className="text-zinc-400">
+                <span className="text-muted-foreground">
                   {day.done} of {day.total} done
                 </span>
                 <span className="font-medium tabular-nums">{pct}%</span>
               </div>
               <Progress
                 value={pct}
-                className="mt-2 h-2 bg-white/[0.06] [&>[data-slot=progress-indicator]]:bg-[#7c6cf0] [&>[data-slot=progress-indicator]]:duration-700"
+                className="mt-2 h-2 bg-foreground/[0.06] [&>[data-slot=progress-indicator]]:bg-primary [&>[data-slot=progress-indicator]]:duration-700"
               />
               <ul className="mt-5 max-h-56 space-y-2.5 overflow-y-auto pr-1">
                 {day.tasks.map((t, i) => (
@@ -55,14 +55,14 @@ export function DayDetail({ day }: { day: DayStat | undefined }) {
                     className="flex items-center gap-3"
                   >
                     {t.completed ? (
-                      <CheckCircle2 className="size-4 shrink-0 text-[#7c6cf0]" />
+                      <CheckCircle2 className="size-4 shrink-0 text-sage" />
                     ) : (
-                      <Circle className="size-4 shrink-0 text-zinc-600" />
+                      <Circle className="size-4 shrink-0 text-muted-foreground/75" />
                     )}
-                    <span className={`min-w-0 flex-1 truncate ${t.completed ? "text-zinc-300" : "text-zinc-500"}`}>
+                    <span className={`min-w-0 flex-1 truncate ${t.completed ? "text-foreground/80" : "text-muted-foreground"}`}>
                       {t.title}
                     </span>
-                    <span className="shrink-0 text-xs text-zinc-600">{t.category}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground/75">{t.category}</span>
                   </motion.li>
                 ))}
               </ul>

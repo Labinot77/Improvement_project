@@ -32,20 +32,20 @@ export function SearchBar({ placeholder = "Search…" }: { placeholder?: string 
 
   return (
     <div className="relative w-full sm:max-w-sm">
-      <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-zinc-500" />
+      <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-11 rounded-full border-white/[0.08] bg-white/[0.03] pl-11 pr-10"
+        className="h-11 rounded-lg border-border bg-foreground/[0.03] pl-11 pr-10"
       />
-      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500">
+      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
         {pending ? (
           <Loader2 className="size-4 animate-spin" />
         ) : (
           value && (
-            <button type="button" aria-label="Clear search" onClick={() => setValue("")} className="hover:text-zinc-200">
+            <button type="button" aria-label="Clear search" onClick={() => setValue("")} className="hover:text-foreground">
               <X className="size-4" />
             </button>
           )

@@ -1,7 +1,7 @@
 import { addDays, startOfWeek } from "date-fns";
 import { formatDate } from "@/lib/mics/date";
 
-export const ROUTINE_COLOR = "#91A78B"; // muted sage
+export const ROUTINE_COLOR = "var(--primary)"; // muted sage
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 export const WEEKS_BACK = 8; // how far back the week arrows go (checks are loaded for 70 days)
 

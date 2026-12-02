@@ -113,3 +113,9 @@ export async function removeEntry(id: string) {
 // 23505 = unique violation (one entry per day)
 const friendly = (e: { code?: string; message: string }) =>
   e.code === "23505" ? "There's already an entry for that day." : e.message;
+// Most recent entry (dashboard)
+export async function getLatestEntry(): Promise<JournalEntry | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("journal_entries").select("*").order("date", { ascending: false }).limit(1);
+  return data?.[0] ? toEntry(data[0] as Row) : null;
+}

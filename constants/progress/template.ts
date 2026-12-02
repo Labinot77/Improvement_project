@@ -12,8 +12,8 @@ export const TEMPLATE = `## What went well today?
 ## Tomorrow's focus:
 
 `;
-export const ACCENT = "#7c6cf0";
-export const EYEBROW_COLOR = "text-[#e9a25c]";
+export const ACCENT = "var(--primary)";
+export const EYEBROW_COLOR = "text-sage";
 
 export { CARD } from "@/constants/ui";
 
@@ -63,5 +63,5 @@ export const CHART_RANGES = [7, 14, 30] as const;
 
 // Chart palette
 export const DONE_COLOR = ACCENT;
-export const OPEN_COLOR = "rgba(255,255,255,0.08)";
-export const MOMENTUM_COLOR = "#e9a25c";
+export const OPEN_COLOR = "color-mix(in oklab, var(--foreground) 13%, transparent)";
+export const MOMENTUM_COLOR = "var(--chart-2)";

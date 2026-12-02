@@ -3,12 +3,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SearchBar } from "@/app/components/SearchBar";
 import { JournalHero } from "./components/Hero";
 import { FilterTabs } from "./components/FilterTabs";
+import { PAGE } from "@/constants/ui";
 
 // Journal shell: hero + toolbar stay mounted; only the page (results) changes with the URL
 export default function JournalLayout({ children }: { children: ReactNode }) {
   return (
-    <main className="space-y-8 px-4 py-6 sm:space-y-12 sm:px-8 sm:py-10">
-      <Suspense fallback={<Skeleton className="h-[28rem] rounded-3xl" />}>
+    <main className={PAGE}>
+      <Suspense fallback={<Skeleton className="h-[28rem] rounded-xl" />}>
         <JournalHero />
       </Suspense>
       <section className="space-y-6">

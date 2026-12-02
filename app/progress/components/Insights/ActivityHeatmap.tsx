@@ -9,7 +9,7 @@ const ROW_LABELS = ["Mon", "", "Wed", "", "Fri", "", ""];
 
 // Cell fill by completion rate
 function cellColor(d: DayStat) {
-  if (d.total === 0) return "rgba(255,255,255,0.04)";
+  if (d.total === 0) return "color-mix(in oklab, var(--foreground) 6%, transparent)";
   const rate = d.done / d.total;
   if (rate === 0) return "rgba(239,68,68,0.18)";
   return `color-mix(in srgb, ${ACCENT} ${Math.round(25 + rate * 75)}%, transparent)`;
@@ -36,12 +36,12 @@ export function ActivityHeatmap({ days, selected, onSelect }: Props) {
     <section className={`${CARD} p-6 sm:p-8`}>
       <div className="mb-6">
         <h2 className="text-lg font-medium">Consistency</h2>
-        <p className="text-sm text-zinc-500">Last {weeks.length} weeks. Brighter means more finished.</p>
+        <p className="text-sm text-muted-foreground">Last {weeks.length} weeks. Brighter means more finished.</p>
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-1">
         {/* Weekday labels */}
-        <div className="mt-5 grid shrink-0 grid-rows-7 gap-1 text-[10px] text-zinc-600">
+        <div className="mt-5 grid shrink-0 grid-rows-7 gap-1 text-[10px] text-muted-foreground/75">
           {ROW_LABELS.map((l, i) => (
             <span key={i} className="flex h-3.5 items-center sm:h-4">
               {l}
@@ -56,7 +56,7 @@ export function ActivityHeatmap({ days, selected, onSelect }: Props) {
               wi > 0 && new Date(`${weeks[wi - 1][0].date}T12:00:00`).toLocaleDateString("en-US", { month: "short" });
             return (
               <div key={week[0].date} className="flex flex-col gap-1">
-                <span className="h-4 text-[10px] text-zinc-600">{month !== prevMonth ? month : ""}</span>
+                <span className="h-4 text-[10px] text-muted-foreground/75">{month !== prevMonth ? month : ""}</span>
                 {week.map((d, di) => (
                   <Tooltip key={d.date}>
                     <TooltipTrigger asChild>
@@ -69,7 +69,7 @@ export function ActivityHeatmap({ days, selected, onSelect }: Props) {
                         whileHover={{ scale: 1.35 }}
                         transition={{ delay: (wi * 7 + di) * 0.003 }}
                         className={`size-3.5 rounded-[4px] sm:size-4 ${
-                          d.date === selected ? "ring-2 ring-white/70 ring-offset-1 ring-offset-[#16181b]" : ""
+                          d.date === selected ? "ring-2 ring-primary ring-offset-1 ring-offset-card" : ""
                         }`}
                         style={{ background: cellColor(d) }}
                       />
@@ -92,7 +92,7 @@ export function ActivityHeatmap({ days, selected, onSelect }: Props) {
       </div>
 
       {/* Legend */}
-      <div className="mt-4 flex items-center justify-end gap-1.5 text-[10px] text-zinc-600">
+      <div className="mt-4 flex items-center justify-end gap-1.5 text-[10px] text-muted-foreground/75">
         Less
         {[0, 0.25, 0.5, 0.75, 1].map((r) => (
           <span

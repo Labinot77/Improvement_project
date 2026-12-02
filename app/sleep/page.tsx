@@ -6,6 +6,7 @@ import { CARD } from "@/constants/ui";
 import { today } from "@/lib/mics/date";
 import { LastNight } from "./components/LastNight";
 import { RecentNights } from "./components/RecentNights";
+import { PAGE } from "@/constants/ui";
 
 // Sleep page: log last night, a few numbers, and the last two weeks
 export default async function SleepPage() {
@@ -24,7 +25,7 @@ export default async function SleepPage() {
       label: "Usual sleep",
       value: s.avgBedtime ? (
         <>
-          {s.avgBedtime} <span className="whitespace-nowrap"><span className="text-zinc-600">→</span> {s.avgWake}</span>
+          {s.avgBedtime} <span className="whitespace-nowrap"><span className="text-muted-foreground/75">→</span> {s.avgWake}</span>
         </>
       ) : (
         "—"
@@ -39,28 +40,26 @@ export default async function SleepPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-8 sm:py-10">
+    <div className={PAGE}>
       <PageHeader
-        eyebrow="Recovery"
-        eyebrowClass="text-[#8b9cf7]"
         title="Sleep"
         subtitle="Log each night and keep an eye on the rhythm."
       />
 
       {error && (
-        <p className="rounded-2xl border border-red-500/20 bg-red-500/10 px-5 py-4 text-red-300">
+        <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-5 py-4 text-destructive">
           Couldn&apos;t load your nights: {error}
         </p>
       )}
 
       <LastNight entry={lastNight} usual={usual} />
 
-      <div className={`${CARD} grid grid-cols-3 divide-x divide-white/[0.06]`}>
+      <div className={`${CARD} grid grid-cols-3 divide-x divide-border`}>
         {stats.map((st) => (
           <div key={st.label} className="p-4 sm:p-6">
-            <p className="text-xs text-zinc-500 sm:text-sm">{st.label}</p>
+            <p className="text-xs text-muted-foreground sm:text-sm">{st.label}</p>
             <p className="mt-1 text-lg font-semibold leading-tight tabular-nums sm:text-2xl">{st.value}</p>
-            <p className="mt-1 hidden text-xs text-zinc-600 sm:block">{st.hint}</p>
+            <p className="mt-1 hidden text-xs text-muted-foreground/75 sm:block">{st.hint}</p>
           </div>
         ))}
       </div>

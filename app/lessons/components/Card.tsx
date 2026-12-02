@@ -14,18 +14,18 @@ interface Props {
 }
 
 const iconButton =
-  "grid size-10 place-items-center rounded-full text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60";
+  "grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60";
 
 export function LessonCard({ lesson, onUpdate, onDelete }: Props) {
   const { open } = useModal();
 
   return (
     <article
-      className="flex h-full flex-col rounded-3xl border border-white/[0.06] bg-[#16181b] p-6"
+      className="flex h-full flex-col rounded-xl border border-border bg-card p-6"
       onClick={() => open("lesson_preview", { lesson })}
     >
       <div className="flex items-start justify-between gap-4">
-        <span className="rounded-full bg-emerald-400/10 px-3.5 py-1.5 text-sm text-emerald-400">
+        <span className="rounded-lg bg-primary/10 px-3.5 py-1.5 text-sm text-sage">
           {lesson.category}
         </span>
 
@@ -34,7 +34,7 @@ export function LessonCard({ lesson, onUpdate, onDelete }: Props) {
               <button
                 type="button"
                 aria-label={`Actions for "${lesson.category}"`}
-                className="grid size-9 shrink-0 place-items-center rounded-full text-zinc-600 transition-colors hover:bg-white/[0.06] hover:text-zinc-200 data-[state=open]:bg-white/[0.06] data-[state=open]:text-zinc-200"
+                className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground/75 transition-colors hover:bg-foreground/[0.06] hover:text-foreground data-[state=open]:bg-foreground/[0.06] data-[state=open]:text-foreground"
               >
                 <MoreHorizontal className="size-5" />
               </button>
@@ -47,7 +47,7 @@ export function LessonCard({ lesson, onUpdate, onDelete }: Props) {
                   itemName: `"${lesson.title}"`,
                   onConfirm: onDelete,
                 })}
-                className="gap-2 text-red-400 focus:bg-red-500/10 focus:text-red-400"
+                className="gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
               >
                 <Trash2 className="size-4" />
                 Delete
@@ -86,7 +86,7 @@ export function LessonCard({ lesson, onUpdate, onDelete }: Props) {
             type="button"
             variant={"outline"}
             aria-label={`Delete "${lesson.title}"`}
-            className={`${iconButton} hover:text-red-400`}
+            className={`${iconButton} hover:text-destructive`}
             onClick={() =>
               open("confirm", {
                 title: "Delete lesson",
@@ -103,12 +103,12 @@ export function LessonCard({ lesson, onUpdate, onDelete }: Props) {
 
       <h3 className="mt-5 text-xl font-medium leading-snug">{lesson.title}</h3>
 
-      <p className="mt-3 line-clamp-3 whitespace-pre-wrap leading-relaxed text-zinc-500">
+      <p className="mt-3 line-clamp-3 whitespace-pre-wrap leading-relaxed text-muted-foreground">
         {lesson.body || "No description added."}
       </p>
 
-      <p className="mt-auto pt-6 text-sm tabular-nums text-zinc-600">
-        {lesson.date}
+      <p className="mt-auto pt-6 text-sm text-muted-foreground">
+        {new Date(`${lesson.date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
       </p>
     </article>
   );

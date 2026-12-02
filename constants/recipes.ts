@@ -1,20 +1,21 @@
+import { C } from "@/lib/color";
 import type { MealType, Difficulty } from "../types/Recipies/main";
 
 export const ACCENT = "rgba(245,158,11,0.2)"; // amber, matches Trading/Breakfast accent
 
 export const MEAL_META: Record<MealType, { color: string; icon: string }> = {
-  Breakfast: { color: "#f59e0b", icon: "🍳" },
-  Lunch:     { color: "#22c55e", icon: "🥪" },
-  Dinner:    { color: "#6366f1", icon: "🍽️" },
-  Snack:     { color: "#71717a", icon: "🥨" },
-  Dessert:   { color: "#ec4899", icon: "🍰" },
-  Drink:     { color: "#0ea5e9", icon: "🥤" },
+  Breakfast: { color: C.sand, icon: "🍳" },
+  Lunch:     { color: C.sage, icon: "🥪" },
+  Dinner:    { color: C.slate, icon: "🍽️" },
+  Snack:     { color: C.stone, icon: "🥨" },
+  Dessert:   { color: C.clay, icon: "🍰" },
+  Drink:     { color: C.slate, icon: "🥤" },
 };
 
 export const DIFFICULTY_META: Record<Difficulty, { label: string; color: string }> = {
-  easy:   { label: "Easy",   color: "#22c55e" },
-  medium: { label: "Medium", color: "#f59e0b" },
-  hard:   { label: "Hard",   color: "#ef4444" },
+  easy:   { label: "Easy",   color: C.sageText },
+  medium: { label: "Medium", color: C.sand },
+  hard:   { label: "Hard",   color: C.clay },
 };
 
 export const ALL_MEAL_TYPES: MealType[] = [

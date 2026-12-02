@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 /*  scrolls, so long forms never overflow the screen.                         */
 /*                                                                            */
 /*  <Modal open onOpenChange size="md">                                       */
-/*    <ModalHeader icon={<Plus />} color="#55c487" title="New task" />        */
+/*    <ModalHeader icon={<Plus />} color="var(--primary)" title="New task" />        */
 /*    <ModalBody>…fields…</ModalBody>                                         */
 /*    <ModalFooter error={error}><ModalButton>Save</ModalButton></ModalFooter>*/
 /*  </Modal>                                                                  */
@@ -32,7 +32,7 @@ const WIDTH: Record<ModalSize, string> = {
 };
 
 const PANEL =
-  "flex flex-col gap-0 overflow-hidden border border-white/[0.11] bg-[#191a1f] p-0 text-zinc-100 shadow-[0_32px_100px_rgba(0,0,0,.7)] ring-0";
+  "flex flex-col gap-0 overflow-hidden border border-border bg-card p-0 text-foreground shadow-xl shadow-black/[0.08] dark:shadow-black/40 ring-0";
 
 type Surface = "dialog" | "drawer";
 const ModalContext = createContext<{ surface: Surface; close: () => void } | null>(null);
@@ -73,7 +73,7 @@ export function Modal({ open, onOpenChange, size = "md", hideClose = false, clas
         <DrawerContent
           className={cn(
             PANEL,
-            "rounded-t-[24px] border-x-0 border-b-0 data-[vaul-drawer-direction=bottom]:max-h-[92dvh]",
+            "rounded-t-xl border-x-0 border-b-0 data-[vaul-drawer-direction=bottom]:max-h-[92dvh]",
             className,
           )}
         >
@@ -87,7 +87,7 @@ export function Modal({ open, onOpenChange, size = "md", hideClose = false, clas
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className={cn(PANEL, "max-h-[90dvh] w-full rounded-[24px]", WIDTH[size], className)}
+        className={cn(PANEL, "max-h-[90dvh] w-full rounded-xl", WIDTH[size], className)}
       >
         {body}
       </DialogContent>
@@ -103,8 +103,8 @@ function CloseButton({ surface, onClick }: { surface: Surface; onClick: () => vo
       onClick={onClick}
       aria-label="Close"
       className={cn(
-        "absolute right-4 z-20 grid size-8 place-items-center rounded-full bg-white/[0.06] text-white/50 transition hover:rotate-90 hover:bg-white/[0.1] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20",
-        surface === "drawer" ? "top-10" : "right-5 top-6",
+        "absolute right-4 z-20 grid size-8 place-items-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+        surface === "drawer" ? "top-[38px]" : "right-5 top-[22px]",
       )}
     >
       <X className="size-4" />

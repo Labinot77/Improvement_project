@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 const TemplateSkeleton = () => {
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-[#161616] p-3">
+    <div className="rounded-xl border border-border bg-card p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 justify-start text-left">
           <Skeleton className="h-4.5 w-28" />

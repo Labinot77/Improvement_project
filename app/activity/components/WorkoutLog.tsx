@@ -53,18 +53,18 @@ export function WorkoutLog({ activities }: { activities: Activity[] }) {
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
       <h2 className="flex items-baseline gap-2 text-lg font-medium">
-        Workout log <span className="text-zinc-600">{items.length}</span>
+        Workout log <span className="text-muted-foreground/75">{items.length}</span>
       </h2>
 
       {items.length === 0 ? (
         <div className="py-10 text-center">
-          <p className="text-zinc-500">No workouts yet.</p>
+          <p className="text-muted-foreground">No workouts yet.</p>
           <Button className="mt-4 rounded-full" onClick={() => open("workout_form", {})}>
             Log your first workout
           </Button>
         </div>
       ) : (
-        <ol className="relative mt-6 ml-3 border-l border-white/[0.08]">
+        <ol className="relative mt-6 ml-3 border-l border-border">
           <AnimatePresence initial={false}>
             {items.slice(0, shown).map((a) => {
               const meta = ACTIVITY_META[a.type];
@@ -73,8 +73,8 @@ export function WorkoutLog({ activities }: { activities: Activity[] }) {
               const vol = volumeOf(a);
               return (
                 <motion.li key={a.id} layout exit={{ opacity: 0, x: 24 }} className="group relative pb-5 pl-7">
-                  <span className="absolute -left-[7px] top-4 size-3.5 rounded-full ring-4 ring-[#16181b]" style={{ background: meta.color }} />
-                  <div className="rounded-2xl bg-white/[0.02] transition hover:bg-white/[0.04]">
+                  <span className="absolute -left-[7px] top-4 size-3.5 rounded-full ring-4 ring-card" style={{ background: meta.color }} />
+                  <div className="rounded-xl bg-foreground/[0.02] transition hover:bg-foreground/[0.04]">
                     <div className="flex items-center gap-3 p-3">
                       <button
                         type="button"
@@ -84,10 +84,10 @@ export function WorkoutLog({ activities }: { activities: Activity[] }) {
                       >
                         <span className="text-xl">{meta.icon}</span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-zinc-100">
-                            {a.workoutName ?? a.type} <span className="text-sm text-zinc-500">· {day(a.date)}</span>
+                          <p className="truncate text-foreground">
+                            {a.workoutName ?? a.type} <span className="text-sm text-muted-foreground">· {day(a.date)}</span>
                           </p>
-                          <p className="truncate text-sm text-zinc-500">
+                          <p className="truncate text-sm text-muted-foreground">
                             {[
                               formatMins(a.durationMins),
                               groups.length && `${groups.length} exercises`,
@@ -98,13 +98,13 @@ export function WorkoutLog({ activities }: { activities: Activity[] }) {
                               .join(" · ")}
                           </p>
                         </div>
-                        <ChevronDown className={`size-4 shrink-0 text-zinc-500 transition ${isOpen ? "rotate-180" : ""}`} />
+                        <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition ${isOpen ? "rotate-180" : ""}`} />
                       </button>
                       <button
                         type="button"
                         aria-label="Delete workout"
                         onClick={() => confirmDelete(a)}
-                        className="grid size-9 shrink-0 place-items-center rounded-full text-zinc-600 transition hover:bg-red-500/10 hover:text-red-400 lg:opacity-0 lg:group-hover:opacity-100"
+                        className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground/75 transition hover:bg-destructive/10 hover:text-destructive lg:opacity-0 lg:group-hover:opacity-100"
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -118,24 +118,24 @@ export function WorkoutLog({ activities }: { activities: Activity[] }) {
                           exit={{ height: 0, opacity: 0 }}
                           className="overflow-hidden"
                         >
-                          <div className="space-y-2 border-t border-white/[0.05] px-4 py-3 text-sm">
+                          <div className="space-y-2 border-t border-border px-4 py-3 text-sm">
                             {groups.map((g) => (
                               <div key={g.name} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                <span className="min-w-36 text-zinc-200">{g.name}</span>
-                                <span className="tabular-nums text-zinc-500">
+                                <span className="min-w-36 text-foreground">{g.name}</span>
+                                <span className="tabular-nums text-muted-foreground">
                                   {g.sets.map((s) => `${s.weightKg}×${s.reps}`).join("  ·  ")}
                                 </span>
                               </div>
                             ))}
                             {a.cardioType && (
-                              <p className="text-zinc-400">
+                              <p className="text-muted-foreground">
                                 {CARDIO_META[a.cardioType].icon} {a.cardioType} · {a.cardioMins}m{a.distanceKm ? ` · ${a.distanceKm} km` : ""}
                               </p>
                             )}
                             <p className="text-xs" style={{ color: INTENSITY_META[a.intensity].color }}>
                               Effort: {INTENSITY_META[a.intensity].label}
                             </p>
-                            {a.notes && <p className="text-zinc-500">{a.notes}</p>}
+                            {a.notes && <p className="text-muted-foreground">{a.notes}</p>}
                           </div>
                         </motion.div>
                       )}
@@ -149,7 +149,7 @@ export function WorkoutLog({ activities }: { activities: Activity[] }) {
       )}
 
       {items.length > shown && (
-        <Button variant="ghost" className="w-full text-zinc-500" onClick={() => setShown((s) => s + PAGE)}>
+        <Button variant="ghost" className="w-full text-muted-foreground" onClick={() => setShown((s) => s + PAGE)}>
           Show more
         </Button>
       )}

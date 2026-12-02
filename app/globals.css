@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans, ui-sans-serif), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -39,6 +39,9 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-sage: var(--sage-text);
+  --color-chart-track: var(--chart-track);
+  --shadow-card: var(--shadow-card);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -49,78 +52,108 @@
 }
 
 body {
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Design tokens                                                             */
+/*  Charcoal + warm off-white neutrals, one muted sage accent.                */
+/*  Use the semantic classes (bg-card, text-muted-foreground, border-border,  */
+/*  bg-primary…) rather than raw colours so both themes stay in sync.        */
+/* -------------------------------------------------------------------------- */
+
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #f8f8f5;
+  --foreground: #242622;
+  --card: #ffffff;
+  --card-foreground: #242622;
+  --popover: #ffffff;
+  --popover-foreground: #242622;
+
+  /* Sage: fills, highlights, progress. --sage-text is the readable text shade */
+  --primary: #829681;
+  --primary-foreground: #1c211b; /* charcoal on sage: 5:1, white would only reach 3.2:1 */
+  --sage-text: #5d7160;
+  --sage-soft: #829681;
+
+  --secondary: #f1f1ec;
+  --secondary-foreground: #242622;
+  --muted: #f1f1ec;
+  --muted-foreground: #73766f; /* the brief's #858780, a shade darker so small text passes WCAG AA */
+  --accent: #f1f1ec;
+  --accent-foreground: #242622;
+  --destructive: #b5534a;
+  --border: #eaeae5;
+  --input: #e2e2dc;
+  --ring: #829681;
+
+  /* Charts: sage first, then quiet supporting tones */
+  --chart-1: #829681;
+  --chart-2: #c2a77c;
+  --chart-3: #8c97a3;
+  --chart-4: #b98b7c;
+  --chart-5: #b9bcb3;
+  --chart-track: rgba(36, 38, 34, 0.07);
+
+  --radius: 0.625rem; /* lg 10px · xl 14px */
+
+  --sidebar: #f8f8f5;
+  --sidebar-foreground: #242622;
+  --sidebar-primary: #829681;
+  --sidebar-primary-foreground: #1c211b;
+  --sidebar-accent: #eeeee8;
+  --sidebar-accent-foreground: #242622;
+  --sidebar-border: #eaeae5;
+  --sidebar-ring: #829681;
+
+  --shadow-card: 0 1px 2px rgba(36, 38, 34, 0.04);
+  color-scheme: light;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: #ffffff26;
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #171916;
+  --foreground: #f0f1eb;
+  --card: #222620;
+  --card-foreground: #f0f1eb;
+  --popover: #262a24;
+  --popover-foreground: #f0f1eb;
+
+  --primary: #91a78b;
+  --primary-foreground: #161a15;
+  --sage-text: #a8bca2;
+  --sage-soft: #91a78b;
+
+  --secondary: #2a2e27;
+  --secondary-foreground: #f0f1eb;
+  --muted: #2a2e27;
+  --muted-foreground: #9a9e95;
+  --accent: #2a2e27;
+  --accent-foreground: #f0f1eb;
+  --destructive: #d9776a;
+  --border: #333830;
+  --input: #3a3f37;
+  --ring: #91a78b;
+
+  --chart-1: #91a78b;
+  --chart-2: #c9b38a;
+  --chart-3: #8f9aa6;
+  --chart-4: #c29687;
+  --chart-5: #5d6259;
+  --chart-track: rgba(240, 241, 235, 0.07);
+
+  --sidebar: #1b1d1a;
+  --sidebar-foreground: #f0f1eb;
+  --sidebar-primary: #91a78b;
+  --sidebar-primary-foreground: #161a15;
+  --sidebar-accent: #262a24;
+  --sidebar-accent-foreground: #f0f1eb;
+  --sidebar-border: #2b2f29;
+  --sidebar-ring: #91a78b;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2);
+  color-scheme: dark;
 }
 
 @layer base {
@@ -135,56 +168,65 @@ body {
   }
 }
 
-/* Scrollback webkit */
-
 /* Scrollbar */
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
   border-radius: 999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.15);
+  background: color-mix(in oklab, var(--foreground) 22%, transparent);
 }
-
-/* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 12%, transparent) transparent;
 }
 
-
-input[type="time"] {
-  color-scheme: dark; /* tells the browser to render its native UI (icon, picker) in dark mode */
-}
-
-input[type="time"]::-webkit-calendar-picker-indicator {
-  filter: invert(1);
-  opacity: 0.6;
+/* Native date/time pickers follow the theme (color-scheme is set on :root / .dark) */
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
   cursor: pointer;
-  background: transparent;
 }
-
-input[type="time"]::-webkit-calendar-picker-indicator:hover {
+.dark input[type="time"]::-webkit-calendar-picker-indicator,
+.dark input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+input[type="time"]::-webkit-calendar-picker-indicator:hover,
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
   opacity: 1;
 }
-
-/* Add this block to the end of your existing app/globals.css */
 
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
-
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Smooth theme switch, but not on first paint */
+.theme-transition,
+.theme-transition * {
+  transition: background-color 200ms ease, border-color 200ms ease, color 120ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Grid children may shrink below their content (charts otherwise force sideways scrolling on phones) */
+.grid > :not([class*="min-w-"]) {
+  min-width: 0;
 }

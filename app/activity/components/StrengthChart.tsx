@@ -11,7 +11,7 @@ import type { Activity } from "@/types/fitness";
 
 const config = {
   e1rm: { label: "Est. 1RM (kg)", color: ACTIVITY_COLOR },
-  topWeight: { label: "Top set (kg)", color: "rgba(255,255,255,0.12)" },
+  topWeight: { label: "Top set (kg)", color: "color-mix(in oklab, var(--foreground) 19%, transparent)" },
 } satisfies ChartConfig;
 
 // Pick an exercise, see estimated 1RM and top set over time
@@ -27,7 +27,7 @@ export function StrengthChart({ activities, exercises }: { activities: Activity[
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-lg font-medium">Strength progress</h2>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-muted-foreground">
             {change === null
               ? "Estimated one-rep max per session"
               : `${change >= 0 ? "+" : ""}${change}kg est. 1RM over ${data.length} sessions`}
@@ -35,10 +35,10 @@ export function StrengthChart({ activities, exercises }: { activities: Activity[
         </div>
         {exercises.length > 0 && (
           <Select value={exercise} onValueChange={setExercise}>
-            <SelectTrigger className="h-10 w-full rounded-full border-white/10 bg-white/[0.04] sm:w-56">
+            <SelectTrigger className="h-10 w-full rounded-full border-border bg-foreground/[0.04] sm:w-56">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="max-h-72 border-white/10 bg-[#1d1e24] text-zinc-100">
+            <SelectContent className="max-h-72 border-border bg-card text-foreground">
               {exercises.map((e) => (
                 <SelectItem key={e} value={e}>
                   {e}
@@ -50,7 +50,7 @@ export function StrengthChart({ activities, exercises }: { activities: Activity[
       </div>
 
       {data.length === 0 ? (
-        <p className="py-16 text-center text-zinc-500">Log a workout with sets to see your progress.</p>
+        <p className="py-16 text-center text-muted-foreground">Log a workout with sets to see your progress.</p>
       ) : (
         <ChartContainer config={config} className="h-64 w-full">
           <ComposedChart data={data} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>

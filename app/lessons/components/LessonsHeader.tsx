@@ -1,23 +1,5 @@
-"use server";
+import PageHeader from "@/app/components/PageHeader";
 
-export async function LessonsHeader() {
-  return (
-    <header
-      className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between"
-    >
-      <div>
-        <p className="mb-4 text-sm font-medium uppercase tracking-[0.3em] text-emerald-400">
-          Wisdom archive
-        </p>
-
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">
-          Lessons learned
-        </h1>
-
-        <p className="mt-4 text-lg text-muted-foreground">
-          Capture the ideas life teaches you, while they are still fresh.
-        </p>
-      </div>
-    </header>
-  );
+export function LessonsHeader() {
+  return <PageHeader title="Lessons learned" subtitle="Capture what life teaches you, while it's still fresh." />;
 }

@@ -14,19 +14,19 @@ export function MuscleSets({ rows }: { rows: ReturnType<typeof muscleSets> }) {
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
       <h2 className="text-lg font-medium">Sets per muscle</h2>
-      <p className="text-sm text-zinc-500">
+      <p className="text-sm text-muted-foreground">
         Last 7 days · shaded band is {SET_TARGET.min}–{SET_TARGET.max} sets
       </p>
       <ul className="mt-6 space-y-4">
         {rows.map((r, i) => (
           <li key={r.name}>
             <div className="mb-1.5 flex justify-between text-sm">
-              <span className="text-zinc-300">{r.name}</span>
-              <span className="tabular-nums text-zinc-500">{r.sets} sets</span>
+              <span className="text-foreground/80">{r.name}</span>
+              <span className="tabular-nums text-muted-foreground">{r.sets} sets</span>
             </div>
-            <div className="relative h-2.5 overflow-hidden rounded-full bg-white/[0.05]">
+            <div className="relative h-2.5 overflow-hidden rounded-full bg-foreground/[0.05]">
               <div
-                className="absolute inset-y-0 bg-white/[0.07]"
+                className="absolute inset-y-0 bg-foreground/[0.07]"
                 style={{ left: `${(SET_TARGET.min / SCALE) * 100}%`, width: `${((SET_TARGET.max - SET_TARGET.min) / SCALE) * 100}%` }}
               />
               <motion.div
@@ -41,7 +41,7 @@ export function MuscleSets({ rows }: { rows: ReturnType<typeof muscleSets> }) {
         ))}
       </ul>
       {under.length > 0 && rows.some((r) => r.sets > 0) && (
-        <p className="mt-5 text-sm text-amber-300/90">Under target: {under.join(", ")}</p>
+        <p className="mt-5 text-sm text-sage/90">Under target: {under.join(", ")}</p>
       )}
     </section>
   );

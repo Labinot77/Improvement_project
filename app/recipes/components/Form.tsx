@@ -31,7 +31,7 @@ interface RecipeFormProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const RECIPE_COLOR = "#6ee7b7";
+const RECIPE_COLOR = "var(--primary)";
 const field = modalField;
 const label = modalLabel;
 
@@ -142,14 +142,14 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
           <input ref={fileInput} type="file" accept={ACCEPT} className="sr-only" id="r-photo"
             onChange={(e) => pick(e.target.files?.[0])} />
           {preview ? (
-            <div className="group relative h-48 overflow-hidden rounded-2xl border border-white/10">
+            <div className="group relative h-48 overflow-hidden rounded-xl border border-border">
               <img src={preview} alt="Recipe photo preview" className="h-full w-full object-cover" />
               <div className="absolute inset-x-0 bottom-0 flex justify-end gap-2 bg-gradient-to-t from-black/70 to-transparent p-3">
-                <label htmlFor="r-photo" className="cursor-pointer rounded-full bg-white/15 px-4 py-2 text-sm text-white backdrop-blur transition hover:bg-white/25">
+                <label htmlFor="r-photo" className="cursor-pointer rounded-lg bg-foreground/15 px-4 py-2 text-sm text-white backdrop-blur transition hover:bg-foreground/25">
                   Replace
                 </label>
                 <button type="button" onClick={clearPhoto} aria-label="Remove photo"
-                  className="grid size-9 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-red-500/60">
+                  className="grid size-9 place-items-center rounded-full bg-foreground/15 text-white backdrop-blur transition hover:bg-destructive/60">
                   <Trash2 className="size-4" />
                 </button>
               </div>
@@ -159,12 +159,12 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
               onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
               onDragLeave={() => setDragging(false)}
               onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files?.[0]); }}
-              className={`flex h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed text-sm transition ${
-                dragging ? "border-emerald-300/60 bg-emerald-300/10 text-emerald-200" : "border-white/15 text-zinc-500 hover:border-white/30 hover:text-zinc-300"
+              className={`flex h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm transition ${
+                dragging ? "border-primary/60 bg-primary/10 text-sage" : "border-border text-muted-foreground hover:border-border hover:text-foreground/80"
               }`}>
               <ImagePlus className="size-6" aria-hidden />
               <span>Click or drop a photo</span>
-              <span className="text-xs text-zinc-600">JPG, PNG or WebP · resized automatically</span>
+              <span className="text-xs text-muted-foreground/75">JPG, PNG or WebP · resized automatically</span>
             </label>
           )}
         </div>
@@ -210,8 +210,8 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
           <input id="r-cost" type="number" min={0} step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="e.g. 12.50" className={field} />
         </div>
 
-        <label className="flex items-center gap-2.5 text-sm text-zinc-300">
-          <input type="checkbox" checked={overnight} onChange={(e) => setOvernight(e.target.checked)} className="size-4 accent-emerald-300" />
+        <label className="flex items-center gap-2.5 text-sm text-foreground/80">
+          <input type="checkbox" checked={overnight} onChange={(e) => setOvernight(e.target.checked)} className="size-4 accent-primary" />
           Needs an overnight rest
         </label>
 
@@ -225,14 +225,14 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
                 <input aria-label="Ingredient" value={i.name} onChange={(e) => updateIngredient(i.id, { name: e.target.value })}
                   placeholder="White miso" className={field} />
                 <button type="button" aria-label="Remove ingredient" onClick={() => setIngredients((l) => l.filter((x) => x.id !== i.id))}
-                  className="grid size-10 shrink-0 place-items-center rounded-xl text-zinc-500 hover:bg-white/[0.05] hover:text-zinc-200">
+                  className="grid size-10 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground">
                   <X className="size-4" />
                 </button>
               </div>
             ))}
           </div>
           <button type="button" onClick={() => setIngredients((l) => [...l, { id: crypto.randomUUID(), name: "", amount: "" }])}
-            className="mt-2 flex items-center gap-1.5 text-sm text-emerald-300 hover:text-emerald-200">
+            className="mt-2 flex items-center gap-1.5 text-sm text-sage hover:text-sage">
             <Plus className="size-4" /> Add ingredient
           </button>
         </div>

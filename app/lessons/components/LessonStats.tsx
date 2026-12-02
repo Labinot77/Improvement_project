@@ -13,7 +13,7 @@ export function LessonStats({
   categoryCount,
 }: LessonStatsProps) {
   return (
-     <div className="flex shrink-0 items-center gap-6 self-start rounded-2xl bg-white/[0.04] px-6 py-5 md:self-auto">
+     <div className="flex shrink-0 items-center gap-6 self-start rounded-xl bg-foreground/[0.04] px-6 py-5 md:self-auto">
     <motion.div
       variants={fadeUp}
       initial="hidden"
@@ -23,10 +23,10 @@ export function LessonStats({
       <p className="text-3xl font-semibold tabular-nums">
         {totalLessons}
       </p>
-      <p className="text-sm text-zinc-500">Lessons</p>
+      <p className="text-sm text-muted-foreground">Lessons</p>
     </motion.div>
 
-    <div className="h-10 w-px bg-white/10" />
+    <div className="h-10 w-px bg-foreground/10" />
 
     <motion.div
       variants={fadeUp}
@@ -37,7 +37,7 @@ export function LessonStats({
       <p className="text-3xl font-semibold tabular-nums">
         {categoryCount}
       </p>
-      <p className="text-sm text-zinc-500">Categories</p>
+      <p className="text-sm text-muted-foreground">Categories</p>
     </motion.div>
   </div>
   );

@@ -117,7 +117,7 @@ export function muscleSets(list: Activity[], now = new Date()) {
   return [...counts.entries()].map(([name, sets]) => ({
     name,
     sets,
-    color: MUSCLES.find((m) => m.name === name)?.color ?? "#71717a",
+    color: MUSCLES.find((m) => m.name === name)?.color ?? "var(--muted-foreground)",
   }));
 }
 

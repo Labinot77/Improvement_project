@@ -29,7 +29,7 @@ export function PillarTrend({ rows }: { rows: ReturnType<typeof pillarTrend> }) 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-medium">Area trends</h2>
-          <p className="text-sm text-zinc-500">7-day rolling average per area</p>
+          <p className="text-sm text-muted-foreground">7-day rolling average per area</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {KEYS.map((k) => (
@@ -37,11 +37,11 @@ export function PillarTrend({ rows }: { rows: ReturnType<typeof pillarTrend> }) 
               key={k}
               type="button"
               onClick={() => toggle(k)}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition ${
-                hidden.has(k) ? "border-white/[0.06] text-zinc-600" : "border-white/[0.12] text-zinc-300"
+              className={`flex items-center gap-1.5 rounded-md border px-3 py-1 text-xs transition ${
+                hidden.has(k) ? "border-border text-muted-foreground/75" : "border-border text-foreground/80"
               }`}
             >
-              <span className="size-2 rounded-full" style={{ background: hidden.has(k) ? "#3f3f46" : PILLARS[k].color }} />
+              <span className="size-2 rounded-full" style={{ background: hidden.has(k) ? "var(--border)" : PILLARS[k].color }} />
               {PILLARS[k].label}
             </button>
           ))}

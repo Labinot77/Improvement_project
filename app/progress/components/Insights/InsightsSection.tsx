@@ -18,7 +18,7 @@ export function InsightsSection({ stats }: { stats: ProgressStats }) {
   return (
     <section className="space-y-6">
       <div>
-        <p className={`text-sm font-medium uppercase tracking-[0.3em] ${EYEBROW_COLOR}`}>Insights</p>
+        <p className={`text-sm font-medium ${EYEBROW_COLOR}`}>Insights</p>
         <h2 className="mt-2 text-3xl font-semibold tracking-tight">How you&apos;re really doing</h2>
       </div>
 

@@ -27,6 +27,7 @@ import {
 import { today } from "@/lib/mics/date";
 import { logWorkout } from "@/app/activity/actions/main";
 import type { CardioType, IntensityLevel, WorkoutSet, WorkoutTemplate } from "@/types/fitness";
+import { tint } from "@/lib/color";
 
 type Last = Record<string, Pick<WorkoutSet, "reps" | "weightKg">[]>;
 type SetDraft = { reps: string; weightKg: string };
@@ -144,7 +145,7 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
         </datalist>
         <div className="space-y-3">
           {exercises.map((ex) => (
-            <div key={ex.key} className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3 sm:p-4">
+            <div key={ex.key} className="rounded-xl border border-border bg-foreground/[0.02] p-3 sm:p-4">
               <div className="flex items-center gap-2">
                 <Input
                   list="exercise-names"
@@ -157,21 +158,21 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
                   type="button"
                   aria-label="Remove exercise"
                   onClick={() => setExercises((xs) => xs.filter((e) => e.key !== ex.key))}
-                  className="grid size-9 shrink-0 place-items-center rounded-full text-zinc-600 hover:bg-red-500/10 hover:text-red-400"
+                  className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground/75 hover:bg-destructive/10 hover:text-destructive"
                 >
                   <Trash2 className="size-4" />
                 </button>
               </div>
-              {last[ex.name] && <p className="mt-2 text-xs text-zinc-500">Last time: {summary(last[ex.name])}</p>}
+              {last[ex.name] && <p className="mt-2 text-xs text-muted-foreground">Last time: {summary(last[ex.name])}</p>}
 
-              <div className="mt-3 grid grid-cols-[2rem_1fr_1fr_2rem] items-center gap-2 text-xs text-zinc-500">
+              <div className="mt-3 grid grid-cols-[2rem_1fr_1fr_2rem] items-center gap-2 text-xs text-muted-foreground">
                 <span>Set</span>
                 <span>Reps</span>
                 <span>kg</span>
                 <span />
                 {ex.sets.map((s, i) => (
                   <div key={i} className="contents">
-                    <span className="text-center text-sm tabular-nums text-zinc-400">{i + 1}</span>
+                    <span className="text-center text-sm tabular-nums text-muted-foreground">{i + 1}</span>
                     <Input
                       type="number"
                       inputMode="numeric"
@@ -194,7 +195,7 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
                       type="button"
                       aria-label="Remove set"
                       onClick={() => patch(ex.key, (d) => ({ ...d, sets: d.sets.filter((_, j) => j !== i) }))}
-                      className="grid size-8 place-items-center rounded-full text-zinc-600 hover:text-zinc-300"
+                      className="grid size-8 place-items-center rounded-full text-muted-foreground/75 hover:text-foreground/80"
                     >
                       <X className="size-3.5" />
                     </button>
@@ -206,7 +207,7 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
                 onClick={() =>
                   patch(ex.key, (d) => ({ ...d, sets: [...d.sets, { ...(d.sets.at(-1) ?? { reps: "8", weightKg: "" }) }] }))
                 }
-                className="mt-3 text-sm text-zinc-400 hover:text-zinc-100"
+                className="mt-3 text-sm text-muted-foreground hover:text-foreground"
               >
                 + Add set
               </button>
@@ -215,21 +216,21 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
           <button
             type="button"
             onClick={() => setExercises((xs) => [...xs, draftFor("", last)])}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-white/10 text-sm text-zinc-400 transition hover:border-white/25 hover:text-zinc-100"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border text-sm text-muted-foreground transition hover:border-border hover:text-foreground"
           >
             <Plus className="size-4" /> Add exercise
           </button>
         </div>
 
         {/* Cardio */}
-        <div className="rounded-2xl border border-white/[0.06] p-3 sm:p-4">
+        <div className="rounded-xl border border-border p-3 sm:p-4">
           <button
             type="button"
             onClick={() => setCardioOn((v) => !v)}
             className="flex w-full items-center justify-between text-sm"
           >
-            <span className="font-medium text-zinc-200">Cardio</span>
-            <span className={`rounded-full px-3 py-1 text-xs ${cardioOn ? "bg-[#f97362]/20 text-[#f97362]" : "bg-white/[0.05] text-zinc-500"}`}>
+            <span className="font-medium text-foreground">Cardio</span>
+            <span className={`rounded-md px-3 py-1 text-xs ${cardioOn ? "bg-primary/20 text-sage" : "bg-foreground/[0.05] text-muted-foreground"}`}>
               {cardioOn ? "Included" : "Add cardio"}
             </span>
           </button>
@@ -247,8 +248,8 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
                     key={t}
                     value={t}
                     title={t}
-                    className="flex h-14 w-full flex-col gap-0.5 rounded-xl border border-white/[0.06] text-[10px] text-zinc-500 data-[state=on]:border-transparent data-[state=on]:text-zinc-100"
-                    style={cardioType === t ? { background: `${CARDIO_META[t].color}26` } : undefined}
+                    className="flex h-14 w-full flex-col gap-0.5 rounded-xl border border-border text-[10px] text-muted-foreground data-[state=on]:border-transparent data-[state=on]:text-foreground"
+                    style={cardioType === t ? { background: tint(CARDIO_META[t].color, 15) } : undefined}
                   >
                     <span className="text-lg">{CARDIO_META[t].icon}</span>
                     {t}
@@ -290,8 +291,8 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
                 <ToggleGroupItem
                   key={lvl}
                   value={String(lvl)}
-                  className="h-10 flex-1 rounded-xl border border-white/[0.06] text-zinc-500 data-[state=on]:border-transparent data-[state=on]:text-zinc-100"
-                  style={intensity === lvl ? { background: `${INTENSITY_META[lvl].color}2e` } : undefined}
+                  className="h-10 flex-1 rounded-xl border border-border text-muted-foreground data-[state=on]:border-transparent data-[state=on]:text-foreground"
+                  style={intensity === lvl ? { background: tint(INTENSITY_META[lvl].color, 18) } : undefined}
                 >
                   {lvl}
                 </ToggleGroupItem>
@@ -302,7 +303,7 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
 
         <label className="block">
           <span className={LABEL}>
-            Notes <span className="text-zinc-600">(optional)</span>
+            Notes <span className="text-muted-foreground/75">(optional)</span>
           </span>
           <Textarea
             value={notes}

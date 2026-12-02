@@ -10,13 +10,13 @@ import { CountUp } from "./CountUp";
 
 // Small +/- badge
 function Delta({ value, suffix = "" }: { value: number; suffix?: string }) {
-  if (value === 0) return <span className="text-xs text-zinc-600">No change</span>;
+  if (value === 0) return <span className="text-xs text-muted-foreground/75">No change</span>;
   const up = value > 0;
   const Icon = up ? TrendingUp : TrendingDown;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
-        up ? "bg-emerald-400/10 text-emerald-300" : "bg-red-400/10 text-red-300"
+      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${
+        up ? "bg-primary/10 text-sage" : "bg-destructive/10 text-destructive"
       }`}
     >
       <Icon className="size-3" />
@@ -46,14 +46,14 @@ function Tile({ icon, tint, label, value, unit, foot, hint, index }: TileProps) 
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.06, duration: 0.35, ease: "easeOut" }}
       whileHover={{ y: -3 }}
-      className={`${CARD} flex flex-col gap-4 rounded-2xl p-5 transition-colors hover:border-white/[0.12]`}
+      className={`${CARD} flex flex-col gap-4 rounded-xl p-5 transition-colors hover:border-border`}
     >
       <div className="flex items-center justify-between">
         <span className={`grid size-9 place-items-center rounded-xl ${tint}`}>{icon}</span>
         {hint && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button type="button" aria-label={`About ${label}`} className="text-zinc-600 hover:text-zinc-300">
+              <button type="button" aria-label={`About ${label}`} className="text-muted-foreground/75 hover:text-foreground/80">
                 <Info className="size-4" />
               </button>
             </TooltipTrigger>
@@ -62,13 +62,13 @@ function Tile({ icon, tint, label, value, unit, foot, hint, index }: TileProps) 
         )}
       </div>
       <div>
-        <p className="text-sm text-zinc-500">{label}</p>
+        <p className="text-sm text-muted-foreground">{label}</p>
         <p className="mt-1 text-3xl font-semibold">
           <CountUp value={value} />
-          {unit && <span className="ml-1 text-lg font-normal text-zinc-500">{unit}</span>}
+          {unit && <span className="ml-1 text-lg font-normal text-muted-foreground">{unit}</span>}
         </p>
       </div>
-      <div className="text-sm text-zinc-500">{foot}</div>
+      <div className="text-sm text-muted-foreground">{foot}</div>
     </motion.div>
   );
 }
@@ -80,7 +80,7 @@ export function StatTiles({ stats }: { stats: ProgressStats }) {
       <Tile
         index={0}
         icon={<Trophy className="size-4" />}
-        tint="bg-amber-400/10 text-amber-300"
+        tint="bg-primary/10 text-sage"
         label="Best streak"
         value={stats.bestStreak}
         unit="days"
@@ -89,7 +89,7 @@ export function StatTiles({ stats }: { stats: ProgressStats }) {
       <Tile
         index={1}
         icon={<CalendarRange className="size-4" />}
-        tint="bg-violet-400/10 text-violet-300"
+        tint="bg-primary/10 text-sage"
         label="This week"
         value={stats.weekRate}
         unit="%"
@@ -98,7 +98,7 @@ export function StatTiles({ stats }: { stats: ProgressStats }) {
       <Tile
         index={2}
         icon={<Activity className="size-4" />}
-        tint="bg-orange-400/10 text-orange-300"
+        tint="bg-primary/10 text-sage"
         label="Momentum"
         value={stats.momentum}
         unit="/100"
@@ -108,7 +108,7 @@ export function StatTiles({ stats }: { stats: ProgressStats }) {
       <Tile
         index={3}
         icon={<CheckCheck className="size-4" />}
-        tint="bg-emerald-400/10 text-emerald-300"
+        tint="bg-primary/10 text-sage"
         label="Completed"
         value={stats.completed30}
         unit="tasks"

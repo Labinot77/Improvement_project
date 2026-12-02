@@ -42,7 +42,7 @@ export function DayBreakdown({ day }: { day: DayFacts }) {
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2 }}
         >
-          <p className="text-xs font-medium uppercase tracking-[0.25em] text-zinc-500">{isToday ? "Today" : "Selected day"}</p>
+          <p className="text-xs font-medium text-muted-foreground">{isToday ? "Today" : "Selected day"}</p>
           <div className="mt-2 flex items-baseline justify-between gap-3">
             <h2 className="text-xl font-medium">
               {new Date(`${day.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
@@ -56,10 +56,10 @@ export function DayBreakdown({ day }: { day: DayFacts }) {
               return (
                 <li key={k}>
                   <div className="mb-1.5 flex items-baseline justify-between text-sm">
-                    <span className="text-zinc-300">{PILLARS[k].label}</span>
-                    <span className="truncate pl-3 text-zinc-500">{fact(k, day)}</span>
+                    <span className="text-foreground/80">{PILLARS[k].label}</span>
+                    <span className="truncate pl-3 text-muted-foreground">{fact(k, day)}</span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
+                  <div className="h-2 overflow-hidden rounded-full bg-foreground/[0.06]">
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${(v ?? 0) * 100}%` }}
@@ -74,17 +74,17 @@ export function DayBreakdown({ day }: { day: DayFacts }) {
           </ul>
 
           {isToday && (
-            <div className="mt-6 border-t border-white/[0.06] pt-5">
+            <div className="mt-6 border-t border-border pt-5">
               {todo.length === 0 ? (
-                <p className="flex items-center gap-2 text-emerald-300">
+                <p className="flex items-center gap-2 text-sage">
                   <Check className="size-4" /> Everything covered today.
                 </p>
               ) : (
                 <ul className="space-y-2">
                   {todo.map((t) => (
                     <li key={t.href}>
-                      <Link href={t.href} className="flex items-center gap-2.5 text-sm text-zinc-400 transition hover:text-zinc-100">
-                        <Circle className="size-3.5 text-zinc-600" />
+                      <Link href={t.href} className="flex items-center gap-2.5 text-sm text-muted-foreground transition hover:text-foreground">
+                        <Circle className="size-3.5 text-muted-foreground/75" />
                         {t.text}
                       </Link>
                     </li>

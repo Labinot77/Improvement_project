@@ -9,11 +9,11 @@ export default function FocusTip() {
   const tip = FOCUS_TIPS[dayOfYear % FOCUS_TIPS.length];
 
   return (
-    <section className="rounded-3xl border border-[#3a3465]/60 bg-[#1d1a2e] p-6 sm:p-8">
-      <p className="text-xs font-medium uppercase tracking-[0.25em] text-indigo-400">
+    <section className="rounded-xl border border-border bg-card p-6 shadow-card sm:p-8">
+      <p className="text-xs font-medium text-sage">
         Focus tip
       </p>
-      <p className="mt-5 text-xl leading-relaxed text-zinc-200">
+      <p className="mt-5 text-xl leading-relaxed text-foreground">
         {tip[0]}
         <br />
         {tip[1]}

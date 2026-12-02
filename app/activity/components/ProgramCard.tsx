@@ -27,17 +27,16 @@ export function ProgramCard({ templates, next, last, known }: Props) {
   const start = (template?: WorkoutTemplate) => open("workout_form", { template, last, known });
 
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-[#f97362]/15 bg-gradient-to-br from-[#2a1712] via-[#1a1615] to-[#16181b] p-5 sm:p-8">
-      <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-[#f97362]/10 blur-3xl" />
+    <section className="relative overflow-hidden rounded-xl border border-border bg-card p-5 shadow-card sm:p-8">
 
       <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         {/* Up next */}
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.25em] text-[#f97362]">Up next</p>
+          <p className="text-xs font-medium text-sage">Up next</p>
           {next ? (
             <>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{next.template.name}</h2>
-              <p className="mt-1 text-zinc-400">{ago(next.lastDone)}</p>
+              <p className="mt-1 text-muted-foreground">{ago(next.lastDone)}</p>
               <ul className="mt-6 space-y-2">
                 {next.template.exercises.map((e, i) => {
                   const prev = last[e.name];
@@ -48,15 +47,15 @@ export function ProgramCard({ templates, next, last, known }: Props) {
                       initial={{ opacity: 0, x: -8 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: i * 0.05 }}
-                      className="flex items-center gap-3 rounded-2xl bg-black/20 px-4 py-3"
+                      className="flex items-center gap-3 rounded-lg bg-muted px-4 py-3"
                     >
-                      <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-xs tabular-nums text-zinc-400">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-foreground/[0.06] text-xs tabular-nums text-muted-foreground">
                         {i + 1}
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-zinc-100">{e.name}</span>
-                      <span className="shrink-0 text-sm tabular-nums text-zinc-400">
+                      <span className="min-w-0 flex-1 truncate text-foreground">{e.name}</span>
+                      <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
                         {e.sets}×{e.reps}
-                        {top && <span className="ml-2 text-zinc-500">· last {top.weightKg}kg</span>}
+                        {top && <span className="ml-2 text-muted-foreground">· last {top.weightKg}kg</span>}
                       </span>
                     </motion.li>
                   );
@@ -66,7 +65,7 @@ export function ProgramCard({ templates, next, last, known }: Props) {
                 <button
                   type="button"
                   onClick={() => start(next.template)}
-                  className="inline-flex h-12 items-center gap-2 rounded-full px-6 font-medium text-white transition hover:opacity-90"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg px-4 font-medium text-primary-foreground transition hover:opacity-90"
                   style={{ background: ACTIVITY_COLOR }}
                 >
                   <Play className="size-4 fill-current" /> Start {next.template.name}
@@ -74,7 +73,7 @@ export function ProgramCard({ templates, next, last, known }: Props) {
                 <button
                   type="button"
                   onClick={() => start()}
-                  className="h-12 rounded-full border border-white/10 px-6 text-zinc-300 transition hover:border-white/25 hover:text-white"
+                  className="h-10 rounded-lg border border-border px-4 text-foreground/80 transition hover:bg-muted hover:text-foreground"
                 >
                   Free workout
                 </button>
@@ -83,7 +82,7 @@ export function ProgramCard({ templates, next, last, known }: Props) {
           ) : (
             <>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight">Set up your program</h2>
-              <p className="mt-2 max-w-md text-zinc-400">
+              <p className="mt-2 max-w-md text-muted-foreground">
                 Add the workouts you rotate through (Push, Pull, Legs…). The next one is suggested here with last
                 time&apos;s weights.
               </p>
@@ -91,7 +90,7 @@ export function ProgramCard({ templates, next, last, known }: Props) {
                 <button
                   type="button"
                   onClick={() => open("template_form", {})}
-                  className="inline-flex h-12 items-center gap-2 rounded-full px-6 font-medium text-white"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg px-4 font-medium text-primary-foreground"
                   style={{ background: ACTIVITY_COLOR }}
                 >
                   <Plus className="size-4" /> Create first workout
@@ -99,7 +98,7 @@ export function ProgramCard({ templates, next, last, known }: Props) {
                 <button
                   type="button"
                   onClick={() => start()}
-                  className="h-12 rounded-full border border-white/10 px-6 text-zinc-300 hover:border-white/25"
+                  className="h-10 rounded-lg border border-border px-4 text-foreground/80 hover:border-border"
                 >
                   Log a free workout
                 </button>
@@ -109,19 +108,19 @@ export function ProgramCard({ templates, next, last, known }: Props) {
         </div>
 
         {/* Program rotation */}
-        <div className="rounded-2xl bg-black/20 p-4 sm:p-5">
+        <div className="rounded-lg bg-muted p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-zinc-200">Your program</p>
+            <p className="text-sm font-medium text-foreground">Your program</p>
             <button
               type="button"
               onClick={() => open("template_form", {})}
-              className="flex items-center gap-1 text-sm text-zinc-400 hover:text-zinc-100"
+              className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             >
               <Plus className="size-4" /> Add day
             </button>
           </div>
           {templates.length === 0 ? (
-            <p className="mt-6 text-sm text-zinc-500">No program days yet.</p>
+            <p className="mt-6 text-sm text-muted-foreground">No program days yet.</p>
           ) : (
             <ol className="mt-4 space-y-2">
               {templates.map((t, i) => {
@@ -129,19 +128,19 @@ export function ProgramCard({ templates, next, last, known }: Props) {
                 return (
                   <li
                     key={t.id}
-                    className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 ${isNext ? "bg-[#f97362]/10 ring-1 ring-[#f97362]/30" : "bg-white/[0.03]"}`}
+                    className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 ${isNext ? "bg-primary/10 ring-1 ring-primary/30" : "bg-foreground/[0.03]"}`}
                   >
-                    <span className="text-xs tabular-nums text-zinc-500">{i + 1}</span>
-                    <button type="button" onClick={() => start(t)} className="min-w-0 flex-1 truncate text-left text-zinc-200 hover:text-white">
+                    <span className="text-xs tabular-nums text-muted-foreground">{i + 1}</span>
+                    <button type="button" onClick={() => start(t)} className="min-w-0 flex-1 truncate text-left text-foreground hover:text-sage">
                       {t.name}
-                      <span className="ml-2 text-xs text-zinc-500">{t.exercises.length} exercises</span>
+                      <span className="ml-2 text-xs text-muted-foreground">{t.exercises.length} exercises</span>
                     </button>
-                    {isNext && <span className="text-xs text-[#f97362]">next</span>}
+                    {isNext && <span className="text-xs text-sage">next</span>}
                     <button
                       type="button"
                       aria-label={`Edit ${t.name}`}
                       onClick={() => open("template_form", { template: t })}
-                      className="grid size-8 place-items-center rounded-full text-zinc-500 hover:bg-white/[0.06] hover:text-zinc-200"
+                      className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
                     >
                       <Pencil className="size-3.5" />
                     </button>

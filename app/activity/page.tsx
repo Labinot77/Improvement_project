@@ -16,7 +16,7 @@ import {
   weekPlan,
   weeklyStrength,
 } from "@/app/activity/data/main";
-import { ACTIVITY_COLOR, VOLUME_WEEKS, WEEKLY_GOAL } from "@/constants/fitness";
+import { VOLUME_WEEKS, WEEKLY_GOAL } from "@/constants/fitness";
 import { ProgramCard } from "./components/ProgramCard";
 import { WeekPlanner } from "./components/WeekPlanner";
 import { StrengthChart } from "./components/StrengthChart";
@@ -26,6 +26,7 @@ import { VolumeChart } from "./components/VolumeChart";
 import { CardioCard } from "./components/CardioCard";
 import { LoadGauge } from "./components/LoadGauge";
 import { WorkoutLog } from "./components/WorkoutLog";
+import { PAGE } from "@/constants/ui";
 
 // Gym page: program, week, strength progress, muscle balance, volume, cardio, log
 export default async function ActivityPage() {
@@ -36,26 +37,23 @@ export default async function ActivityPage() {
   const volDelta = k.volumeThisWeek - k.volumeLastWeek;
 
   return (
-    <div className="space-y-8 px-4 py-6 sm:space-y-12 sm:px-8 sm:py-10">
+    <div className={PAGE}>
       <PageHeader
-        eyebrow="Gym"
-        eyebrowClass="text-[#f97362]"
-        title="Training"
+        title="Physical activity"
         subtitle="Follow the program, beat last time, keep every muscle in the zone."
         aside={
           <OpenModalButton
             modal="workout_form"
             props={{ last, known }}
-            className="inline-flex h-12 items-center gap-2 self-start rounded-full px-6 font-medium text-white transition hover:opacity-90 sm:self-auto"
-            style={{ background: ACTIVITY_COLOR }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 text-sm font-medium transition hover:bg-muted active:scale-[0.98]"
           >
-            <Plus className="size-5" /> Log workout
+            <Plus className="size-4" /> Log workout
           </OpenModalButton>
         }
       />
 
       {error && (
-        <p className="rounded-2xl border border-red-500/20 bg-red-500/10 px-5 py-4 text-red-300">
+        <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-5 py-4 text-destructive">
           Couldn&apos;t load your workouts: {error}
         </p>
       )}

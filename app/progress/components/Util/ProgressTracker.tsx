@@ -82,7 +82,7 @@ export default function ProgressTracker() {
         className="relative mx-auto mt-8 size-40"
       >
         <svg viewBox="0 0 100 100" className="size-40 -rotate-90" aria-hidden>
-          <circle cx="50" cy="50" r={RING.radius} fill="none" strokeWidth={RING.stroke} className="stroke-white/[0.06]" />
+          <circle cx="50" cy="50" r={RING.radius} fill="none" strokeWidth={RING.stroke} className="stroke-chart-track" />
           <motion.circle
             cx="50"
             cy="50"
@@ -102,7 +102,7 @@ export default function ProgressTracker() {
           <p className="text-4xl font-semibold tabular-nums">
             <motion.span>{rounded}</motion.span>%
           </p>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-muted-foreground">
             {done} of {total} done
           </p>
         </div>
@@ -117,7 +117,7 @@ export default function ProgressTracker() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -5 }}
           transition={{ duration: 0.25 }}
-          className="relative mt-8 text-center leading-relaxed text-zinc-500"
+          className="relative mt-8 text-center leading-relaxed text-muted-foreground"
         >
           {message}
         </motion.p>

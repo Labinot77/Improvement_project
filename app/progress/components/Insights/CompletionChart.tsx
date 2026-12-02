@@ -44,19 +44,19 @@ export function CompletionChart({ days, selected, onSelect }: Props) {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-medium">Completions</h2>
-          <p className="text-sm text-zinc-500">Tap a day to see what happened.</p>
+          <p className="text-sm text-muted-foreground">Tap a day to see what happened.</p>
         </div>
         <ToggleGroup
           type="single"
           value={String(range)}
           onValueChange={(v) => v && setRange(Number(v))}
-          className="rounded-full border border-white/[0.06] bg-white/[0.02] p-1"
+          className="rounded-full border border-border bg-foreground/[0.02] p-1"
         >
           {CHART_RANGES.map((r) => (
             <ToggleGroupItem
               key={r}
               value={String(r)}
-              className="h-7 rounded-full px-3 text-xs text-zinc-500 data-[state=on]:bg-white/[0.08] data-[state=on]:text-zinc-100"
+              className="h-7 rounded-md px-3 text-xs text-muted-foreground data-[state=on]:bg-foreground/[0.08] data-[state=on]:text-foreground"
             >
               {r}d
             </ToggleGroupItem>
@@ -66,18 +66,18 @@ export function CompletionChart({ days, selected, onSelect }: Props) {
 
       <ChartContainer config={config} className="h-64 w-full">
         <ComposedChart data={data} margin={{ top: 8, right: 0, left: -20, bottom: 0 }}>
-          <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
+          <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="color-mix(in oklab, var(--foreground) 6%, transparent)" />
           <XAxis
             dataKey="label"
-            tick={{ fill: "#71717a", fontSize: 10 }}
+            tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
             axisLine={false}
             tickLine={false}
             interval="preserveStartEnd"
             minTickGap={12}
           />
-          <YAxis yAxisId="count" allowDecimals={false} tick={{ fill: "#71717a", fontSize: 10 }} axisLine={false} tickLine={false} />
+          <YAxis yAxisId="count" allowDecimals={false} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} axisLine={false} tickLine={false} />
           <YAxis yAxisId="rate" orientation="right" domain={[0, 100]} hide />
-          <ChartTooltip cursor={{ fill: "rgba(255,255,255,0.03)" }} content={<ChartTooltipContent />} />
+          <ChartTooltip cursor={{ fill: "color-mix(in oklab, var(--foreground) 5%, transparent)" }} content={<ChartTooltipContent />} />
           <Bar
             yAxisId="count"
             dataKey="done"

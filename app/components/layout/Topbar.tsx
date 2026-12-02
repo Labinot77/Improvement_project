@@ -1,69 +1,48 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useQuickAdd } from "@/app/components/useQuickAdd";
+import { NAV } from "@/constants/Sidebar";
 
-// ISO-ish week number for the subtitle
-function weekNumber(d: Date) {
-  const start = new Date(d.getFullYear(), 0, 1);
-  return Math.ceil(((d.getTime() - start.getTime()) / 86_400_000 + start.getDay() + 1) / 7);
-}
+const BUTTON =
+  "inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-3.5 text-sm font-medium text-background transition hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
 
-// Client-only date (avoids a server/client mismatch)
-const subscribe = () => () => {};
-function useNow() {
-  return useSyncExternalStore(subscribe, () => new Date().toDateString(), () => null);
-}
-
-const PILL =
-  "inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-12 sm:px-6 sm:text-base";
-
-// Sticky top bar: sidebar toggle, date, and a context-aware quick add
+// Slim sticky bar: sidebar toggle, current section, and a context-aware quick add
 export default function AppTopbar() {
   const pathname = usePathname();
   const actions = useQuickAdd();
-  const nowKey = useNow();
-  const now = nowKey ? new Date(nowKey) : null;
   const current = actions.find((a) => pathname.startsWith(a.href));
+  const section = NAV.find((n) => pathname === n.href || pathname.startsWith(`${n.href}/`))?.title ?? (pathname.startsWith("/settings") ? "Settings" : "");
 
   return (
-    <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-3 border-b bg-background/80 px-4 backdrop-blur sm:h-24 sm:px-8">
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        <SidebarTrigger className="-ml-1 size-10 text-muted-foreground hover:text-foreground" />
-        <div className="min-w-0">
-          <p className="truncate font-medium leading-tight sm:text-lg">
-            {now?.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) ?? " "}
-          </p>
-          <p className="hidden text-muted-foreground sm:block">{now ? `Week ${weekNumber(now)} of 52` : " "}</p>
-        </div>
+    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 border-b border-border/70 bg-background/85 px-4 backdrop-blur-md sm:px-6">
+      <div className="flex min-w-0 items-center gap-2">
+        <SidebarTrigger className="-ml-1.5 size-8 text-muted-foreground hover:text-foreground" />
+        <span className="h-4 w-px bg-border" aria-hidden />
+        <span className="truncate pl-1 text-sm font-medium">{section}</span>
       </div>
 
       {current ? (
-        <button type="button" onClick={current.run} className={PILL}>
-          <Plus className="size-5" />
-          <span className="hidden sm:inline">Add {current.label.toLowerCase()}</span>
+        <button type="button" onClick={current.run} className={BUTTON}>
+          <Plus className="size-4" />
+          <span className="hidden sm:inline">New {current.label.toLowerCase()}</span>
         </button>
       ) : (
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <button type="button" className={PILL}>
-              <Plus className="size-5" />
-              <span className="hidden sm:inline">Quick add</span>
+            <button type="button" className={BUTTON} aria-label="Quick add">
+              <Plus className="size-4" />
+              <span className="hidden sm:inline">New</span>
+              <ChevronDown className="hidden size-3.5 opacity-70 sm:block" />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-48 rounded-xl">
+          <DropdownMenuContent align="end" className="min-w-48 rounded-xl p-1">
             {actions.map((a) => (
-              <DropdownMenuItem key={a.href} onSelect={a.run} className="gap-3 py-2">
-                <a.icon className="size-4" style={{ color: a.color }} />
+              <DropdownMenuItem key={a.href} onSelect={a.run} className="gap-2.5 rounded-lg py-2">
+                <a.icon className="size-4 text-muted-foreground" />
                 {a.label}
               </DropdownMenuItem>
             ))}
