@@ -142,8 +142,10 @@ export function Modal({
           className={cn(
             PANEL,
             "shadow-pop",
-            // Bottom (phones): full width, rounded top
-            "data-[vaul-drawer-direction=bottom]:max-h-[92dvh] data-[vaul-drawer-direction=bottom]:rounded-t-xl data-[vaul-drawer-direction=bottom]:border-x-0 data-[vaul-drawer-direction=bottom]:border-b-0",
+            // Bottom (phones), like an iOS sheet: full width, rounded top, stops below the status bar.
+            // Short forms size to their content; big forms (lg/xl) open full height.
+            "data-[vaul-drawer-direction=bottom]:max-h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)] data-[vaul-drawer-direction=bottom]:rounded-t-[1.25rem] data-[vaul-drawer-direction=bottom]:border-x-0 data-[vaul-drawer-direction=bottom]:border-b-0",
+            (size === "lg" || size === "xl") && "data-[vaul-drawer-direction=bottom]:h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)]",
             // Right (desktop): floating panel with a small inset
             "data-[vaul-drawer-direction=right]:inset-y-2 data-[vaul-drawer-direction=right]:right-2 data-[vaul-drawer-direction=right]:w-[calc(100%-1rem)] data-[vaul-drawer-direction=right]:rounded-xl data-[vaul-drawer-direction=right]:border",
             DRAWER_WIDTH[size],
@@ -212,6 +214,7 @@ function CloseButton({
       type="button"
       onClick={onClick}
       aria-label="Close"
+      data-touch
       className={cn(
         "absolute right-4 z-20 grid size-8 place-items-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
         surface === "drawer-bottom" ? "top-[38px]" : "right-5 top-[22px]",

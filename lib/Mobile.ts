@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 
-const MOBILE_BREAKPOINT = 1024;
+// Phones get bottom sheets; tablets and up keep the side drawer
+const MOBILE_BREAKPOINT = 768;
 
 function subscribe(callback: () => void) {
   const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);

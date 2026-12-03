@@ -129,7 +129,7 @@ export function Greeting({ name }: { name?: string }) {
                 title="Set today's intention"
               >
                 <span className={`truncate ${saved ? "text-foreground" : "text-muted-foreground"}`}>{saved ?? suggestion}</span>
-                <Pencil className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/intent:opacity-100 group-focus-visible/intent:opacity-100" />
+                <Pencil className="size-3.5 shrink-0 text-muted-foreground transition-opacity [@media(hover:hover)]:opacity-0 group-hover/intent:opacity-100 group-focus-visible/intent:opacity-100" />
               </motion.button>
             )}
           </AnimatePresence>

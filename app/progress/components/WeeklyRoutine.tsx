@@ -298,6 +298,7 @@ function RoutineRow({
         onClick={onRemove}
         disabled={pending}
         aria-label={`Remove ${item.title} from this day`}
+        data-touch
         className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground/75 transition hover:bg-foreground/[0.06] hover:text-destructive [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100"
       >
         <X className="size-3.5" />

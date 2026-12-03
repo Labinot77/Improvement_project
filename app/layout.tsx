@@ -10,6 +10,9 @@ import { CommandMenu } from "./components/layout/CommandMenu";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
+import { TabBar } from "./components/layout/TabBar";
+import { OfflineBanner, ServiceWorker } from "./components/layout/AppShell";
+import { PullToRefresh } from "./components/layout/PullToRefresh";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,17 +27,25 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Life Tracker",
   description: "Track everything. Improve everything.",
+  applicationName: "Life Tracker",
+  // Home Screen app on iOS: full screen, content runs under a translucent status bar
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
-    title: "Life Tracker",
+    statusBarStyle: "black-translucent",
+    title: "Tracker",
   },
+  icons: {
+    icon: [{ url: "/favicon.ico" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  viewportFit: "contain",
+  // Full screen including the notch / Dynamic Island / home indicator areas; components pad with env(safe-area-inset-*)
+  viewportFit: "cover",
   // The on-screen keyboard overlays the page instead of resizing it (bottom drawers stay put)
   interactiveWidget: "overlays-content",
   themeColor: [
@@ -58,22 +69,27 @@ export default async function RootLayout({
       suppressHydrationWarning // next-themes sets the theme class before React loads
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-background text-foreground">
+      <body className="min-h-dvh bg-background text-foreground">
         <ThemeProvider>
           <TooltipProvider>
             <ModalProvider>
               <CommandMenu>
                 <SidebarProvider defaultOpen={defaultOpen}>
                   <AppSidebar />
-                  <SidebarInset className="bg-transparent">
+                  <SidebarInset className="min-h-dvh bg-transparent max-md:pb-[calc(3.25rem+env(safe-area-inset-bottom))]">
                     <AppTopbar />
+                    <OfflineBanner />
+                    <PullToRefresh />
                     {children}
                   </SidebarInset>
+                  <TabBar />
                 </SidebarProvider>
               </CommandMenu>
             </ModalProvider>
           </TooltipProvider>
-          <Toaster position="bottom-right" />
+          {/* Phones: toasts sit just above the tab bar */}
+          <Toaster position="bottom-right" mobileOffset={{ bottom: "calc(4rem + env(safe-area-inset-bottom))", left: "12px", right: "12px" }} />
+          <ServiceWorker />
         </ThemeProvider>
       </body>
     </html>

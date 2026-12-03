@@ -179,6 +179,7 @@ export function ModalButton({ variant = "primary", accent, icon = false, loading
       )}
       style={accentStyle}
       disabled={disabled || loading}
+      data-touch={icon || undefined}
       aria-busy={loading || undefined}
       {...props}
     >

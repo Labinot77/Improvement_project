@@ -403,3 +403,57 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 .grid > :not([class*="min-w-"]) {
   min-width: 0;
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Touch devices: behave like an app, not a web page                         */
+/* -------------------------------------------------------------------------- */
+html {
+  /* No double-tap zoom delay; pinch zoom still works (accessibility) */
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-x: none;
+}
+body {
+  overflow-x: clip;
+}
+@media (pointer: coarse) {
+  /* iOS zooms into any field under 16px when you tap it; keep fields at 16px on touch screens */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important;
+  }
+}
+@media (pointer: coarse) {
+  /* Fingers need ~44px: small controls get an invisible larger hit area, menus get taller rows */
+  [data-slot="checkbox"]:not(.absolute),
+  [data-touch]:not(.absolute):not(.fixed) {
+    position: relative;
+  }
+  [data-slot="checkbox"]::after,
+  [data-touch]::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="menuitemcheckbox"],
+  [role="option"] {
+    min-height: 44px;
+  }
+}
+/* Installed app (Home Screen): no text-selection callouts on chrome, no pull-bounce under the bars */
+@media (display-mode: standalone) {
+  nav,
+  header {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
