@@ -139,6 +139,9 @@ export function Modal({
         repositionInputs={false}
       >
         <DrawerContent
+          onPointerDownOutside={keepOpenForPopups}
+          onInteractOutside={keepOpenForPopups}
+          onFocusOutside={keepOpenForPopups}
           className={cn(
             PANEL,
             "shadow-pop",
@@ -199,6 +202,27 @@ function KeyboardInset() {
     };
   }, []);
   return null;
+}
+
+/*
+ * vaul ships its own copy of Radix Dialog, so it can't see that a Select, date picker,
+ * menu or hover card (from our radix-ui package) is open on top of it. A tap outside that
+ * popup would close the popup AND count as "outside the drawer", closing the drawer too.
+ * While any popup is open (or the event comes from one), only the popup closes.
+ */
+const POPUP =
+  "[data-radix-popper-content-wrapper], [data-slot=select-content], [data-slot=popover-content], [data-slot=dropdown-menu-content], [data-slot=hover-card-content], [role=listbox], [role=menu]";
+
+// Whether a popup was open when the current tap/click began. Recorded in the capture phase
+// on window, before the popup closes itself, so the drawer can still tell afterwards.
+let popupAtPointerDown = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", () => (popupAtPointerDown = !!document.querySelector(POPUP)), { capture: true });
+}
+
+function keepOpenForPopups(e: { target: EventTarget | null; preventDefault: () => void }) {
+  const target = e.target instanceof Element ? e.target : null;
+  if (popupAtPointerDown || target?.closest(POPUP) || document.querySelector(POPUP)) e.preventDefault();
 }
 
 // Lines up with the header icon (the bottom drawer has a drag handle above it)
