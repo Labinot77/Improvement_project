@@ -140,6 +140,14 @@ body {
   --glow: 0 0 0 0 transparent;
   --page-glow: none;
 
+  /* Calendar categories (muted, readable as text and as small dots) */
+  --cal-task: #5f7d53; /* sage */
+  --cal-activity: #4a73a8; /* blue */
+  --cal-sleep: #7a6aa3; /* muted purple */
+  --cal-journal: #b07a2a; /* warm amber */
+  --cal-lesson: #3d8a83; /* teal */
+  --cal-event: #737a70; /* neutral grey */
+
   --radius: 0.625rem; /* lg 10px · xl 14px */
 
   --sidebar: #e2e5de;
@@ -206,6 +214,13 @@ body {
   --page-glow:
     radial-gradient(1000px 520px at 80% -10%, rgba(143, 217, 160, 0.07), transparent 60%),
     radial-gradient(900px 600px at 0% 0%, rgba(30, 48, 28, 0.55), transparent 65%);
+
+  --cal-task: #a6dd70;
+  --cal-activity: #7fb0ee;
+  --cal-sleep: #b6a6e6;
+  --cal-journal: #e8b86a;
+  --cal-lesson: #6fd1c4;
+  --cal-event: #a0aa9c;
 
   --sidebar: #141913;
   --sidebar-foreground: #f1f4ed;

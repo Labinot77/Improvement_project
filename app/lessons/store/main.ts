@@ -17,7 +17,7 @@ type Row = {
 };
 
 // DB row -> Lesson
-function toLesson(r: Row): Lesson {
+export function toLesson(r: Row): Lesson {
   return {
     id: r.id,
     title: r.title,

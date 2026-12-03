@@ -12,6 +12,8 @@ import type { ProgressStats, TodoTask } from "@/types/Progress/progress";
 // query on it is scoped to the user; RLS on `tasks` covers the rest.
 
 type TaskRow = {
+  priority?: number | null;
+  due_time?: string | null;
   id: string;
   title: string;
   description: string | null;
@@ -31,6 +33,8 @@ function toTask(date: string, r: TaskRow): TodoTask {
     category: r.category ?? DEFAULT_CATEGORY,
     completed: !!r.completed,
     date,
+    priority: r.priority ?? null,
+    dueTime: r.due_time ? r.due_time.slice(0, 5) : null,
   };
 }
 
@@ -64,7 +68,7 @@ export async function getTodosData(): Promise<TodosData> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("days")
-    .select("date, tasks(id, title, description, category, completed, created_at)")
+    .select("date, tasks(id, title, description, category, completed, created_at, priority, due_time)")
     .eq("user_id", user.id)
     .gte("date", formatDate(subDays(new Date(), 366)))
     .order("date");
@@ -116,8 +120,10 @@ async function ensureDay(date: string) {
   return created.id as string;
 }
 
+type TaskFields = Pick<TodoTask, "date" | "title" | "description" | "category"> & Pick<TodoTask, "priority" | "dueTime">;
+
 // Insert a task on a date
-export async function insertTask(task: Pick<TodoTask, "date" | "title" | "description" | "category">) {
+export async function insertTask(task: TaskFields) {
   const dayId = await ensureDay(task.date);
   const supabase = await createClient();
   const { error } = await supabase.from("tasks").insert({
@@ -125,9 +131,26 @@ export async function insertTask(task: Pick<TodoTask, "date" | "title" | "descri
     title: task.title,
     description: task.description,
     category: task.category,
+    priority: task.priority ?? null,
+    due_time: task.dueTime ?? null,
     completed: false,
   });
   if (error) throw new Error(error.message);
+}
+
+// Edit a task in place (moving it to another date re-points it at that date's day row)
+export async function updateTask(id: string, patch: Partial<TaskFields>) {
+  const supabase = await createClient();
+  const row: Record<string, unknown> = {};
+  if (patch.date !== undefined) row.day_id = await ensureDay(patch.date);
+  if (patch.title !== undefined) row.title = patch.title;
+  if (patch.description !== undefined) row.description = patch.description;
+  if (patch.category !== undefined) row.category = patch.category;
+  if (patch.priority !== undefined) row.priority = patch.priority;
+  if (patch.dueTime !== undefined) row.due_time = patch.dueTime;
+  const { data, error } = await supabase.from("tasks").update(row).eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("That task no longer exists");
 }
 
 // Set a task's completion

@@ -14,6 +14,7 @@ import pkg from "@/package.json";
 // What each section is for (shown under Application)
 const FEATURES: Record<string, string> = {
   "/main": "Your day at a glance: tasks, sleep, activity and more",
+  "/calendar": "Everything by date: tasks, workouts, sleep, journal, lessons and events",
   "/progress": "Daily tasks and weekly non-negotiables",
   "/journal": "Daily entries with mood and prompts",
   "/lessons": "What life teaches you, by category",

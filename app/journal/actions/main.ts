@@ -19,6 +19,7 @@ export async function saveEntry(id: string | null, values: JournalFormValues): P
     return { error: e instanceof Error ? e.message : "Couldn't save the entry." };
   }
   revalidatePath("/journal");
+  revalidatePath("/calendar");
   return {};
 }
 
@@ -29,5 +30,6 @@ export async function deleteEntry(id: string): Promise<Result> {
     return { error: e instanceof Error ? e.message : "Couldn't delete the entry." };
   }
   revalidatePath("/journal");
+  revalidatePath("/calendar");
   return {};
 }

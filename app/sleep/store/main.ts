@@ -19,7 +19,7 @@ type Row = {
 };
 
 // DB row -> SleepEntry ("HH:MM:SS" trimmed to "HH:MM")
-function toEntry(r: Row): SleepEntry {
+export function toSleepEntry(r: Row): SleepEntry {
   return {
     id: r.id,
     date: r.date,
@@ -44,7 +44,7 @@ export async function getSleepEntries(days = 120): Promise<{ entries: SleepEntry
     .gte("date", formatDate(subDays(new Date(), days)))
     .order("date", { ascending: false });
   if (error) return { entries: [], error: error.message };
-  return { entries: (data as Row[]).map(toEntry), error: null };
+  return { entries: (data as Row[]).map(toSleepEntry), error: null };
 }
 
 // Create or replace the night for a date

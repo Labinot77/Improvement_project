@@ -1,5 +1,9 @@
 // A task as shown on the Progress page
 export interface TodoTask {
+  /** 1 high · 2 medium · 3 low (optional) */
+  priority?: number | null;
+  /** "HH:MM" (optional) */
+  dueTime?: string | null;
   id: string;
   title: string;
   description: string;

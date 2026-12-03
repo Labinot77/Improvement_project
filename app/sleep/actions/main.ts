@@ -10,6 +10,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 function refresh() {
   revalidatePath("/sleep");
   revalidatePath("/main");
+  revalidatePath("/calendar");
 }
 
 // Save a night (duration is derived); returns an error for the form

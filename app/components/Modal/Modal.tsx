@@ -211,7 +211,7 @@ function KeyboardInset() {
  * While any popup is open (or the event comes from one), only the popup closes.
  */
 const POPUP =
-  "[data-radix-popper-content-wrapper], [data-slot=select-content], [data-slot=popover-content], [data-slot=dropdown-menu-content], [data-slot=hover-card-content], [role=listbox], [role=menu]";
+  "[data-radix-popper-content-wrapper], [data-slot=select-content], [data-slot=popover-content], [data-slot=dropdown-menu-content], [data-slot=hover-card-content], [data-slot=context-menu-content], [role=listbox], [role=menu]";
 
 // Whether a popup was open when the current tap/click began. Recorded in the capture phase
 // on window, before the popup closes itself, so the drawer can still tell afterwards.
@@ -220,9 +220,13 @@ if (typeof window !== "undefined") {
   window.addEventListener("pointerdown", () => (popupAtPointerDown = !!document.querySelector(POPUP)), { capture: true });
 }
 
-function keepOpenForPopups(e: { target: EventTarget | null; preventDefault: () => void }) {
+// Drawers can stack (e.g. the calendar's day drawer opens the task form on top).
+// A tap inside another drawer or dialog is never "outside" for the one underneath.
+const OTHER_LAYER = "[data-vaul-drawer], [role=dialog], [role=alertdialog]";
+
+function keepOpenForPopups(e: { target: EventTarget | null; currentTarget?: EventTarget | null; preventDefault: () => void }) {
   const target = e.target instanceof Element ? e.target : null;
-  if (popupAtPointerDown || target?.closest(POPUP) || document.querySelector(POPUP)) e.preventDefault();
+  if (popupAtPointerDown || target?.closest(POPUP) || document.querySelector(POPUP) || target?.closest(OTHER_LAYER)) e.preventDefault();
 }
 
 // Lines up with the header icon (the bottom drawer has a drag handle above it)

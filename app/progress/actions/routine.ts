@@ -15,6 +15,7 @@ export async function addRoutineItem(title: string, weekdays: number[]) {
   if (!days.length) return { error: "Pick at least one day." };
   await insertRoutineItems(clean, days);
   revalidatePath("/progress");
+  revalidatePath("/calendar");
   return {};
 }
 
@@ -22,6 +23,7 @@ export async function addRoutineItem(title: string, weekdays: number[]) {
 export async function removeRoutineItem(id: string) {
   await deleteRoutineItem(id);
   revalidatePath("/progress");
+  revalidatePath("/calendar");
 }
 
 // Tick / untick for a date (not in the future; one day of slack for time zones ahead of the server)
@@ -29,6 +31,7 @@ export async function toggleRoutineCheck(itemId: string, date: string, done: boo
   if (!DATE.test(date) || date > formatDate(addDays(new Date(), 1))) return;
   await setRoutineCheck(itemId, date, done);
   revalidatePath("/progress");
+  revalidatePath("/calendar");
 }
 
 // Reorder one day's items (drag and drop)
@@ -39,4 +42,5 @@ export async function reorderRoutine(weekday: number, ids: string[]) {
   if (!clean.length) return;
   await setRoutineOrder(weekday, clean);
   revalidatePath("/progress");
+  revalidatePath("/calendar");
 }

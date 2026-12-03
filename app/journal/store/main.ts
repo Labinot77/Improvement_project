@@ -15,7 +15,7 @@ type Row = {
 };
 
 // DB row -> JournalEntry
-const toEntry = (r: Row): JournalEntry => ({
+export const toEntry = (r: Row): JournalEntry => ({
   id: r.id,
   date: r.date,
   mood: r.mood,

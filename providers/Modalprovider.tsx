@@ -11,6 +11,9 @@ import { RecipePreviewModal } from "@/app/recipes/components/modal/Preview";
 import { Modal, type ModalSize, type ModalVariant } from "@/app/components/Modal";
 import { JournalForm } from "@/app/journal/components/Modal/Form";
 import { JournalPreviewModal } from "@/app/journal/components/Modal/Preview";
+import { EventModal } from "@/app/calendar/components/EventModal";
+import type { CalendarEvent } from "@/types/calendar";
+import type { TodoTask } from "@/types/Progress/progress";
 import { TaskModal } from "@/app/progress/components/Create";
 import { WorkoutModal } from "@/app/activity/components/WorkoutModal";
 import { TemplateModal } from "@/app/activity/components/TemplateModal";
@@ -48,7 +51,8 @@ export type ModalProps = {
     cancelLabel?: string;
     destructive?: boolean;
   };
-  progress_create: { date?: string };
+  progress_create: { date?: string; task?: TodoTask };
+  event_form: { event?: CalendarEvent; date?: string; occurrence?: string; start?: string };
   workout_form: {
     date?: string;
     template?: WorkoutTemplate;
@@ -98,6 +102,8 @@ function renderModal(entry: Entry, base: any) {
       return <ConfirmModal {...base} {...entry.props} />;
     case "progress_create":
       return <TaskModal {...base} {...entry.props} />;
+    case "event_form":
+      return <EventModal {...base} {...entry.props} />;
     case "workout_form":
       return <WorkoutModal {...base} {...entry.props} />;
     case "template_form":
@@ -142,6 +148,7 @@ const SIZE: Partial<Record<ModalName, ModalSize>> = {
   lesson_preview: "lg",
   journal_preview: "lg",
   journal_form: "xl",
+  event_form: "md",
 };
 
 /* -------------------------------------------------------------------------- */

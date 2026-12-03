@@ -11,6 +11,7 @@ const IMPACTS = ["low", "medium", "high"];
 function refresh() {
   revalidatePath("/lessons");
   revalidatePath("/main");
+  revalidatePath("/calendar");
 }
 
 // Create or update a lesson

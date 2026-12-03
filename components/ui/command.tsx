@@ -22,8 +22,9 @@ function CommandDialog({
   description = "Search for a command to run…",
   children,
   className,
+  shouldFilter,
   ...props
-}: React.ComponentProps<typeof Dialog> & { title?: string; description?: string; className?: string }) {
+}: React.ComponentProps<typeof Dialog> & { title?: string; description?: string; className?: string; shouldFilter?: boolean }) {
   return (
     <Dialog {...props}>
       <DialogHeader className="sr-only">
@@ -34,7 +35,7 @@ function CommandDialog({
         className={cn("top-[18%] translate-y-0 overflow-hidden border-border bg-popover p-0 shadow-pop sm:max-w-xl", className)}
         showCloseButton={false}
       >
-        <Command className="**:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:pt-2 **:[[cmdk-group-heading]]:pb-1 **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground">
+        <Command shouldFilter={shouldFilter} className="**:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:pt-2 **:[[cmdk-group-heading]]:pb-1 **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground">
           {children}
         </Command>
       </DialogContent>

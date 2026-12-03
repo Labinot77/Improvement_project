@@ -32,7 +32,7 @@ type Row = {
 };
 
 // DB row -> Activity (sets in logged order)
-function toActivity(r: Row): Activity {
+export function toActivity(r: Row): Activity {
   return {
     id: r.id,
     date: r.date,
@@ -52,6 +52,10 @@ function toActivity(r: Row): Activity {
 }
 
 // Sessions (with their sets) from the last `days` days, newest first
+/** Columns for a full session (with its sets); shared with the calendar */
+export const ACTIVITY_COLUMNS =
+  "id, date, type, duration_mins, intensity, notes, created_at, workout_name, cardio_type, cardio_mins, distance_km, workout_sets(exercise, set_index, reps, weight_kg)";
+
 export async function getActivities(days = 182): Promise<{ activities: Activity[]; error: string | null }> {
   const user = await getUser();
   if (!user) return { activities: [], error: "Not signed in" };
@@ -59,9 +63,7 @@ export async function getActivities(days = 182): Promise<{ activities: Activity[
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("activities")
-    .select(
-      "id, date, type, duration_mins, intensity, notes, created_at, workout_name, cardio_type, cardio_mins, distance_km, workout_sets(exercise, set_index, reps, weight_kg)",
-    )
+    .select(ACTIVITY_COLUMNS)
     .eq("user_id", user.id)
     .gte("date", formatDate(subDays(new Date(), days)))
     .order("date", { ascending: false })
