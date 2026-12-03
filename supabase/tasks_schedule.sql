@@ -26,8 +26,9 @@ select distinct e.user_id, e.date
 from public.calendar_events e
 where not exists (select 1 from public.days d where d.user_id = e.user_id and d.date = e.date);
 
-insert into public.tasks (day_id, title, description, category, completed, all_day, start_time, end_time, end_date)
+insert into public.tasks (user_id, day_id, title, description, category, completed, all_day, start_time, end_time, end_date)
 select
+  e.user_id, -- tasks.user_id defaults to auth.uid(), which is empty inside a migration
   (select d.id from public.days d where d.user_id = e.user_id and d.date = e.date order by d.created_at limit 1),
   e.title,
   coalesce(e.notes, ''),
