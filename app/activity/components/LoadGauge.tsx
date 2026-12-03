@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { SPRING_SOFT } from "@/lib/motion";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { LOAD_ZONES } from "@/constants/fitness";
@@ -29,7 +30,7 @@ export function LoadGauge({ ratio, acute, chronic, zone }: Props) {
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-medium">Training load</h2>
+        <h2 className="text-lg font-semibold">Training load</h2>
         <Tooltip>
           <TooltipTrigger asChild>
             <button type="button" aria-label="About training load" className="text-muted-foreground/75 hover:text-foreground/80">
@@ -66,9 +67,9 @@ export function LoadGauge({ ratio, acute, chronic, zone }: Props) {
           strokeWidth={3}
           initial={{ cx: point(0).x, cy: point(0).y }}
           animate={{ cx: needle.x, cy: needle.y }}
-          transition={{ type: "spring", stiffness: 60, damping: 14 }}
+          transition={SPRING_SOFT}
         />
-        <text x="100" y="96" textAnchor="middle" className="fill-foreground text-[26px] font-semibold">
+        <text x="100" y="96" textAnchor="middle" className="fill-foreground text-2xl font-semibold">
           {ratio === null ? "—" : ratio.toFixed(2)}
         </text>
       </svg>

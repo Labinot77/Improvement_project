@@ -3,95 +3,101 @@
 import { motion } from "motion/react";
 import { Plus } from "lucide-react";
 import { useModal } from "@/providers/Modalprovider";
-import { ACTIVITY_COLOR, ACTIVITY_META, CARDIO_META, WEEKLY_GOAL } from "@/constants/fitness";
-import type { WorkoutSet } from "@/types/fitness";
+import { ACTIVITY_META, WEEKLY_GOAL } from "@/constants/fitness";
+import type { ActivityType, WorkoutSet } from "@/types/fitness";
 import { CARD } from "@/constants/ui";
 import { formatMins, type weekPlan } from "@/app/activity/data/main";
-import { tint } from "@/lib/color";
+import { Progress } from "@/components/ui/progress";
+import { SPRING } from "@/lib/motion";
 
 type Day = ReturnType<typeof weekPlan>[number];
-type Stat = { label: string; value: string; foot: string };
 
 type Props = {
   days: Day[];
-  stats: Stat[];
+  byType: { type: string; mins: number }[];
   last: Record<string, Pick<WorkoutSet, "reps" | "weightKg">[]>;
   known: string[];
 };
 
-// Mon..Sun columns with this week's workouts, plus the headline stats
-export function WeekPlanner({ days, stats, last, known }: Props) {
+/** Weekly overview: Mon–Sun with minutes per day (tap a day to log), plus how the week splits by activity. */
+export function WeekPlanner({ days, byType, last, known }: Props) {
   const { open } = useModal();
   const done = days.reduce((s, d) => s + d.sessions.length, 0);
+  const maxMins = Math.max(60, ...days.map((d) => d.mins));
+  const total = byType.reduce((s, t) => s + t.mins, 0);
 
   return (
-    <section className={`${CARD} overflow-hidden`}>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 sm:px-8 sm:pt-7">
+    <section className={`${CARD} flex flex-col p-5 sm:p-6`} aria-labelledby="week-title">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-medium">This week</h2>
+          <h2 id="week-title" className="text-lg font-semibold">
+            This week
+          </h2>
           <p className="text-sm text-muted-foreground">
-            {done}/{WEEKLY_GOAL} sessions · tap a day to log a workout
+            {done} of {WEEKLY_GOAL} sessions · tap a day to log one
           </p>
         </div>
-        <div className="h-2 w-40 overflow-hidden rounded-full bg-foreground/[0.06]">
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${Math.min(100, (done / WEEKLY_GOAL) * 100)}%` }}
-            transition={{ duration: 0.8 }}
-            className="h-full rounded-full"
-            style={{ background: ACTIVITY_COLOR }}
-          />
-        </div>
+        <Progress value={Math.min(100, (done / WEEKLY_GOAL) * 100)} className="mt-2 h-1.5 w-32" aria-label="Sessions this week" />
       </div>
 
-      {/* Day columns (scroll sideways on small phones) */}
-      <div className="grid grid-cols-7 gap-1.5 overflow-x-auto px-3 py-5 sm:gap-3 sm:px-8">
-        {days.map((d, i) => (
-          <motion.button
+      {/* Days: bar height = minutes that day */}
+      <div className="mt-5 grid min-h-40 flex-1 grid-cols-7 gap-1.5 sm:gap-2.5">
+        {days.map((d) => (
+          <button
             key={d.date}
             type="button"
             disabled={d.isFuture}
             onClick={() => open("workout_form", { date: d.date, last, known })}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.04 }}
-            className={`group flex min-h-36 min-w-10 flex-col items-center gap-2 rounded-xl border p-2 transition sm:min-h-44 sm:p-3 ${
-              d.isToday ? "border-primary/50 bg-primary/[0.06]" : "border-border bg-foreground/[0.02]"
-            } ${d.isFuture ? "opacity-40" : "hover:border-border"}`}
+            aria-label={`${d.label} ${d.dayNum}: ${d.sessions.length ? `${d.sessions.length} session${d.sessions.length > 1 ? "s" : ""}, ${formatMins(d.mins)}` : "nothing logged"}. Log a workout`}
+            className={`group flex h-full cursor-pointer flex-col items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent sm:p-2 ${d.isToday ? "bg-primary/[0.07]" : ""}`}
           >
-            <span className="text-[11px] text-muted-foreground">{d.label}</span>
-            <span className={`text-lg font-semibold ${d.isToday ? "text-brand" : "text-foreground"}`}>{d.dayNum}</span>
-            <div className="flex flex-1 flex-col items-center gap-1">
-              {d.sessions.map((s) => (
-                <span
-                  key={s.id}
-                  title={`${s.workoutName ?? s.type} · ${s.durationMins}m`}
-                  className="flex w-full flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-center"
-                  style={{ background: tint(ACTIVITY_META[s.type].color, 15) }}
-                >
-                  <span className="text-base leading-none">{ACTIVITY_META[s.type].icon}</span>
-                  <span className="hidden w-full truncate text-[10px] text-foreground/80 sm:block">{s.workoutName ?? s.type}</span>
-                  {s.cardioType && <span className="text-xs leading-none">{CARDIO_META[s.cardioType].icon}</span>}
-                </span>
-              ))}
-              {!d.sessions.length && !d.isFuture && (
-                <Plus className="mt-2 size-4 text-muted-foreground/50 transition group-hover:text-muted-foreground" />
+            <span className={`text-xs ${d.isToday ? "font-medium text-foreground" : "text-muted-foreground"}`}>{d.label}</span>
+            <div className="relative flex min-h-24 w-full max-w-10 flex-1 items-end overflow-hidden rounded-md bg-chart-track">
+              {d.mins > 0 ? (
+                <motion.div
+                  className="w-full rounded-md bg-gradient-progress"
+                  initial={{ height: 0 }}
+                  animate={{ height: `${Math.max(10, (d.mins / maxMins) * 100)}%` }}
+                  transition={SPRING}
+                />
+              ) : (
+                !d.isFuture && <Plus className="absolute inset-x-0 bottom-2 mx-auto size-3.5 text-muted-foreground/60 transition-colors group-hover:text-foreground" />
               )}
             </div>
-            {d.mins > 0 && <span className="text-[11px] tabular-nums text-muted-foreground">{formatMins(d.mins)}</span>}
-          </motion.button>
+            <span className="flex h-4 items-center gap-0.5 text-sm leading-none" aria-hidden>
+              {d.sessions.slice(0, 2).map((s) => (
+                <span key={s.id}>{ACTIVITY_META[s.type].icon}</span>
+              ))}
+            </span>
+            <span className="text-xs tabular-nums text-muted-foreground">{d.mins ? formatMins(d.mins) : d.dayNum}</span>
+          </button>
         ))}
       </div>
 
-      <div className="grid grid-cols-2 border-t border-border lg:grid-cols-4 lg:divide-x lg:divide-border">
-        {stats.map((s) => (
-          <div key={s.label} className="p-5 sm:px-8">
-            <p className="text-sm text-muted-foreground">{s.label}</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{s.value}</p>
-            <p className="text-sm text-muted-foreground">{s.foot}</p>
+      {/* Split by activity type */}
+      {total > 0 && (
+        <div className="mt-5 border-t border-border pt-4">
+          <p className="mb-2 text-xs text-muted-foreground">Time by activity</p>
+          <div className="flex h-2 overflow-hidden rounded-full bg-chart-track">
+            {byType.map((t, i) => (
+              <div
+                key={t.type}
+                className="h-full"
+                style={{ width: `${(t.mins / total) * 100}%`, background: `var(--chart-${(i % 5) + 1})` }}
+                title={`${t.type}: ${formatMins(t.mins)}`}
+              />
+            ))}
           </div>
-        ))}
-      </div>
+          <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            {byType.map((t, i) => (
+              <li key={t.type} className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full" style={{ background: `var(--chart-${(i % 5) + 1})` }} />
+                {ACTIVITY_META[t.type as ActivityType]?.icon} {t.type} · <span className="tabular-nums text-foreground">{formatMins(t.mins)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

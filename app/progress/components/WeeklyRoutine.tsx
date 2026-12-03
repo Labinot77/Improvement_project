@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, Reorder, motion, useDragControls } from "motion/react";
+import { SPRING_SOFT } from "@/lib/motion";
 import { Check, ChevronLeft, ChevronRight, GripVertical, Plus, X } from "lucide-react";
 import { today } from "@/lib/mics/date";
 import type { RoutineChecks, RoutineItem } from "@/types/Routine/routine";
@@ -43,7 +44,7 @@ export function WeeklyRoutine({ items: initialItems, checks: initialChecks }: { 
     <section aria-labelledby="routine-title">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="routine-title" className="text-lg font-medium">
+          <h2 id="routine-title" className="text-lg font-semibold">
             Non-negotiables
           </h2>
           <p className="mt-0.5 text-sm text-muted-foreground">The same things, on the same days, every week.</p>
@@ -59,7 +60,7 @@ export function WeeklyRoutine({ items: initialItems, checks: initialChecks }: { 
             title={offset === 0 ? undefined : "Back to this week"}
           >
             {offset === 0 ? "This week" : offset === -1 ? "Last week" : "Week of"}
-            <span className="block text-[11px] text-muted-foreground">{weekRangeLabel(days)}</span>
+            <span className="block text-2xs text-muted-foreground">{weekRangeLabel(days)}</span>
           </button>
           <WeekArrow dir="next" disabled={offset >= 0} onClick={() => setOffset((o) => Math.min(0, o + 1))} />
         </div>
@@ -93,7 +94,7 @@ export function WeeklyRoutine({ items: initialItems, checks: initialChecks }: { 
                     selected === d.weekday ? "bg-foreground/[0.06]" : "hover:bg-foreground/[0.03]"
                   }`}
                 >
-                  <span className="text-[11px] text-muted-foreground">{WEEKDAYS[d.weekday].slice(0, 1)}</span>
+                  <span className="text-2xs text-muted-foreground">{WEEKDAYS[d.weekday].slice(0, 1)}</span>
                   <DayNumber day={d.day} isToday={d.date === todayISO} />
                   <span
                     className="size-1.5 rounded-full"
@@ -360,7 +361,7 @@ function WeekProgress({ done, total, todayDone, todayTotal, range }: { done: num
           className="h-full rounded-full bg-gradient-progress"
           initial={false}
           animate={{ width: `${pct}%` }}
-          transition={{ type: "spring", stiffness: 160, damping: 26 }}
+          transition={SPRING_SOFT}
         />
       </div>
     </div>

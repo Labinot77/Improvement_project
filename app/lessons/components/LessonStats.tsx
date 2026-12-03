@@ -1,6 +1,7 @@
 "use client"
 
 import { motion } from "motion/react"; 
+import { SPRING_SOFT, stagger } from "@/lib/motion";
 import { fadeUp } from "@/constants/animations";
 
 interface LessonStatsProps {
@@ -18,7 +19,7 @@ export function LessonStats({
       variants={fadeUp}
       initial="hidden"
       animate="show"
-      transition={{ delay: 0.2, duration: 0.45 }}
+      transition={SPRING_SOFT}
     >
       <p className="text-3xl font-semibold tabular-nums">
         {totalLessons}
@@ -32,7 +33,7 @@ export function LessonStats({
       variants={fadeUp}
       initial="hidden"
       animate="show"
-      transition={{ delay: 0.3, duration: 0.45 }}
+      transition={stagger(1)}
     >
       <p className="text-3xl font-semibold tabular-nums">
         {categoryCount}

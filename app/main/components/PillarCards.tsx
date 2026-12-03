@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
+import { stagger } from "@/lib/motion";
 import { ArrowUpRight } from "lucide-react";
 import { PILLARS, type PillarKey } from "@/constants/main/overview";
 import { CARD } from "@/constants/ui";
@@ -30,7 +31,7 @@ export function PillarCards({ cards }: { cards: ReturnType<typeof pillarCards> }
             key={k}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.06 }}
+            transition={stagger(i)}
             whileHover={{ y: -3 }}
           >
             <Link href={p.href} className={`${CARD} group block rounded-xl p-5 transition-colors hover:border-border`}>

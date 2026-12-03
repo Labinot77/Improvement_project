@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { stagger } from "@/lib/motion";
 import { Pencil, Play, Plus } from "lucide-react";
 import { useModal } from "@/providers/Modalprovider";
 import { ACTIVITY_COLOR } from "@/constants/fitness";
@@ -27,15 +28,15 @@ export function ProgramCard({ templates, next, last, known }: Props) {
   const start = (template?: WorkoutTemplate) => open("workout_form", { template, last, known });
 
   return (
-    <section className="relative overflow-hidden rounded-xl border border-border bg-card p-5 shadow-card sm:p-8">
-
-      <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+    <section className="@container relative overflow-hidden rounded-xl border border-border bg-card p-5 shadow-card sm:p-6">
+      {/* Up next and the program sit side by side only when the card is wide enough */}
+      <div className="relative grid gap-6 @2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         {/* Up next */}
         <div>
           <p className="text-xs font-medium text-brand">Up next</p>
           {next ? (
             <>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{next.template.name}</h2>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">{next.template.name}</h2>
               <p className="mt-1 text-muted-foreground">{ago(next.lastDone)}</p>
               <ul className="mt-6 space-y-2">
                 {next.template.exercises.map((e, i) => {
@@ -46,7 +47,7 @@ export function ProgramCard({ templates, next, last, known }: Props) {
                       key={e.name + i}
                       initial={{ opacity: 0, x: -8 }}
                       animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.05 }}
+                      transition={stagger(i)}
                       className="flex items-center gap-3 rounded-lg bg-muted px-4 py-3"
                     >
                       <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-foreground/[0.06] text-xs tabular-nums text-muted-foreground">
@@ -81,7 +82,7 @@ export function ProgramCard({ templates, next, last, known }: Props) {
             </>
           ) : (
             <>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight">Set up your program</h2>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">Set up your program</h2>
               <p className="mt-2 max-w-md text-muted-foreground">
                 Add the workouts you rotate through (Push, Pull, Legs…). The next one is suggested here with last
                 time&apos;s weights.

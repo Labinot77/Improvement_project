@@ -74,7 +74,7 @@ function QuickLog({ usual }: { usual: Props["usual"] }) {
 
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
-      <h2 className="text-lg font-medium">How did you sleep last night?</h2>
+      <h2 className="text-lg font-semibold">How did you sleep last night?</h2>
       <p className="mt-1 text-sm text-muted-foreground">Your usual times are filled in. Adjust them if last night was different.</p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">

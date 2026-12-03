@@ -61,7 +61,7 @@ export default function AppTopbar() {
         >
           <Search className="size-4" />
           <span className="hidden md:inline">Search…</span>
-          <kbd className="ml-auto hidden rounded border border-border bg-muted px-1.5 font-sans text-[11px] md:inline">⌘K</kbd>
+          <kbd className="ml-auto hidden rounded border border-border bg-muted px-1.5 font-sans text-2xs md:inline">⌘K</kbd>
         </button>
 
         {current ? (

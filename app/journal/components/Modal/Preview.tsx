@@ -61,7 +61,7 @@ export function JournalPreviewModal({ entry, onSave, onDelete }: Props) {
       <ModalBody>
         {entry.prompt && (
           <div className="rounded-xl bg-primary/[0.06] p-4 ring-1 ring-primary/10">
-            <p className="font-serif text-sm italic leading-relaxed text-foreground/80">{entry.prompt}</p>
+            <p className="text-sm italic leading-relaxed text-foreground/80">{entry.prompt}</p>
           </div>
         )}
 
@@ -70,7 +70,7 @@ export function JournalPreviewModal({ entry, onSave, onDelete }: Props) {
         <div className="grid grid-cols-3 gap-2">
           {stats.map((s) => (
             <div key={s.label} className="rounded-xl border border-border bg-foreground/[0.03] p-3">
-              <p className="text-[10px] text-muted-foreground">{s.label}</p>
+              <p className="text-2xs text-muted-foreground">{s.label}</p>
               <p className="mt-1 text-sm font-medium text-foreground">{s.value}</p>
             </div>
           ))}

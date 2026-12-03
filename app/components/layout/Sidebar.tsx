@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
+import { FADE, SPRING } from "@/lib/motion";
 import { Settings } from "lucide-react";
 import { APP_NAME, NAV_GROUPS } from "@/constants/Sidebar";
 import {
@@ -23,7 +24,7 @@ import { ThemeFlip, ThemeToggle } from "./ThemeToggle";
 // Item styling shared by nav links and the settings link. The active background
 // is a Motion element (below) that slides between items.
 const ITEM =
-  "relative isolate h-9 gap-3 rounded-lg px-2.5 text-[14px] text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground data-[active=true]:bg-transparent data-[active=true]:font-medium data-[active=true]:text-foreground [&>svg]:size-[18px] data-[active=true]:[&>svg]:text-brand group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center";
+  "relative isolate h-9 gap-3 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground data-[active=true]:bg-transparent data-[active=true]:font-medium data-[active=true]:text-foreground [&>svg]:size-[18px] data-[active=true]:[&>svg]:text-brand group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center";
 
 function NavLink({ title, href, icon: Icon, active }: { title: string; href: string; icon: typeof Settings; active: boolean }) {
   const { state, isMobile } = useSidebar();
@@ -37,14 +38,14 @@ function NavLink({ title, href, icon: Icon, active }: { title: string; href: str
               layoutId="nav-active"
               aria-hidden
               className="absolute inset-0 -z-10 rounded-lg bg-gradient-nav shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_18%,transparent)] before:absolute before:inset-y-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-gradient-brand group-data-[collapsible=icon]:before:hidden"
-              transition={{ type: "spring", stiffness: 500, damping: 40 }}
+              transition={SPRING}
             />
           )}
           <Icon />
           <motion.span
             initial={false}
             animate={{ opacity: collapsed ? 0 : 1, x: collapsed ? -6 : 0 }}
-            transition={{ duration: 0.18 }}
+            transition={FADE}
           >
             {title}
           </motion.span>
@@ -71,7 +72,7 @@ export default function AppSidebar() {
               <path d="M5 13.5 9.5 18 19 7" />
             </svg>
           </span>
-          <span className="truncate text-[15px] font-semibold tracking-tight group-data-[collapsible=icon]:hidden">{APP_NAME}</span>
+          <span className="truncate text-md font-semibold tracking-tight group-data-[collapsible=icon]:hidden">{APP_NAME}</span>
         </Link>
       </SidebarHeader>
 
@@ -79,7 +80,7 @@ export default function AppSidebar() {
       <SidebarContent className="gap-0 px-1.5 py-1">
         {NAV_GROUPS.map((group) => (
           <SidebarGroup key={group.label} className="py-1.5">
-            <SidebarGroupLabel className="h-7 px-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground/70">
+            <SidebarGroupLabel className="h-7 px-2.5 text-2xs font-medium uppercase tracking-[0.08em] text-muted-foreground/70">
               {group.label}
             </SidebarGroupLabel>
             <SidebarMenu className="gap-0.5">

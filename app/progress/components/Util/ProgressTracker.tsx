@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useSpring, useTransform } from "motion/react";
+import { FADE, GROW } from "@/lib/motion";
 import { useEffect, useRef, useState } from "react";
 import { ACCENT, CARD, MOMENTUM_COLOR, RING } from "@/constants/progress/template";
 import { useToday } from "../TodayProvider";
@@ -28,7 +29,7 @@ function Celebration() {
             key={i}
             initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
             animate={{ x: Math.cos(angle) * 110, y: Math.sin(angle) * 110, opacity: 0, scale: 0.4 }}
-            transition={{ duration: 0.9, ease: "easeOut" }}
+            transition={GROW}
             className="absolute left-1/2 top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{ background: i % 2 ? ACCENT : MOMENTUM_COLOR }}
           />
@@ -70,15 +71,15 @@ export default function ProgressTracker() {
       <motion.div
         aria-hidden
         animate={{ opacity: complete ? 1 : 0 }}
-        transition={{ duration: 0.6 }}
+        transition={GROW}
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(124,108,240,0.18),transparent_65%)]"
       />
 
-      <h2 className="relative text-lg font-medium">Today&apos;s progress</h2>
+      <h2 className="relative text-lg font-semibold">Today&apos;s progress</h2>
 
       <motion.div
         animate={complete ? { scale: [1, 1.06, 1] } : { scale: 1 }}
-        transition={{ duration: 0.5 }}
+        transition={GROW}
         className="relative mx-auto mt-8 size-40"
       >
         <svg viewBox="0 0 100 100" className="size-40 -rotate-90" aria-hidden>
@@ -99,7 +100,7 @@ export default function ProgressTracker() {
             strokeDasharray={RING.circumference}
             initial={{ strokeDashoffset: RING.circumference }}
             animate={{ strokeDashoffset: RING.circumference * (1 - pct / 100) }}
-            transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+            transition={GROW}
             strokeLinecap="round"
           />
         </svg>
@@ -122,7 +123,7 @@ export default function ProgressTracker() {
           initial={{ opacity: 0, y: 5 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -5 }}
-          transition={{ duration: 0.25 }}
+          transition={FADE}
           className="relative mt-8 text-center leading-relaxed text-muted-foreground"
         >
           {message}

@@ -42,7 +42,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
   const page = Math.max(1, Number(sp.page) || 1);
 
   return (
-    <Suspense key={`${category}|${q}|${page}`} fallback={<ListSkeleton count={4} className="sm:grid-cols-2" height="h-48" />}>
+    <Suspense fallback={<ListSkeleton count={4} className="sm:grid-cols-2" height="h-48" />}>
       <Results category={category} q={q} page={page} />
     </Suspense>
   );

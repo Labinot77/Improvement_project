@@ -8,7 +8,7 @@ export function CardioCard({ rows }: { rows: ReturnType<typeof cardioSummary> })
   const total = rows.reduce((s, r) => s + r.mins, 0);
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
-      <h2 className="text-lg font-medium">Cardio</h2>
+      <h2 className="text-lg font-semibold">Cardio</h2>
       <p className="text-sm text-muted-foreground">{total ? `${formatMins(total)} in the last 30 days` : "Last 30 days"}</p>
       {rows.length === 0 ? (
         <p className="py-10 text-center text-muted-foreground">Add a cardio block to a workout to track it here.</p>

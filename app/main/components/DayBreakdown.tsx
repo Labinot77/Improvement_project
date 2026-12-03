@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
+import { FADE, GROW } from "@/lib/motion";
 import { Check, Circle } from "lucide-react";
 import { PILLARS, type PillarKey } from "@/constants/main/overview";
 import { CARD } from "@/constants/ui";
@@ -40,11 +41,11 @@ export function DayBreakdown({ day }: { day: DayFacts }) {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.2 }}
+          transition={FADE}
         >
           <p className="text-xs font-medium text-muted-foreground">{isToday ? "Today" : "Selected day"}</p>
           <div className="mt-2 flex items-baseline justify-between gap-3">
-            <h2 className="text-xl font-medium">
+            <h2 className="text-xl font-semibold">
               {new Date(`${day.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
             </h2>
             <span className="text-3xl font-semibold tabular-nums">{day.score ?? "—"}</span>
@@ -63,7 +64,7 @@ export function DayBreakdown({ day }: { day: DayFacts }) {
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${(v ?? 0) * 100}%` }}
-                      transition={{ duration: 0.6, ease: "easeOut" }}
+                      transition={GROW}
                       className="h-full rounded-full"
                       style={{ background: PILLARS[k].color, opacity: v === null ? 0.2 : 1 }}
                     />

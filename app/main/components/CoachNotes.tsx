@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { stagger } from "@/lib/motion";
 import { AlertTriangle, Sparkles, TrendingUp } from "lucide-react";
 import type { CoachNote } from "@/app/main/data/main";
 
@@ -23,7 +24,7 @@ export function CoachNotes({ notes }: { notes: CoachNote[] }) {
               key={n.text}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 + i * 0.08 }}
+              transition={stagger(i)}
               className="flex items-start gap-3"
             >
               <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg ${t.cls}`}>

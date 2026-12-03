@@ -19,7 +19,7 @@ export function InsightsSection({ stats }: { stats: ProgressStats }) {
     <section className="space-y-6">
       <div>
         <p className={`text-sm font-medium ${EYEBROW_COLOR}`}>Insights</p>
-        <h2 className="mt-2 text-3xl font-semibold tracking-tight">How you&apos;re really doing</h2>
+        <h2 className="mt-2 text-2xl font-semibold tracking-tight">How you&apos;re really doing</h2>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">

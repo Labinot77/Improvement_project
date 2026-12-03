@@ -78,7 +78,7 @@ export function Greeting({ name }: { name?: string }) {
         <p className="text-sm text-muted-foreground" suppressHydrationWarning>
           {date?.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) ?? " "}
         </p>
-        <h1 className="mt-1 text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">
+        <h1 className="mt-1 text-[1.75rem] sm:text-display font-semibold leading-tight tracking-tight">
           {hello}
           {name && (
             <>
@@ -111,7 +111,7 @@ export function Greeting({ name }: { name?: string }) {
                   maxLength={140}
                   aria-label="Today's intention"
                   onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-[15px] outline-none focus-visible:border-primary/70 focus-visible:ring-2 focus-visible:ring-primary/20"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-md outline-none focus-visible:border-primary/70 focus-visible:ring-2 focus-visible:ring-primary/20"
                 />
                 <button type="submit" aria-label="Save intention" className="grid size-9 shrink-0 place-items-center rounded-lg bg-gradient-brand text-primary-foreground">
                   <Check className="size-4" />
@@ -125,7 +125,7 @@ export function Greeting({ name }: { name?: string }) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 onClick={() => setEditing(true)}
-                className="group/intent flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-left text-[15px] transition-colors hover:bg-muted"
+                className="group/intent flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-left text-md transition-colors hover:bg-muted"
                 title="Set today's intention"
               >
                 <span className={`truncate ${saved ? "text-foreground" : "text-muted-foreground"}`}>{saved ?? suggestion}</span>

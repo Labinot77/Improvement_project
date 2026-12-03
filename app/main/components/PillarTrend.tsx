@@ -28,7 +28,7 @@ export function PillarTrend({ rows }: { rows: ReturnType<typeof pillarTrend> }) 
     <section className={`${CARD} p-6 sm:p-8`}>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-medium">Area trends</h2>
+          <h2 className="text-lg font-semibold">Area trends</h2>
           <p className="text-sm text-muted-foreground">7-day rolling average per area</p>
         </div>
         <div className="flex flex-wrap gap-2">

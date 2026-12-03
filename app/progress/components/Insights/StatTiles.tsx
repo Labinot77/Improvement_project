@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
+import { stagger } from "@/lib/motion";
 import { Activity, CheckCheck, Info, Trophy, TrendingDown, TrendingUp, CalendarRange } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CARD } from "@/constants/progress/template";
@@ -44,7 +45,7 @@ function Tile({ icon, tint, label, value, unit, foot, hint, index }: TileProps) 
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.06, duration: 0.35, ease: "easeOut" }}
+      transition={stagger(index)}
       whileHover={{ y: -3 }}
       className={`${CARD} flex flex-col gap-4 rounded-xl p-5 transition-colors hover:border-border`}
     >

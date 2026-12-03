@@ -215,3 +215,27 @@ export function formatMins(m: number) {
 export function formatKg(kg: number) {
   return kg >= 1000 ? `${(Math.round(kg / 100) / 10).toFixed(1)}t` : `${Math.round(kg)}kg`;
 }
+
+// Headline numbers for the top of the page: this week vs last week (Mon–Sun)
+export function weekSummary(list: Activity[], now = new Date()) {
+  const thisWeek = formatDate(weekStart(now));
+  const lastWeek = formatDate(weekStart(subWeeks(now, 1)));
+  const tomorrow = formatDate(addDays(now, 1));
+  const km = (a: Activity) => a.distanceKm ?? 0;
+  const mins = (a: Activity) => a.durationMins;
+  const sessions = list.filter((a) => a.date >= thisWeek && a.date < tomorrow);
+  const byType = new Map<string, number>();
+  for (const a of sessions) byType.set(a.type, (byType.get(a.type) ?? 0) + a.durationMins);
+  return {
+    sessions: sessions.length,
+    sessionsLastWeek: list.filter((a) => a.date >= lastWeek && a.date < thisWeek).length,
+    mins: sumBetween(list, thisWeek, tomorrow, mins),
+    minsLastWeek: sumBetween(list, lastWeek, thisWeek, mins),
+    km: Math.round(sumBetween(list, thisWeek, tomorrow, km) * 10) / 10,
+    kmLastWeek: Math.round(sumBetween(list, lastWeek, thisWeek, km) * 10) / 10,
+    /** Only show distance if any session in the loaded window has one */
+    tracksDistance: list.some((a) => (a.distanceKm ?? 0) > 0),
+    /** Minutes per activity type this week, largest first */
+    byType: [...byType].map(([type, m]) => ({ type, mins: m })).sort((a, b) => b.mins - a.mins),
+  };
+}

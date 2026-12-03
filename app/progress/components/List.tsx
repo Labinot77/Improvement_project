@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { GROW, SPRING } from "@/lib/motion";
 import { Check, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
@@ -51,7 +52,7 @@ export function TaskList({ tasks, onToggle, onRemove, showDate = false }: Props)
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, x: 24, transition: { duration: 0.18 } }}
-            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+            transition={SPRING}
             className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-foreground/[0.02] sm:px-6"
           >
             <motion.button
@@ -76,7 +77,7 @@ export function TaskList({ tasks, onToggle, onRemove, showDate = false }: Props)
                       initial={{ scale: 0, rotate: -45 }}
                       animate={{ scale: 1, rotate: 0 }}
                       exit={{ scale: 0 }}
-                      transition={{ type: "spring", stiffness: 500, damping: 20 }}
+                      transition={SPRING}
                     >
                       <Check className="size-4 text-primary-foreground" strokeWidth={3} />
                     </motion.span>
@@ -85,7 +86,7 @@ export function TaskList({ tasks, onToggle, onRemove, showDate = false }: Props)
                       key="ripple"
                       initial={{ scale: 1, opacity: 0.6 }}
                       animate={{ scale: 2.2, opacity: 0 }}
-                      transition={{ duration: 0.5 }}
+                      transition={GROW}
                       className="pointer-events-none absolute inset-0 rounded-full"
                       style={{ backgroundImage: "var(--gradient-brand)" }}
                     />

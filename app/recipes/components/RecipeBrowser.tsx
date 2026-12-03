@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { SPRING } from "@/lib/motion";
 import { ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react";
 import type { Recipe } from "@/types/Recipies/main";
 import {
@@ -119,7 +120,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
                   <X className="size-3.5" />
                 </button>
               ) : (
-                <kbd className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 text-[10px] text-muted-foreground/75 lg:block">
+                <kbd className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 text-2xs text-muted-foreground/75 lg:block">
                   /
                 </kbd>
               )}
@@ -219,7 +220,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
                     <motion.span
                       layoutId="recipe-page-pill"
                       className="absolute inset-0 rounded-full bg-primary"
-                      transition={{ type: "spring", bounce: 0.2, duration: 0.35 }}
+                      transition={SPRING}
                     />
                   )}
                   <span className="relative">{p}</span>

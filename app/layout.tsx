@@ -35,6 +35,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "contain",
+  // The on-screen keyboard overlays the page instead of resizing it (bottom drawers stay put)
+  interactiveWidget: "overlays-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#eaece7" },
     { media: "(prefers-color-scheme: dark)", color: "#111510" },

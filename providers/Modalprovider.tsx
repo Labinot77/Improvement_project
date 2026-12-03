@@ -14,7 +14,7 @@ import { JournalPreviewModal } from "@/app/journal/components/Modal/Preview";
 import { TaskModal } from "@/app/progress/components/Create";
 import { WorkoutModal } from "@/app/activity/components/WorkoutModal";
 import { TemplateModal } from "@/app/activity/components/TemplateModal";
-import type { WorkoutSet, WorkoutTemplate } from "@/types/fitness";
+import type { Activity, WorkoutSet, WorkoutTemplate } from "@/types/fitness";
 import { SleepModal } from "@/app/sleep/components/SleepModal";
 import type { SleepEntry } from "@/types/sleep";
 import type { Lesson } from "@/types/lessons";
@@ -52,6 +52,7 @@ export type ModalProps = {
   workout_form: {
     date?: string;
     template?: WorkoutTemplate;
+    activity?: Activity;
     last?: Record<string, Pick<WorkoutSet, "reps" | "weightKg">[]>;
     known?: string[];
   };
@@ -195,15 +196,27 @@ export function ModalProvider({ children }: { children: ReactNode }) {
       {stack.map((entry, index) => {
         const isTop = index === stack.length - 1;
 
-        // Only the topmost modal can be dismissed, and only when not locked
-        function onOpenChange(open: boolean) {
-          if (open || !isTop || dismissLocked.current) return;
+        function remove() {
+          dismissLocked.current = false;
           (entry.props as { onClose?: () => void }).onClose?.();
           setStack((s) => s.filter((e) => e.id !== entry.id));
         }
 
+        // User dismissals (Esc, overlay, close button): only the topmost modal, and not while it's saving
+        function onDismiss(open: boolean) {
+          if (open || !isTop || dismissLocked.current) return;
+          remove();
+        }
+
+        // The modal's own content closing itself (e.g. after a successful save) always works,
+        // even while the dismiss lock is still on. Previously this was ignored, so forms that
+        // closed before unlocking (Log workout, Journal) saved but stayed open.
+        function onOpenChange(open: boolean) {
+          if (!open) remove();
+        }
+
         return (
-          <Modal key={entry.id} open onOpenChange={onOpenChange} size={SIZE[entry.name]} variant={VARIANT[entry.name]}>
+          <Modal key={entry.id} open onOpenChange={onDismiss} size={SIZE[entry.name]} variant={VARIANT[entry.name]}>
             {renderModal(entry, { open: true, onOpenChange })}
           </Modal>
         );

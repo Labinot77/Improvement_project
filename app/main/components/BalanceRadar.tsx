@@ -14,7 +14,7 @@ const config = {
 export function BalanceRadar({ rows }: { rows: ReturnType<typeof weeklyBalance> }) {
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
-      <h2 className="text-lg font-medium">Weekly balance</h2>
+      <h2 className="text-lg font-semibold">Weekly balance</h2>
       <p className="text-sm text-muted-foreground">Each area scored 0–100. Purple is this week.</p>
       <ChartContainer config={config} className="mx-auto mt-4 aspect-square max-h-72 w-full">
         <RadarChart data={rows} outerRadius="72%">

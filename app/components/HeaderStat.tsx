@@ -7,7 +7,7 @@ export default function HeaderStat({ icon, value, hint }: { icon: ReactNode; val
     <div className={`${CARD} flex items-center gap-3 px-4 py-3`}>
       <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-brand [&_svg]:size-4">{icon}</span>
       <div>
-        <p className="text-[15px] font-medium leading-tight">{value}</p>
+        <p className="text-md font-medium leading-tight">{value}</p>
         <p className="text-sm text-muted-foreground">{hint}</p>
       </div>
     </div>

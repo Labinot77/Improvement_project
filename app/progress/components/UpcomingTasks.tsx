@@ -12,7 +12,7 @@ export function UpcomingTasks({ tasks }: { tasks: TodoTask[] }) {
 
   return (
     <section>
-      <h2 className="mb-4 flex items-baseline gap-2 text-lg font-medium">
+      <h2 className="mb-4 flex items-baseline gap-2 text-lg font-semibold">
         Upcoming
         <span className="text-muted-foreground/75">{items.length}</span>
       </h2>

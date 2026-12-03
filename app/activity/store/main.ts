@@ -70,47 +70,90 @@ export async function getActivities(days = 182): Promise<{ activities: Activity[
   return { activities: (data as Row[]).map(toActivity), error: null };
 }
 
-// Insert a gym session and its sets (session is removed again if the sets fail)
-export async function insertWorkout(w: WorkoutInput) {
-  const user = await getUser();
-  if (!user) throw new Error("Not signed in");
-  const supabase = await createClient();
+// Columns for a session row (gym sessions keep cardio in cardio_*; other types use distance_km directly)
+function rowFor(w: WorkoutInput) {
+  const type = w.type ?? "Gym";
+  const gym = type === "Gym";
+  return {
+    date: w.date,
+    type,
+    duration_mins: w.durationMins,
+    intensity: w.intensity,
+    notes: w.notes,
+    workout_name: w.workoutName || null,
+    cardio_type: gym ? (w.cardio?.type ?? null) : null,
+    cardio_mins: gym ? (w.cardio?.mins ?? null) : null,
+    distance_km: gym ? (w.cardio?.distanceKm ?? null) : (w.distanceKm ?? null),
+  };
+}
 
-  const { data, error } = await supabase
-    .from("activities")
-    .insert({
-      user_id: user.id,
-      date: w.date,
-      type: "Gym",
-      duration_mins: w.durationMins,
-      intensity: w.intensity,
-      notes: w.notes,
-      workout_name: w.workoutName || null,
-      cardio_type: w.cardio?.type ?? null,
-      cardio_mins: w.cardio?.mins ?? null,
-      distance_km: w.cardio?.distanceKm ?? null,
-    })
-    .select("id")
-    .single();
-  if (error) throw new Error(error.message);
-
+function setRows(userId: string, activityId: string, w: WorkoutInput) {
+  if ((w.type ?? "Gym") !== "Gym") return [];
   let index = 0;
-  const sets = w.exercises.flatMap((ex) =>
+  return w.exercises.flatMap((ex) =>
     ex.sets.map((s) => ({
-      user_id: user.id,
-      activity_id: data.id,
+      user_id: userId,
+      activity_id: activityId,
       exercise: ex.name,
       set_index: index++,
       reps: s.reps,
       weight_kg: s.weightKg,
     })),
   );
+}
+
+// Insert a session and its sets (the session is removed again if the sets fail). Returns the new id.
+export async function insertWorkout(w: WorkoutInput): Promise<string> {
+  const user = await getUser();
+  if (!user) throw new Error("Not signed in");
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("activities")
+    .insert({ user_id: user.id, ...rowFor(w) })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+
+  const sets = setRows(user.id, data.id, w);
   if (sets.length) {
     const { error: setError } = await supabase.from("workout_sets").insert(sets);
     if (setError) {
       await supabase.from("activities").delete().eq("id", data.id);
       throw new Error(setError.message);
     }
+  }
+  return data.id as string;
+}
+
+// Update a session in place. New sets are written before the old ones are removed,
+// so a failure never leaves the session without its sets.
+export async function updateWorkout(id: string, w: WorkoutInput) {
+  const user = await getUser();
+  if (!user) throw new Error("Not signed in");
+  const supabase = await createClient();
+
+  const { data: updated, error } = await supabase
+    .from("activities")
+    .update(rowFor(w))
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select("id");
+  if (error) throw new Error(error.message);
+  if (!updated?.length) throw new Error("That workout no longer exists");
+
+  const { data: old, error: oldError } = await supabase.from("workout_sets").select("id").eq("activity_id", id).eq("user_id", user.id);
+  if (oldError) throw new Error(oldError.message);
+
+  const sets = setRows(user.id, id, w);
+  if (sets.length) {
+    const { error: setError } = await supabase.from("workout_sets").insert(sets);
+    if (setError) throw new Error(setError.message);
+  }
+  const oldIds = (old ?? []).map((r) => r.id as string);
+  if (oldIds.length) {
+    const { error: delError } = await supabase.from("workout_sets").delete().in("id", oldIds).eq("user_id", user.id);
+    if (delError) throw new Error(delError.message);
   }
 }
 

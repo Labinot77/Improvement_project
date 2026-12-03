@@ -26,7 +26,7 @@ export function StrengthChart({ activities, exercises }: { activities: Activity[
     <section className={`${CARD} p-6 sm:p-8`}>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-lg font-medium">Strength progress</h2>
+          <h2 className="text-lg font-semibold">Strength progress</h2>
           <p className="text-sm text-muted-foreground">
             {change === null
               ? "Estimated one-rep max per session"

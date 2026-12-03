@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
+import { SPRING } from "@/lib/motion";
 import { FILTERS, isFilter } from "@/constants/journal";
 import type { JournalFilter } from "@/types/journal";
 
@@ -37,7 +38,7 @@ export function FilterTabs() {
             <motion.span
               layoutId="journal-filter-pill"
               className="absolute inset-0 rounded-lg bg-primary/15 ring-1 ring-primary/30"
-              transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
+              transition={SPRING}
             />
           )}
           <span className="relative">{f.label}</span>

@@ -18,7 +18,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="rounded-xl border border-border bg-foreground/[0.03] p-3 text-center">
       <p className="text-sm font-semibold capitalize">{value}</p>
-      <p className="mt-1 text-[9px] tracking-[.12em] text-foreground/60">{label}</p>
+      <p className="mt-1 text-2xs tracking-[.12em] text-foreground/60">{label}</p>
     </div>
   );
 }
@@ -65,7 +65,7 @@ export function RecipePreviewModal({ recipe, onSave, onDelete, onOpenChange }: R
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent" />
           <div className="absolute bottom-5 left-5">
-            <span className="rounded-md border border-border bg-black/35 px-3 py-1.5 text-[11px] text-white/85 backdrop-blur-md">
+            <span className="rounded-md border border-border bg-black/35 px-3 py-1.5 text-2xs text-white/85 backdrop-blur-md">
               {recipe.mealType}
             </span>
           </div>
@@ -82,7 +82,7 @@ export function RecipePreviewModal({ recipe, onSave, onDelete, onOpenChange }: R
             <section>
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold">Ingredients</h3>
-                <span className="text-[10px] text-foreground/60">
+                <span className="text-2xs text-foreground/60">
                   {recipe.ingredients.length} {recipe.ingredients.length === 1 ? "item" : "items"}
                 </span>
               </div>
@@ -96,7 +96,7 @@ export function RecipePreviewModal({ recipe, onSave, onDelete, onOpenChange }: R
                         <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                         <span className="text-xs text-foreground/60">{i.name}</span>
                       </div>
-                      <span className="shrink-0 text-[10px] text-foreground/60">{i.amount}</span>
+                      <span className="shrink-0 text-2xs text-foreground/60">{i.amount}</span>
                     </div>
                   ))}
                 </div>

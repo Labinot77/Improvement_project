@@ -40,7 +40,7 @@ export function LessonPreviewModal({ lesson, onOpenChange }: Props) {
         <div className="grid grid-cols-3 gap-2">
           {stats.map((s) => (
             <div key={s.label} className="rounded-xl border border-border bg-foreground/[0.03] p-3">
-              <p className="text-[10px] text-muted-foreground">{s.label}</p>
+              <p className="text-2xs text-muted-foreground">{s.label}</p>
               <p className="mt-1 truncate text-sm font-medium" style={{ color: s.color ?? "var(--foreground)" }}>
                 {s.value}
               </p>

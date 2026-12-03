@@ -43,7 +43,7 @@ export function CompletionChart({ days, selected, onSelect }: Props) {
     <section className={`${CARD} p-6 sm:p-8`}>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-medium">Completions</h2>
+          <h2 className="text-lg font-semibold">Completions</h2>
           <p className="text-sm text-muted-foreground">Tap a day to see what happened.</p>
         </div>
         <ToggleGroup

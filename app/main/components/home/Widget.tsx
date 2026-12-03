@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
+import { SPRING } from "@/lib/motion";
 import { ArrowUpRight } from "lucide-react";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -32,7 +33,7 @@ export function Widget({ title, href, linkLabel = "Open", icon, meta, highlight,
       variants={ITEM}
       // Entrance is driven by <StaggerGrid>; a small lift on hover
       whileHover={{ y: -2 }}
-      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+      transition={SPRING}
       className={cn("group/widget hover:border-foreground/15", className)}
     >
       <CardHeader>

@@ -27,7 +27,7 @@ export function ScoreChart({ days, avg, selected, onSelect }: Props) {
 
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
-      <h2 className="text-lg font-medium">Day score</h2>
+      <h2 className="text-lg font-semibold">Day score</h2>
       <p className="mb-6 text-sm text-muted-foreground">
         To-dos, sleep, movement and learning in one number. {avg !== null && `Your ${days.length}-day average is ${avg}.`}
       </p>

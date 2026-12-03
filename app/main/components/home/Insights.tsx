@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { SPRING_SOFT } from "@/lib/motion";
 import { ChevronDown, LineChart } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -17,7 +18,7 @@ export function Insights({ children }: { children: ReactNode }) {
             <LineChart className="size-4" />
           </span>
           <span>
-            <span className="block text-[15px] font-medium">Insights &amp; patterns</span>
+            <span className="block text-md font-medium">Insights &amp; patterns</span>
             <span className="block text-sm text-muted-foreground">Trends across areas, your weekly balance, and what affects what.</span>
           </span>
         </span>
@@ -33,7 +34,7 @@ export function Insights({ children }: { children: ReactNode }) {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 260, damping: 32 }}
+              transition={SPRING_SOFT}
               className="overflow-hidden"
             >
               <div className="space-y-5 pt-5">{children}</div>

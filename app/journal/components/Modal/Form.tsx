@@ -105,7 +105,7 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
         {/* Writing area */}
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex items-start justify-between gap-3 rounded-xl bg-primary/[0.06] p-4 ring-1 ring-primary/10">
-            <p className="font-serif text-base italic leading-relaxed text-foreground">{prompt}</p>
+            <p className="text-base italic leading-relaxed text-foreground">{prompt}</p>
             <button
               type="button"
               onClick={shuffle}
@@ -126,7 +126,7 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
             placeholder="Write freely…"
             aria-label="Entry"
             aria-invalid={!!contentError}
-            className="aria-[invalid=true]:border-destructive/70 min-h-64 w-full flex-1 resize-none rounded-xl border border-border bg-foreground/[0.03] p-4 text-[15px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/75 focus-visible:border-border focus-visible:ring-2 focus-visible:ring-ring/40 md:min-h-80"
+            className="aria-[invalid=true]:border-destructive/70 min-h-64 w-full flex-1 resize-none rounded-xl border border-border bg-foreground/[0.03] p-4 text-md leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/75 focus-visible:border-border focus-visible:ring-2 focus-visible:ring-ring/40 md:min-h-80"
           />
           <FieldMessage error={contentError} />
         </div>

@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { CARDIO_TYPES } from "@/constants/fitness";
-import { deleteActivity, deleteTemplate, insertWorkout, writeTemplate } from "@/app/activity/store/main";
+import { ALL_ACTIVITY_TYPES, CARDIO_TYPES, DISTANCE_TYPES } from "@/constants/fitness";
+import { addDays } from "date-fns";
+import { formatDate } from "@/lib/mics/date";
+import { deleteActivity, deleteTemplate, insertWorkout, updateWorkout, writeTemplate } from "@/app/activity/store/main";
 import type { IntensityLevel, TemplateExercise, WorkoutInput } from "@/types/fitness";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -16,34 +18,53 @@ function refresh() {
 // Clamp to a whole number in range
 const int = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(v) || 0)));
 
-// Validate and log a gym session; returns an error for the form
-export async function logWorkout(input: WorkoutInput) {
+const UUID = /^[0-9a-f-]{36}$/i;
+
+/**
+ * Validate and save a session: creates one when `id` is null, otherwise updates that
+ * session in place (never a duplicate). Returns { error } for the form, or { id }.
+ */
+export async function saveWorkout(id: string | null, input: WorkoutInput): Promise<{ error?: string; id?: string }> {
+  if (id !== null && !UUID.test(id)) return { error: "That workout can't be edited." };
   if (!DATE.test(input.date)) return { error: "Pick a date." };
+  if (input.date > formatDate(addDays(new Date(), 1))) return { error: "That date is in the future." };
 
-  const exercises = input.exercises
-    .map((ex) => ({
-      name: ex.name.trim().slice(0, 60),
-      sets: ex.sets
-        .filter((s) => Number(s.reps) > 0)
-        .map((s) => ({ reps: int(s.reps, 1, 200), weightKg: Math.max(0, Math.round(Number(s.weightKg) * 4) / 4 || 0) })),
-    }))
-    .filter((ex) => ex.name && ex.sets.length);
+  const type = ALL_ACTIVITY_TYPES.includes(input.type ?? "Gym") ? (input.type ?? "Gym") : "Other";
+  const durationMins = int(input.durationMins, 0, 600);
+  if (!durationMins) return { error: "How long was the session?" };
 
-  const cardio =
-    input.cardio && CARDIO_TYPES.includes(input.cardio.type) && Number(input.cardio.mins) > 0
-      ? {
-          type: input.cardio.type,
-          mins: int(input.cardio.mins, 1, 600),
-          distanceKm: input.cardio.distanceKm ? Math.max(0, Math.round(Number(input.cardio.distanceKm) * 100) / 100) : null,
-        }
-      : null;
+  let exercises: WorkoutInput["exercises"] = [];
+  let cardio: WorkoutInput["cardio"] = null;
+  let distanceKm: number | null = null;
 
-  if (!exercises.length && !cardio) return { error: "Add at least one set or a cardio block." };
+  if (type === "Gym") {
+    exercises = input.exercises
+      .map((ex) => ({
+        name: ex.name.trim().slice(0, 60),
+        sets: ex.sets
+          .filter((s) => Number(s.reps) > 0)
+          .map((s) => ({ reps: int(s.reps, 1, 200), weightKg: Math.max(0, Math.round(Number(s.weightKg) * 4) / 4 || 0) })),
+      }))
+      .filter((ex) => ex.name && ex.sets.length);
 
-  const durationMins = int(input.durationMins, 1, 600);
-  if (!input.durationMins) return { error: "How long was the session?" };
+    cardio =
+      input.cardio && CARDIO_TYPES.includes(input.cardio.type) && Number(input.cardio.mins) > 0
+        ? {
+            type: input.cardio.type,
+            mins: int(input.cardio.mins, 1, 600),
+            distanceKm: input.cardio.distanceKm ? Math.max(0, Math.round(Number(input.cardio.distanceKm) * 100) / 100) : null,
+          }
+        : null;
 
-  await insertWorkout({
+    if (!exercises.length && !cardio) return { error: "Add at least one exercise with reps, or a cardio block." };
+  } else if (DISTANCE_TYPES.includes(type) && input.distanceKm) {
+    const km = Math.round(Number(input.distanceKm) * 100) / 100;
+    if (!(km > 0) || km > 1000) return { error: "Enter a distance between 0 and 1000 km." };
+    distanceKm = km;
+  }
+
+  const clean: WorkoutInput = {
+    type,
     date: input.date,
     workoutName: input.workoutName.trim().slice(0, 40),
     durationMins,
@@ -51,9 +72,16 @@ export async function logWorkout(input: WorkoutInput) {
     notes: input.notes.trim().slice(0, 1000),
     exercises,
     cardio,
-  });
-  refresh();
-  return {};
+    distanceKm,
+  };
+
+  try {
+    const savedId = id ? (await updateWorkout(id, clean), id) : await insertWorkout(clean);
+    refresh();
+    return { id: savedId };
+  } catch (e) {
+    return { error: e instanceof Error ? `Couldn't save: ${e.message}` : "Couldn't save the workout." };
+  }
 }
 
 // Delete a session

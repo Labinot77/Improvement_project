@@ -52,6 +52,10 @@ export interface WorkoutTemplate {
 
 // What the log-workout form sends
 export interface WorkoutInput {
+  /** Activity type; defaults to "Gym" (lifts + optional cardio block) */
+  type?: ActivityType;
+  /** Distance for running / cycling / swimming sessions (km) */
+  distanceKm?: number | null;
   date: string;
   workoutName: string;
   durationMins: number;

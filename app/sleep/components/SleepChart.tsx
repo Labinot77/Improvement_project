@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { FADE } from "@/lib/motion";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -42,7 +43,7 @@ export function SleepChart({ entries }: { entries: SleepEntry[] }) {
     <section className={`${CARD} p-5 sm:p-6`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-[15px] font-medium">Duration</h2>
+          <h2 className="text-lg font-semibold">Duration</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {avg ? (
               <>
@@ -67,7 +68,7 @@ export function SleepChart({ entries }: { entries: SleepEntry[] }) {
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.18 }}
+          transition={FADE}
         >
           <ChartContainer config={config} className="mt-5 h-52 w-full">
             <BarChart data={data} margin={{ top: 8, right: 4, left: -24, bottom: 0 }}>

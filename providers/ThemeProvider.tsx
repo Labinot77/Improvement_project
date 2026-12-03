@@ -2,6 +2,7 @@
 
 import { ThemeProvider as NextThemes, useTheme } from "next-themes";
 import { MotionConfig } from "motion/react";
+import { SPRING } from "@/lib/motion";
 import type { ReactNode } from "react";
 
 // Light / dark / system, stored per browser (the class goes on <html>).
@@ -9,7 +10,7 @@ import type { ReactNode } from "react";
 export function ThemeProvider({ children }: { children: ReactNode }) {
   return (
     <NextThemes attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange={false}>
-      <MotionConfig reducedMotion="user" transition={{ type: "spring", stiffness: 380, damping: 34 }}>
+      <MotionConfig reducedMotion="user" transition={SPRING}>
         {children}
       </MotionConfig>
     </NextThemes>

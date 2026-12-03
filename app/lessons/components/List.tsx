@@ -3,6 +3,7 @@
 import { useOptimistic, useTransition } from "react";
 import { syncFailed } from "@/lib/syncError";
 import { AnimatePresence, motion } from "motion/react";
+import { FADE } from "@/lib/motion";
 import type { Lesson } from "@/types/lessons";
 import { removeLesson, saveLesson } from "@/app/lessons/actions/main";
 import { keepScroll } from "@/lib/keepScroll";
@@ -49,7 +50,7 @@ export function LessonList({ lessons, emptyText }: Props) {
             initial={{ opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.25 }}
+            transition={FADE}
           >
             <LessonCard lesson={lesson} onUpdate={updateLesson} onDelete={() => deleteLesson(lesson.id)} />
           </motion.div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { SPRING } from "@/lib/motion";
 import { FILTERS, type Filter } from "@/app/recipes/data/main";
 
 interface Props {
@@ -27,7 +28,7 @@ export function FilterTabs({ active, counts, onChange }: Props) {
             <motion.span
               layoutId="recipe-filter-pill"
               className="absolute inset-0 rounded-lg bg-primary/15 ring-1 ring-primary/30"
-              transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
+              transition={SPRING}
             />
           )}
           <span className="relative">{f}</span>

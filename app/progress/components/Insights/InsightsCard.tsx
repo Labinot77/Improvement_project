@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { stagger } from "@/lib/motion";
 import { Sparkles } from "lucide-react";
 
 // Plain-language takeaways, staggered in
@@ -17,7 +18,7 @@ export function InsightsCard({ insights }: { insights: string[] }) {
             key={text}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 + i * 0.1 }}
+            transition={stagger(i)}
             className="flex gap-3 leading-relaxed text-foreground"
           >
             <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-primary" />

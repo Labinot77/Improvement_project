@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
@@ -40,11 +40,15 @@ const DIALOG_WIDTH: Record<ModalSize, string> = {
   xl: "sm:max-w-4xl",
 };
 
-const PANEL = "flex flex-col gap-0 overflow-hidden border-border bg-card p-0 text-foreground";
+const PANEL =
+  "flex flex-col gap-0 overflow-hidden border-border bg-card p-0 text-foreground";
 
 /** drawer-right (desktop), drawer-bottom (phones), dialog, alert */
 export type Surface = "drawer-right" | "drawer-bottom" | "dialog" | "alert";
-const ModalContext = createContext<{ surface: Surface; close: () => void } | null>(null);
+const ModalContext = createContext<{
+  surface: Surface;
+  close: () => void;
+} | null>(null);
 
 /** Which primitive the modal is rendered with, plus a close() helper. */
 export function useModalShell() {
@@ -63,14 +67,31 @@ export interface ModalProps {
   children: ReactNode;
 }
 
-export function Modal({ open, onOpenChange, size = "md", variant = "drawer", hideClose = false, className, children }: ModalProps) {
+export function Modal({
+  open,
+  onOpenChange,
+  size = "md",
+  variant = "drawer",
+  hideClose = false,
+  className,
+  children,
+}: ModalProps) {
   const isMobile = useIsMobile();
   const close = () => onOpenChange(false);
-  const surface: Surface = variant === "alert" ? "alert" : isMobile ? "drawer-bottom" : variant === "dialog" ? "dialog" : "drawer-right";
+  const surface: Surface =
+    variant === "alert"
+      ? "alert"
+      : isMobile
+        ? "drawer-bottom"
+        : variant === "dialog"
+          ? "dialog"
+          : "drawer-right";
 
   const body = (
     <ModalContext.Provider value={{ surface, close }}>
-      {!hideClose && surface !== "alert" && <CloseButton surface={surface} onClick={close} />}
+      {!hideClose && surface !== "alert" && (
+        <CloseButton surface={surface} onClick={close} />
+      )}
       {children}
     </ModalContext.Provider>
   );
@@ -78,7 +99,9 @@ export function Modal({ open, onOpenChange, size = "md", variant = "drawer", hid
   if (surface === "alert") {
     return (
       <AlertDialog open={open} onOpenChange={onOpenChange}>
-        <AlertDialogContent className={cn("gap-0 p-0", className)}>{body}</AlertDialogContent>
+        <AlertDialogContent className={cn("gap-0 p-0", className)}>
+          {body}
+        </AlertDialogContent>
       </AlertDialog>
     );
   }
@@ -86,7 +109,15 @@ export function Modal({ open, onOpenChange, size = "md", variant = "drawer", hid
   if (surface === "dialog") {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent showCloseButton={false} className={cn(PANEL, "max-h-[90dvh] w-full rounded-xl border shadow-pop ring-0", DIALOG_WIDTH[size], className)}>
+        <DialogContent
+          showCloseButton={false}
+          className={cn(
+            PANEL,
+            "max-h-[90dvh] w-full rounded-xl border shadow-pop ring-0",
+            DIALOG_WIDTH[size],
+            className,
+          )}
+        >
           {body}
         </DialogContent>
       </Dialog>
@@ -95,33 +126,87 @@ export function Modal({ open, onOpenChange, size = "md", variant = "drawer", hid
 
   const right = surface === "drawer-right";
   return (
-    <Drawer
-      open={open}
-      onOpenChange={onOpenChange}
-      direction={right ? "right" : "bottom"}
-      // Desktop: no drag-to-close, so selecting text in a field never moves the panel
-      handleOnly={right}
-    >
-      <DrawerContent
-        className={cn(
-          PANEL,
-          "shadow-pop",
-          // Bottom (phones): full width, rounded top
-          "data-[vaul-drawer-direction=bottom]:max-h-[92dvh] data-[vaul-drawer-direction=bottom]:rounded-t-xl data-[vaul-drawer-direction=bottom]:border-x-0 data-[vaul-drawer-direction=bottom]:border-b-0",
-          // Right (desktop): floating panel with a small inset
-          "data-[vaul-drawer-direction=right]:inset-y-2 data-[vaul-drawer-direction=right]:right-2 data-[vaul-drawer-direction=right]:w-[calc(100%-1rem)] data-[vaul-drawer-direction=right]:rounded-xl data-[vaul-drawer-direction=right]:border",
-          DRAWER_WIDTH[size],
-          className,
-        )}
+    <>
+      {open && !right && <KeyboardInset />}
+      <Drawer
+        open={open}
+        onOpenChange={onOpenChange}
+        direction={right ? "right" : "bottom"}
+        // Desktop: no drag-to-close, so selecting text in a field never moves the panel
+        handleOnly={right}
+        // Phones: don't lift the drawer above the keyboard; the keyboard overlays it
+        // and the focused field is scrolled into view instead (useKeyboardInset)
+        repositionInputs={false}
       >
-        {body}
-      </DrawerContent>
-    </Drawer>
+        <DrawerContent
+          className={cn(
+            PANEL,
+            "shadow-pop",
+            // Bottom (phones): full width, rounded top
+            "data-[vaul-drawer-direction=bottom]:max-h-[92dvh] data-[vaul-drawer-direction=bottom]:rounded-t-xl data-[vaul-drawer-direction=bottom]:border-x-0 data-[vaul-drawer-direction=bottom]:border-b-0",
+            // Right (desktop): floating panel with a small inset
+            "data-[vaul-drawer-direction=right]:inset-y-2 data-[vaul-drawer-direction=right]:right-2 data-[vaul-drawer-direction=right]:w-[calc(100%-1rem)] data-[vaul-drawer-direction=right]:rounded-xl data-[vaul-drawer-direction=right]:border",
+            DRAWER_WIDTH[size],
+            className,
+          )}
+        >
+          {body}
+        </DrawerContent>
+      </Drawer>
+    </>
   );
 }
 
+/**
+ * While a bottom drawer is open on a phone, keep --keyboard-inset set to the height
+ * the on-screen keyboard covers, and scroll any field you focus into view above it.
+ * ModalBody adds that inset as bottom padding, so the last fields can scroll clear.
+ */
+function KeyboardInset() {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    const update = () => {
+      const covered = vv
+        ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+        : 0;
+      root.style.setProperty("--keyboard-inset", `${Math.round(covered)}px`);
+    };
+    const onFocus = (e: FocusEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (
+        !el?.matches("input, textarea, select, [contenteditable=true]") ||
+        !el.closest("[data-vaul-drawer]")
+      )
+        return;
+      // Wait for the keyboard to finish opening, then bring the field into the visible part
+      window.setTimeout(() => {
+        update();
+        el.scrollIntoView({ block: "center", behavior: "smooth" });
+      }, 300);
+    };
+    update();
+    vv?.addEventListener("resize", update);
+    vv?.addEventListener("scroll", update);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      vv?.removeEventListener("resize", update);
+      vv?.removeEventListener("scroll", update);
+      document.removeEventListener("focusin", onFocus);
+      root.style.removeProperty("--keyboard-inset");
+    };
+  }, []);
+  return null;
+}
+
 // Lines up with the header icon (the bottom drawer has a drag handle above it)
-function CloseButton({ surface, onClick }: { surface: Surface; onClick: () => void }) {
+function CloseButton({
+  surface,
+  onClick,
+}: {
+  surface: Surface;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"

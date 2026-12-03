@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { GROW } from "@/lib/motion";
 import { SET_TARGET } from "@/constants/fitness";
 import { CARD } from "@/constants/ui";
 import type { muscleSets } from "@/app/activity/data/main";
@@ -13,7 +14,7 @@ export function MuscleSets({ rows }: { rows: ReturnType<typeof muscleSets> }) {
 
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
-      <h2 className="text-lg font-medium">Sets per muscle</h2>
+      <h2 className="text-lg font-semibold">Sets per muscle</h2>
       <p className="text-sm text-muted-foreground">
         Last 7 days · shaded band is {SET_TARGET.min}–{SET_TARGET.max} sets
       </p>
@@ -32,7 +33,7 @@ export function MuscleSets({ rows }: { rows: ReturnType<typeof muscleSets> }) {
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${Math.min(100, (r.sets / SCALE) * 100)}%` }}
-                transition={{ duration: 0.7, delay: i * 0.05 }}
+                transition={{ ...GROW, delay: Math.min(i * 0.035, 0.25) }}
                 className="relative h-full rounded-full"
                 style={{ background: r.color }}
               />

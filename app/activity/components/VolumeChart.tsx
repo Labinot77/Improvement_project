@@ -16,7 +16,7 @@ export function VolumeChart({ rows }: { rows: ReturnType<typeof weeklyStrength> 
   const empty = rows.every((r) => !r.volume && !r.cardio);
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
-      <h2 className="text-lg font-medium">Weekly volume</h2>
+      <h2 className="text-lg font-semibold">Weekly volume</h2>
       <p className="mb-6 text-sm text-muted-foreground">Total kilos lifted per week, with cardio minutes</p>
       {empty ? (
         <p className="py-16 text-center text-muted-foreground">No workouts in the last {rows.length} weeks.</p>

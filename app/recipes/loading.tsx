@@ -3,7 +3,7 @@ import { FILTERS } from "@/app/recipes/data/main";
 import PageHeader from "@/app/components/PageHeader";
 import { PAGE } from "@/constants/ui";
 
-const pulse = "animate-pulse bg-foreground/[0.06]";
+const pulse = "skeleton";
 
 // Mirrors the recipes page. Static text is real, data-driven parts are placeholders,
 // so nothing jumps when the real page replaces this.
@@ -29,7 +29,7 @@ export default function Loading() {
         <section className="rounded-xl border border-border bg-card p-6 lg:col-span-5">
           <div className="flex items-start justify-between">
             <div>
-              <h2 className="text-xl font-semibold">Weekly plan</h2>
+              <h2 className="text-lg font-semibold">Weekly plan</h2>
               <div className={`${pulse} mt-2.5 h-4 w-32 rounded-md`} />
             </div>
             <Utensils className="size-6 text-brand" aria-hidden />

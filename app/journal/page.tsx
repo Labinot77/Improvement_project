@@ -73,7 +73,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
   const page = Math.max(1, Number(sp.page) || 1);
 
   return (
-    <Suspense key={`${filter}|${q}|${page}`} fallback={<ListSkeleton />}>
+    <Suspense fallback={<ListSkeleton />}>
       <Entries filter={filter} q={q} page={page} />
     </Suspense>
   );

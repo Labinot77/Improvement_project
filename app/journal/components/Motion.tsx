@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { FADE } from "@/lib/motion";
 
 export function MotionList({
   children,
@@ -31,7 +32,7 @@ export function MotionItem({
       initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ duration: 0.2 }}
+      transition={FADE}
       className={className}
     >
       {children}

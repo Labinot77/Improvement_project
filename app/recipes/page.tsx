@@ -52,7 +52,7 @@ export default async function RecipesPage({
               <p className="text-sm text-white/80">
                 {featured.mealType} · {formatTime(featured)}
               </p>
-              <h2 className="mt-1.5 max-w-xl text-[28px] font-semibold leading-tight tracking-tight">{featured.title}</h2>
+              <h2 className="mt-1.5 max-w-xl text-2xl font-semibold leading-tight tracking-tight">{featured.title}</h2>
               <RecipeButton
                 mode="preview"
                 recipe={featured}
@@ -70,7 +70,7 @@ export default async function RecipesPage({
         >
           <div className="flex items-start justify-between">
             <div>
-              <h2 id="plan-title" className="text-[15px] font-medium">Weekly plan</h2>
+              <h2 id="plan-title" className="text-lg font-semibold">Weekly plan</h2>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {plan.length} {plan.length === 1 ? "meal" : "meals"} in the next 7 days
               </p>
@@ -90,7 +90,7 @@ export default async function RecipesPage({
                     className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted/70 ${focus}`}
                   >
                     <span className="w-10 shrink-0 text-sm text-muted-foreground">{weekday(r.date)}</span>
-                    <span className="min-w-0 flex-1 truncate text-[15px]">{r.title}</span>
+                    <span className="min-w-0 flex-1 truncate text-md">{r.title}</span>
                     <span className="shrink-0 text-xs text-muted-foreground">{r.mealType}</span>
                   </RecipeButton>
                 </li>

@@ -29,7 +29,7 @@ export async function JournalHero() {
         <div className={`${CARD} relative flex flex-col justify-between overflow-hidden p-6 sm:p-8`}>
           <div className="relative">
             <p className="text-sm text-muted-foreground">Today&apos;s prompt</p>
-            <p className="mt-3 font-serif text-2xl leading-snug text-foreground sm:text-[28px]">“{promptForDate(today)}”</p>
+            <p className="mt-3 text-2xl leading-snug text-foreground">“{promptForDate(today)}”</p>
           </div>
           <div className="relative mt-8">
             <JournalButton

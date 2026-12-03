@@ -60,7 +60,7 @@ export function AccountMenu() {
         >
           <Avatar className="size-8 border border-border">
             {avatar && <AvatarImage src={avatar} alt="" />}
-            <AvatarFallback className="bg-muted text-[11px]">{isLoggedIn ? name.slice(0, 2).toUpperCase() : <User className="size-4 text-muted-foreground" />}</AvatarFallback>
+            <AvatarFallback className="bg-muted text-2xs">{isLoggedIn ? name.slice(0, 2).toUpperCase() : <User className="size-4 text-muted-foreground" />}</AvatarFallback>
           </Avatar>
         </button>
       </DropdownMenuTrigger>

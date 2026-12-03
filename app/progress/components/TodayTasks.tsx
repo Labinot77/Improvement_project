@@ -26,7 +26,7 @@ export function TodayTasks() {
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-baseline gap-2 text-lg font-medium">
+        <h2 className="flex items-baseline gap-2 text-lg font-semibold">
           Today
           <span className="text-muted-foreground/75">{items.length}</span>
         </h2>

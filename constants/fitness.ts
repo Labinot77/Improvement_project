@@ -28,6 +28,10 @@ export const ALL_ACTIVITY_TYPES: ActivityType[] = [
 ];
 
 export const ALL_INTENSITIES: IntensityLevel[] = [1, 2, 3, 4, 5];
+
+/** Types offered when logging a session ("Gym" has exercises; these have distance) */
+export const LOG_TYPES: ActivityType[] = ["Gym", "Running", "Cycling", "Swimming", "Martial Arts", "Yoga", "Other"];
+export const DISTANCE_TYPES: ActivityType[] = ["Running", "Cycling", "Swimming"];
 // --- Activity page ---
 
 // Page accent (warm red/orange)

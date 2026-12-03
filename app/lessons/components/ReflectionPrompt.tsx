@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { motion } from "motion/react";
+import { SPRING_SOFT } from "@/lib/motion";
 import { today } from "@/lib/mics/date";
 import { REFLECTION_PROMPTS } from "@/app/lessons/constants/Reflection_promps";
 import { fadeUp } from "@/constants/animations";
@@ -38,14 +39,14 @@ export function ReflectionPrompt({
         variants={fadeUp}
         initial="hidden"
         animate="show"
-        transition={{ delay: 0.1 }}
+        transition={SPRING_SOFT}
         className="max-w-2xl"
       >
         <p className="text-xs font-medium text-brand">
           Reflection prompt
         </p>
 
-        <h2 className="mt-4 text-2xl font-medium leading-snug">
+        <h2 className="mt-4 text-2xl font-semibold leading-snug">
           {prompt}
         </h2>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { FADE, stagger } from "@/lib/motion";
 import { CheckCircle2, Circle } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { CARD } from "@/constants/progress/template";
@@ -18,10 +19,10 @@ export function DayDetail({ day }: { day: DayStat | undefined }) {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.2 }}
+          transition={FADE}
         >
           <p className="text-xs font-medium text-muted-foreground">Selected day</p>
-          <h2 className="mt-2 text-xl font-medium">
+          <h2 className="mt-2 text-xl font-semibold">
             {day
               ? new Date(`${day.date}T12:00:00`).toLocaleDateString("en-US", {
                   weekday: "long",
@@ -51,7 +52,7 @@ export function DayDetail({ day }: { day: DayStat | undefined }) {
                     key={i}
                     initial={{ opacity: 0, x: -6 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.04 }}
+                    transition={stagger(i)}
                     className="flex items-center gap-3"
                   >
                     {t.completed ? (

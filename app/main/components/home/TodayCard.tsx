@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
+import { SPRING } from "@/lib/motion";
 import { CalendarClock, ListChecks, Plus, Sparkles } from "lucide-react";
 import type { TodoTask } from "@/types/Progress/progress";
 import { useOptimisticTasks } from "@/app/progress/hooks/useOptimisticTasks";
@@ -61,11 +62,11 @@ export function TodayCard({ tasks, upcoming, className }: { tasks: TodoTask[]; u
           <ul className="-mx-2 mt-4 space-y-0.5">
             <AnimatePresence initial={false}>
               {shown.map((t) => (
-                <motion.li key={t.id} layout transition={{ type: "spring", stiffness: 500, damping: 40 }}>
+                <motion.li key={t.id} layout transition={SPRING}>
                   <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-foreground/[0.04]">
                     <Checkbox checked={t.completed} onCheckedChange={() => toggle(t)} aria-label={t.title} />
                     <span
-                      className={`min-w-0 flex-1 truncate text-[15px] transition-colors duration-300 ${
+                      className={`min-w-0 flex-1 truncate text-md transition-colors duration-300 ${
                         t.completed ? "text-muted-foreground line-through decoration-muted-foreground/50" : ""
                       }`}
                     >

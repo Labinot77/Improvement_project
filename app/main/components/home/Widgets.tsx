@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { startOfWeek } from "date-fns";
 import { motion } from "motion/react";
+import { GROW } from "@/lib/motion";
 import {
   Activity as ActivityIcon,
   BedDouble,
@@ -73,7 +74,7 @@ function Ring({ value, size = 80, children, id }: { value: number; size?: number
           strokeDasharray={C}
           initial={{ strokeDashoffset: C }}
           animate={{ strokeDashoffset: C * (1 - Math.min(1, Math.max(0, value))) }}
-          transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
+          transition={GROW}
         />
       </svg>
       <span className="absolute inset-0 grid place-content-center text-center leading-none">{children}</span>
@@ -109,7 +110,7 @@ export function ScoreWidget({ score, weekAvg, className }: { score: number | nul
         </Ring>
         <div className="space-y-1.5 text-sm">
           <p className="text-muted-foreground">7-day average</p>
-          <p className="text-lg font-medium tabular-nums">{weekAvg ?? "—"}</p>
+          <p className="text-lg font-semibold tabular-nums">{weekAvg ?? "—"}</p>
           {trend !== null && (
             <Badge variant={trend >= 0 ? "success" : "secondary"}>
               {trend >= 0 ? "+" : ""}
@@ -188,7 +189,7 @@ export function SleepWidget({ entries, className }: { entries: SleepEntry[]; cla
                       }`}
                       initial={{ height: 0 }}
                       animate={{ height: `${Math.max(6, ((w.hours ?? 0.6) / MAX) * 100)}%` }}
-                      transition={{ duration: 0.6, delay: i * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                      transition={{ ...GROW, delay: Math.min(i * 0.035, 0.25) }}
                     />
                   </div>
                 </TooltipTrigger>
@@ -198,7 +199,7 @@ export function SleepWidget({ entries, className }: { entries: SleepEntry[]; cla
               </Tooltip>
             ))}
           </div>
-          <div className="mt-1.5 flex gap-1.5 text-center text-[11px] text-muted-foreground">
+          <div className="mt-1.5 flex gap-1.5 text-center text-2xs text-muted-foreground">
             {week.map((w) => (
               <span key={w.date} className="flex-1">
                 {w.label}
@@ -251,11 +252,11 @@ export function ActivityWidget({ activities, className }: { activities: Activity
       <div className="flex items-center gap-4">
         <Ring value={week.length / WEEKLY_GOAL} size={72} id="activity-ring">
           <span className="text-xl font-semibold tabular-nums">{week.length}</span>
-          <span className="text-[11px] text-muted-foreground">of {WEEKLY_GOAL}</span>
+          <span className="text-2xs text-muted-foreground">of {WEEKLY_GOAL}</span>
         </Ring>
         <div className="text-sm">
           <p className="text-muted-foreground">Sessions this week</p>
-          <p className="mt-0.5 text-lg font-medium tabular-nums">{mins} min</p>
+          <p className="mt-0.5 text-lg font-semibold tabular-nums">{mins} min</p>
         </div>
       </div>
 
@@ -328,7 +329,7 @@ export function RoutineWidget({ items, checks, className }: { items: RoutineItem
               <li key={i.id}>
                 <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-foreground/[0.04]">
                   <Checkbox checked={done} onCheckedChange={() => routine.toggle(i.id, todayISO, !done)} aria-label={i.title} />
-                  <span className={`truncate text-[15px] transition-colors ${done ? "text-muted-foreground line-through" : ""}`}>{i.title}</span>
+                  <span className={`truncate text-md transition-colors ${done ? "text-muted-foreground line-through" : ""}`}>{i.title}</span>
                 </label>
               </li>
             );
@@ -372,7 +373,7 @@ export function JournalWidget({ entry, className }: { entry: JournalEntry | null
           className="-mx-2 flex flex-1 flex-col rounded-lg p-2 text-left transition-colors hover:bg-foreground/[0.04]"
         >
           <span className="text-xs text-muted-foreground">{shortDate(entry.date)}</span>
-          <span className="mt-1.5 line-clamp-4 font-serif text-[15px] leading-relaxed text-foreground/90">{entry.content}</span>
+          <span className="mt-1.5 line-clamp-4 text-md leading-relaxed text-foreground/90">{entry.content}</span>
         </button>
       ) : (
         <Empty icon={<NotebookPen />}>No entries yet. A few lines a day is enough.</Empty>
@@ -418,7 +419,7 @@ export function RecipesWidget({ recipes, className }: { recipes: Recipe[]; class
             <span className="absolute inset-0 transition-transform duration-500 group-hover:scale-105" style={cover(featured)} />
             <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
             <span className="relative p-3.5 text-white">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-white/75">Featured</span>
+              <span className="text-2xs font-medium uppercase tracking-wider text-white/75">Featured</span>
               <span className="mt-0.5 block truncate text-base font-semibold">{featured.title}</span>
               <span className="text-xs text-white/80">
                 {featured.mealType} · {formatTime(featured)}

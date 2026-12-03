@@ -15,7 +15,7 @@ export function RecentNights({ nights, usual }: { nights: Night[]; usual: { bedt
 
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
-      <h2 className="text-lg font-medium">Last two weeks</h2>
+      <h2 className="text-lg font-semibold">Last two weeks</h2>
       <p className="mb-5 text-sm text-muted-foreground">Tap a night to change it. The line marks your {TARGET_HOURS}h target.</p>
 
       <ul className="-mx-2">

@@ -10,6 +10,24 @@
   --font-sans: var(--font-geist-sans, ui-sans-serif), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  --font-serif: var(--font-sans); /* one family everywhere, even where a component asks for serif */
+
+  /* Type scale (Geist). Use these instead of pixel sizes:
+     text-2xs 11  tiny labels, chart ticks, badges
+     text-xs  12  metadata, hints
+     text-sm  14  body text, controls, inputs, buttons
+     text-md  15  list items, card titles
+     text-lg  18  section headings (semibold)
+     text-2xl 24  drawer / settings big numbers
+     text-display 32  page titles (28 on phones)
+     Weights: 400 body · 500 labels, titles, buttons · 600 headings & key numbers */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-md: 0.9375rem;
+  --text-md--line-height: 1.5rem;
+  --text-display: 2rem;
+  --text-display--line-height: 1.15;
+  --text-display--letter-spacing: -0.02em;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -217,6 +235,31 @@ body {
 @utility shadow-glow {
   box-shadow: var(--glow);
 }
+/* Loading placeholders: one calm style for the whole app.
+   The tint is relative (text colour at a few %), so it works on any surface in
+   both themes. The pulse moves the tint, not opacity, so nothing blinks; the
+   reveal waits 150ms so quick loads never show a skeleton at all. */
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes skeleton-pulse {
+  50% {
+    background-color: var(--skeleton-dim);
+  }
+}
+@utility skeleton {
+  --skeleton: color-mix(in oklab, var(--foreground) 7%, transparent);
+  --skeleton-dim: color-mix(in oklab, var(--foreground) 4%, transparent);
+  background-color: var(--skeleton);
+  animation:
+    skeleton-in 240ms ease-out 150ms both,
+    skeleton-pulse 2.2s ease-in-out 400ms infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
 @utility bg-gradient-progress {
   background-image: var(--gradient-progress);
 }
@@ -249,6 +292,44 @@ body {
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  /* Cursors: a hand on everything you can click, "not allowed" when it's disabled.
+     Text fields keep the text cursor; drag handles and resizers set their own. */
+  button,
+  a[href],
+  summary,
+  select,
+  label[for],
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="menuitemcheckbox"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="switch"],
+  [role="link"],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"],
+  input[type="file"] {
+    cursor: pointer;
+  }
+  /* Separate rule: a vendor-only selector would invalidate the whole list above */
+  input::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled="true"],
+  [data-disabled]:not([data-disabled="false"]) {
+    cursor: not-allowed;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
   body {
     @apply bg-background text-foreground;

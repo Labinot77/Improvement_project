@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { FADE, SPRING } from "@/lib/motion";
 
 // Client wrappers so a server-rendered list can animate. The server page keeps
 // rendering the items; when its data changes (filter, new recipe) these stay mounted,
@@ -25,7 +26,7 @@ export function MotionItem({ children }: { children: ReactNode }) {
       initial={{ opacity: 0, scale: 0.96, y: 12 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ duration: 0.25, layout: { type: "spring", stiffness: 350, damping: 32 } }}
+      transition={{ ...FADE, layout: SPRING }}
     >
       {children}
     </motion.li>

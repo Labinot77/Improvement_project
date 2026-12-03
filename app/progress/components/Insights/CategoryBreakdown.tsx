@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { GROW } from "@/lib/motion";
 import { Progress } from "@/components/ui/progress";
 import { CARD } from "@/constants/progress/template";
 import type { CategoryStat } from "@/types/Progress/progress";
@@ -13,7 +14,7 @@ export function CategoryBreakdown({
 }) {
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
-      <h2 className="text-lg font-medium">By category</h2>
+      <h2 className="text-lg font-semibold">By category</h2>
       <p className="text-sm text-muted-foreground">Last 30 days</p>
 
       {categories.length === 0 ? (
@@ -38,7 +39,7 @@ export function CategoryBreakdown({
                   initial={{ scaleX: 0 }}
                   whileInView={{ scaleX: 1 }}
                   viewport={{ once: true }}
-                  transition={{ duration: 0.8, ease: "easeOut" }}
+                  transition={GROW}
                   className="origin-left"
                 >
                   <Progress

@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import { motion } from "motion/react";
+import { SPRING_SOFT } from "@/lib/motion";
 import { useModalShell } from "./Modal";
 
 /* -------------------------------------------------------------------------- */
@@ -53,7 +54,7 @@ export function ModalHeader({ title, subtitle, icon, color = "var(--primary)", a
         )}
         <div className="min-w-0 flex-1">
           {eyebrow && (
-            <p className="mb-0.5 text-[10px] font-medium" style={{ color }}>
+            <p className="mb-0.5 text-2xs font-medium" style={{ color }}>
               {eyebrow}
             </p>
           )}
@@ -79,10 +80,11 @@ export function ModalBody({ className, children }: { className?: string; childre
       // Content settles in just after the panel slides open
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ type: "spring", stiffness: 320, damping: 32, delay: 0.06 }}
+      transition={{ ...SPRING_SOFT, delay: 0.05 }}
       className={cn(
         "min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain",
-        surface === "drawer-bottom" ? "px-5 py-5" : "p-6",
+        // Phones: room under the last field for the keyboard that overlays the drawer
+        surface === "drawer-bottom" ? "px-5 pt-5 pb-[calc(1.25rem+var(--keyboard-inset,0px))]" : "p-6",
         className,
       )}
     >

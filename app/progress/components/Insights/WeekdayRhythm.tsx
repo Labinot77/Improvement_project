@@ -14,7 +14,7 @@ export function WeekdayRhythm({ weekdays }: { weekdays: WeekdayStat[] }) {
 
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
-      <h2 className="text-lg font-medium">Weekly rhythm</h2>
+      <h2 className="text-lg font-semibold">Weekly rhythm</h2>
       <p className="text-sm text-muted-foreground">
         {hasData ? `${best.label} is your strongest day` : "Average completion by weekday"}
       </p>
