@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 
 // Client wrappers so a server-rendered list can animate. The server page keeps
 // rendering the items; when its data changes (filter, new recipe) these stay mounted,

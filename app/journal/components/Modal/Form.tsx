@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PenLine, Shuffle } from "lucide-react";
-import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalLabel } from "@/app/components/Modal";
+import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalLabel, FieldMessage } from "@/app/components/Modal";
 import { useModal } from "@/providers/Modalprovider";
 import { MOODS, formatDay, promptForDate, todayISO, wordCount } from "@/constants/journal";
 import type { JournalEntry, JournalFormValues, Mood } from "@/types/journal";
@@ -28,6 +28,7 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
   const [content, setContent] = useState(entry?.content ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [contentError, setContentError] = useState<string | null>(null);
   const words = wordCount(content);
 
   // New entries get the date's prompt
@@ -47,7 +48,7 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
 
   // Save, keeping the modal open on error
   async function save() {
-    if (!content.trim()) return setError("Write something first.");
+    if (!content.trim()) return setContentError("Write something first, even a single line.");
     setSaving(true);
     setError(null);
     setDismissLocked(true);
@@ -118,10 +119,16 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
           <textarea
             autoFocus
             value={content}
-            onChange={(e) => setContent(e.target.value)}
+            onChange={(e) => {
+              setContent(e.target.value);
+              if (contentError && e.target.value.trim()) setContentError(null);
+            }}
             placeholder="Write freely…"
-            className="min-h-64 w-full flex-1 resize-none rounded-xl border border-border bg-foreground/[0.03] p-4 text-[15px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/75 focus-visible:border-border focus-visible:ring-2 focus-visible:ring-ring/40 md:min-h-80"
+            aria-label="Entry"
+            aria-invalid={!!contentError}
+            className="aria-[invalid=true]:border-destructive/70 min-h-64 w-full flex-1 resize-none rounded-xl border border-border bg-foreground/[0.03] p-4 text-[15px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/75 focus-visible:border-border focus-visible:ring-2 focus-visible:ring-ring/40 md:min-h-80"
           />
+          <FieldMessage error={contentError} />
         </div>
       </ModalBody>
 
@@ -129,7 +136,7 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
         error={error}
         start={!error && <p className="text-sm text-muted-foreground">{`${words} ${words === 1 ? "word" : "words"}`}</p>}
       >
-        <ModalButton accent="var(--primary)" onClick={save} disabled={saving}>
+        <ModalButton accent="var(--primary)" onClick={save} loading={saving}>
           {saving ? "Saving…" : "Save entry"}
         </ModalButton>
       </ModalFooter>

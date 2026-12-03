@@ -1,13 +1,17 @@
 "use client";
 
 import { ThemeProvider as NextThemes, useTheme } from "next-themes";
+import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
 
-// Light / dark / system, stored per browser. The class goes on <html>.
+// Light / dark / system, stored per browser (the class goes on <html>).
+// Motion animations follow the system "reduce motion" setting everywhere.
 export function ThemeProvider({ children }: { children: ReactNode }) {
   return (
     <NextThemes attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange={false}>
-      {children}
+      <MotionConfig reducedMotion="user" transition={{ type: "spring", stiffness: 380, damping: 34 }}>
+        {children}
+      </MotionConfig>
     </NextThemes>
   );
 }

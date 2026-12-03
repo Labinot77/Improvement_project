@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { AlertTriangle, Sparkles, TrendingUp } from "lucide-react";
 import type { CoachNote } from "@/app/main/data/main";
 

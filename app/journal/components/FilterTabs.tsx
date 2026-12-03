@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { FILTERS, isFilter } from "@/constants/journal";
 import type { JournalFilter } from "@/types/journal";
 

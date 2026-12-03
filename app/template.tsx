@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 
 // Gentle fade between pages (template.tsx re-mounts on every navigation)
 export default function Template({ children }: { children: React.ReactNode }) {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { CalendarClock, ListChecks, Plus, Sparkles } from "lucide-react";
 import type { TodoTask } from "@/types/Progress/progress";
 import { useOptimisticTasks } from "@/app/progress/hooks/useOptimisticTasks";

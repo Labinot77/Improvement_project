@@ -8,6 +8,8 @@ import { DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
+import { Loader2 } from "lucide-react";
+import { motion } from "motion/react";
 import { useModalShell } from "./Modal";
 
 /* -------------------------------------------------------------------------- */
@@ -28,15 +30,16 @@ interface HeaderProps {
 
 export function ModalHeader({ title, subtitle, icon, color = "var(--primary)", aside, eyebrow }: HeaderProps) {
   const { surface } = useModalShell();
-  // Sheet and Dialog share Radix Dialog's Title; drawer and alert have their own
-  const Title = surface === "drawer" ? DrawerTitle : surface === "alert" ? AlertDialogTitle : DialogTitle;
-  const Description = surface === "drawer" ? DrawerDescription : surface === "alert" ? AlertDialogDescription : DialogDescription;
+  // Drawers (vaul), alerts and dialogs each have their own accessible Title
+  const drawer = surface === "drawer-right" || surface === "drawer-bottom";
+  const Title = drawer ? DrawerTitle : surface === "alert" ? AlertDialogTitle : DialogTitle;
+  const Description = drawer ? DrawerDescription : surface === "alert" ? AlertDialogDescription : DialogDescription;
 
   return (
     <div
       className={cn(
         "relative shrink-0 border-b border-border pr-16 text-left",
-        surface === "drawer" ? "px-5 py-4" : "px-6 py-5",
+        surface === "drawer-bottom" ? "px-5 py-4" : "px-6 py-5",
       )}
     >
       <div className="relative flex min-h-10 items-center gap-3">
@@ -72,15 +75,19 @@ export function ModalHeader({ title, subtitle, icon, color = "var(--primary)", a
 export function ModalBody({ className, children }: { className?: string; children: ReactNode }) {
   const { surface } = useModalShell();
   return (
-    <div
+    <motion.div
+      // Content settles in just after the panel slides open
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: "spring", stiffness: 320, damping: 32, delay: 0.06 }}
       className={cn(
         "min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain",
-        surface === "drawer" ? "px-5 py-5" : "p-6",
+        surface === "drawer-bottom" ? "px-5 py-5" : "p-6",
         className,
       )}
     >
       {children}
-    </div>
+    </motion.div>
   );
 }
 
@@ -105,7 +112,7 @@ export function ModalFooter({ error, start, cancel, className, children }: Foote
     <div
       className={cn(
         "flex shrink-0 items-center gap-3 border-t border-border bg-foreground/[0.015]",
-        surface === "drawer" ? "px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]" : "px-6 py-4",
+        surface === "drawer-bottom" ? "px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]" : "px-6 py-4",
         className,
       )}
     >
@@ -138,7 +145,7 @@ export function ModalFooter({ error, start, cancel, className, children }: Foote
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANT: Record<Variant, string> = {
-  primary: "bg-gradient-brand font-medium text-primary-foreground shadow-sm hover:brightness-110",
+  primary: "bg-gradient-brand font-medium text-primary-foreground shadow-glow hover:bg-gradient-brand-hover",
   secondary: "border border-border text-foreground/80 hover:bg-foreground/[0.05] hover:text-foreground",
   ghost: "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
   danger: "text-destructive/80 hover:bg-destructive/10 hover:text-destructive",
@@ -150,9 +157,11 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   accent?: string;
   /** Square icon-only button. Remember an aria-label. */
   icon?: boolean;
+  /** Shows a spinner and disables the button while an action runs. */
+  loading?: boolean;
 }
 
-export function ModalButton({ variant = "primary", accent, icon = false, className, style, type = "button", ...props }: ButtonProps) {
+export function ModalButton({ variant = "primary", accent, icon = false, loading = false, className, style, type = "button", disabled, children, ...props }: ButtonProps) {
   // Section accents are all the brand colour now; only a different colour overrides the gradient
   const accentStyle: CSSProperties | undefined =
     variant === "primary" && accent && accent !== "var(--primary)" ? { background: accent, color: "var(--primary-foreground)", ...style } : style;
@@ -167,8 +176,13 @@ export function ModalButton({ variant = "primary", accent, icon = false, classNa
         className,
       )}
       style={accentStyle}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       {...props}
-    />
+    >
+      {loading && <Loader2 className="animate-spin" aria-hidden />}
+      {children}
+    </button>
   );
 }
 
@@ -189,14 +203,50 @@ export const modalSelect =
 
 export const modalSelectContent = "border-border bg-card text-foreground";
 
-/** Label + control wrapper. */
-export function ModalField({ label, htmlFor, className, children }: { label: ReactNode; htmlFor?: string; className?: string; children: ReactNode }) {
+/** Red border for a field that failed validation. */
+export const fieldInvalid = "border-destructive/70 focus-visible:border-destructive focus-visible:ring-destructive/20";
+
+/** Label + control wrapper, with an optional hint or inline validation message. */
+export function ModalField({
+  label,
+  htmlFor,
+  hint,
+  error,
+  className,
+  children,
+}: {
+  label: ReactNode;
+  htmlFor?: string;
+  hint?: ReactNode;
+  /** Inline validation message shown under the control. */
+  error?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <div className={className}>
       <Label htmlFor={htmlFor} className="mb-2">
         {label}
       </Label>
       {children}
+      <FieldMessage error={error} hint={hint} />
     </div>
+  );
+}
+
+/** Hint text, swapped for a red message when the field is invalid. */
+export function FieldMessage({ error, hint }: { error?: ReactNode; hint?: ReactNode }) {
+  if (!error && !hint) return null;
+  return error ? (
+    <motion.p
+      role="alert"
+      initial={{ opacity: 0, y: -4 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="mt-1.5 text-xs text-destructive"
+    >
+      {error}
+    </motion.p>
+  ) : (
+    <p className="mt-1.5 text-xs text-muted-foreground">{hint}</p>
   );
 }

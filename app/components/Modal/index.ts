@@ -5,6 +5,8 @@ export {
   ModalFooter,
   ModalButton,
   ModalField,
+  FieldMessage,
+  fieldInvalid,
   modalField,
   modalTextarea,
   modalLabel,

@@ -77,3 +77,17 @@ export async function setRoutineCheck(itemId: string, date: string, done: boolea
     : await supabase.from("routine_checks").delete().eq("item_id", itemId).eq("date", date).eq("user_id", user.id);
   if (error) throw new Error(error.message);
 }
+
+/** Save a new order for one weekday's items (position = index in `ids`). */
+export async function setRoutineOrder(weekday: number, ids: string[]) {
+  const user = await getUser();
+  if (!user) throw new Error("Not signed in");
+  const supabase = await createClient();
+  const results = await Promise.all(
+    ids.map((id, position) =>
+      supabase.from("routine_items").update({ position }).eq("id", id).eq("user_id", user.id).eq("weekday", weekday),
+    ),
+  );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw new Error(failed.error.message);
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useSpring, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useSpring, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { ACCENT, CARD, MOMENTUM_COLOR, RING } from "@/constants/progress/template";
 import { useToday } from "../TodayProvider";

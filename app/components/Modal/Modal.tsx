@@ -3,7 +3,6 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { AlertDialog, AlertDialogContent } from "@/components/ui/alert-dialog";
 import { useIsMobile } from "@/lib/Mobile";
@@ -12,27 +11,27 @@ import { cn } from "@/lib/utils";
 /* -------------------------------------------------------------------------- */
 /*  Shared overlay shell                                                      */
 /*                                                                            */
-/*  variant "sheet"  (default) forms & details: right-side Sheet on desktop   */
-/*  variant "dialog" focused steps (sign in): centred Dialog on desktop       */
-/*  variant "alert"  confirmations: AlertDialog everywhere                    */
-/*  On phones, sheet and dialog become a bottom drawer.                       */
+/*  variant "drawer" (default) forms & details: shadcn Drawer from the right  */
+/*                    on desktop, from the bottom on phones                   */
+/*  variant "dialog"  focused steps (sign in): centred Dialog on desktop      */
+/*  variant "alert"   confirmations: AlertDialog everywhere                   */
 /*                                                                            */
 /*  <Modal open onOpenChange size="md">                                       */
 /*    <ModalHeader icon={<Plus />} title="New task" subtitle="…" />           */
 /*    <ModalBody>…fields…</ModalBody>       (the only part that scrolls)      */
-/*    <ModalFooter error={error}><ModalButton>Save</ModalButton></ModalFooter>*/
+/*    <ModalFooter cancel error={error}><ModalButton>Save</ModalButton>…      */
 /*  </Modal>                                                                  */
 /* -------------------------------------------------------------------------- */
 
 export type ModalSize = "sm" | "md" | "lg" | "xl";
-export type ModalVariant = "sheet" | "dialog" | "alert";
+export type ModalVariant = "drawer" | "dialog" | "alert";
 
-// Prefixed like the base SheetContent classes so they override them
-const SHEET_WIDTH: Record<ModalSize, string> = {
-  sm: "data-[side=right]:sm:max-w-[420px]",
-  md: "data-[side=right]:sm:max-w-[480px]",
-  lg: "data-[side=right]:sm:max-w-[600px]",
-  xl: "data-[side=right]:sm:max-w-[820px]",
+// Prefixed like the base DrawerContent classes so they override them
+const DRAWER_WIDTH: Record<ModalSize, string> = {
+  sm: "data-[vaul-drawer-direction=right]:sm:max-w-[420px]",
+  md: "data-[vaul-drawer-direction=right]:sm:max-w-[480px]",
+  lg: "data-[vaul-drawer-direction=right]:sm:max-w-[600px]",
+  xl: "data-[vaul-drawer-direction=right]:sm:max-w-[820px]",
 };
 const DIALOG_WIDTH: Record<ModalSize, string> = {
   sm: "sm:max-w-md",
@@ -43,7 +42,8 @@ const DIALOG_WIDTH: Record<ModalSize, string> = {
 
 const PANEL = "flex flex-col gap-0 overflow-hidden border-border bg-card p-0 text-foreground";
 
-type Surface = "sheet" | "dialog" | "drawer" | "alert";
+/** drawer-right (desktop), drawer-bottom (phones), dialog, alert */
+export type Surface = "drawer-right" | "drawer-bottom" | "dialog" | "alert";
 const ModalContext = createContext<{ surface: Surface; close: () => void } | null>(null);
 
 /** Which primitive the modal is rendered with, plus a close() helper. */
@@ -63,10 +63,10 @@ export interface ModalProps {
   children: ReactNode;
 }
 
-export function Modal({ open, onOpenChange, size = "md", variant = "sheet", hideClose = false, className, children }: ModalProps) {
+export function Modal({ open, onOpenChange, size = "md", variant = "drawer", hideClose = false, className, children }: ModalProps) {
   const isMobile = useIsMobile();
   const close = () => onOpenChange(false);
-  const surface: Surface = variant === "alert" ? "alert" : isMobile ? "drawer" : variant;
+  const surface: Surface = variant === "alert" ? "alert" : isMobile ? "drawer-bottom" : variant === "dialog" ? "dialog" : "drawer-right";
 
   const body = (
     <ModalContext.Provider value={{ surface, close }}>
@@ -83,16 +83,6 @@ export function Modal({ open, onOpenChange, size = "md", variant = "sheet", hide
     );
   }
 
-  if (surface === "drawer") {
-    return (
-      <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent className={cn(PANEL, "rounded-t-xl border-x-0 border-b-0 data-[vaul-drawer-direction=bottom]:max-h-[92dvh]", className)}>
-          {body}
-        </DrawerContent>
-      </Drawer>
-    );
-  }
-
   if (surface === "dialog") {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -103,20 +93,34 @@ export function Modal({ open, onOpenChange, size = "md", variant = "sheet", hide
     );
   }
 
+  const right = surface === "drawer-right";
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        showCloseButton={false}
-        className={cn(PANEL, "shadow-pop data-[side=right]:w-full data-[side=right]:border-l", SHEET_WIDTH[size], className)}
+    <Drawer
+      open={open}
+      onOpenChange={onOpenChange}
+      direction={right ? "right" : "bottom"}
+      // Desktop: no drag-to-close, so selecting text in a field never moves the panel
+      handleOnly={right}
+    >
+      <DrawerContent
+        className={cn(
+          PANEL,
+          "shadow-pop",
+          // Bottom (phones): full width, rounded top
+          "data-[vaul-drawer-direction=bottom]:max-h-[92dvh] data-[vaul-drawer-direction=bottom]:rounded-t-xl data-[vaul-drawer-direction=bottom]:border-x-0 data-[vaul-drawer-direction=bottom]:border-b-0",
+          // Right (desktop): floating panel with a small inset
+          "data-[vaul-drawer-direction=right]:inset-y-2 data-[vaul-drawer-direction=right]:right-2 data-[vaul-drawer-direction=right]:w-[calc(100%-1rem)] data-[vaul-drawer-direction=right]:rounded-xl data-[vaul-drawer-direction=right]:border",
+          DRAWER_WIDTH[size],
+          className,
+        )}
       >
         {body}
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
-// Lines up with the header icon (the drawer has a drag handle above it)
+// Lines up with the header icon (the bottom drawer has a drag handle above it)
 function CloseButton({ surface, onClick }: { surface: Surface; onClick: () => void }) {
   return (
     <button
@@ -125,7 +129,7 @@ function CloseButton({ surface, onClick }: { surface: Surface; onClick: () => vo
       aria-label="Close"
       className={cn(
         "absolute right-4 z-20 grid size-8 place-items-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-        surface === "drawer" ? "top-[38px]" : "right-5 top-[22px]",
+        surface === "drawer-bottom" ? "top-[38px]" : "right-5 top-[22px]",
       )}
     >
       <X className="size-4" />

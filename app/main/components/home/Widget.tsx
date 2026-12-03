@@ -1,8 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { motion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { ITEM } from "./Stagger";
+
+const MotionCard = motion.create(Card);
 
 type Props = {
   title: string;
@@ -21,7 +27,14 @@ type Props = {
 // Dashboard card: icon + title, an optional badge, and a link to the full section
 export function Widget({ title, href, linkLabel = "Open", icon, meta, highlight, className, contentClassName, children }: Props) {
   return (
-    <Card highlight={highlight} className={cn("group/widget hover:border-foreground/15", className)}>
+    <MotionCard
+      highlight={highlight}
+      variants={ITEM}
+      // Entrance is driven by <StaggerGrid>; a small lift on hover
+      whileHover={{ y: -2 }}
+      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+      className={cn("group/widget hover:border-foreground/15", className)}
+    >
       <CardHeader>
         <CardTitle>
           {icon && (
@@ -43,7 +56,7 @@ export function Widget({ title, href, linkLabel = "Open", icon, meta, highlight,
         )}
       </CardHeader>
       <CardContent className={cn("pb-5 sm:pb-6", contentClassName)}>{children}</CardContent>
-    </Card>
+    </MotionCard>
   );
 }
 

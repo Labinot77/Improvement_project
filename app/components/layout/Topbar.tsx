@@ -10,9 +10,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useQuickAdd } from "@/app/components/useQuickAdd";
 import { APP_NAME, NAV } from "@/constants/Sidebar";
 import { useCommandMenu } from "./CommandMenu";
+import { AccountMenu } from "./AccountMenu";
 
 const PRIMARY =
-  "inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-brand px-3.5 text-sm font-medium text-primary-foreground shadow-sm transition hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
+  "inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-brand px-3.5 text-sm font-medium text-primary-foreground shadow-glow transition hover:bg-gradient-brand-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
 
 // Slim sticky bar: sidebar toggle, breadcrumb, ⌘K search and a context-aware "New" button
 export default function AppTopbar() {
@@ -23,7 +24,7 @@ export default function AppTopbar() {
   const section = NAV.find((n) => pathname === n.href || pathname.startsWith(`${n.href}/`))?.title ?? (pathname.startsWith("/settings") ? "Settings" : "");
 
   return (
-    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 border-b border-border/70 bg-background/80 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 border-b border-border/70 bg-background/80 px-4 backdrop-blur-md sm:px-6 lg:px-8 2xl:px-10">
       <div className="flex min-w-0 items-center gap-2">
         <Tooltip>
           <TooltipTrigger asChild>
@@ -64,16 +65,16 @@ export default function AppTopbar() {
         </button>
 
         {current ? (
-          <button type="button" onClick={current.run} className={PRIMARY}>
+          <button type="button" onClick={current.run} className={PRIMARY} aria-label={`New ${current.label.toLowerCase()}`}>
             <Plus className="size-4" />
             <span className="hidden sm:inline">New {current.label.toLowerCase()}</span>
           </button>
         ) : (
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <button type="button" className={PRIMARY} aria-label="Create">
+              <button type="button" className={PRIMARY} aria-label={pathname === "/main" ? "Quick add" : "New"}>
                 <Plus className="size-4" />
-                <span className="hidden sm:inline">New</span>
+                <span className="hidden sm:inline">{pathname === "/main" ? "Quick add" : "New"}</span>
                 <ChevronDown className="hidden size-3.5 opacity-80 sm:block" />
               </button>
             </DropdownMenuTrigger>
@@ -89,6 +90,8 @@ export default function AppTopbar() {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+        <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
+        <AccountMenu />
       </div>
     </header>
   );

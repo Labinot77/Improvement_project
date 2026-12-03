@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { Activity, CheckCheck, Info, Trophy, TrendingDown, TrendingUp, CalendarRange } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CARD } from "@/constants/progress/template";

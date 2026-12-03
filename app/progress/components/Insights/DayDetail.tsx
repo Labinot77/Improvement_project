@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { CheckCircle2, Circle } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { CARD } from "@/constants/progress/template";

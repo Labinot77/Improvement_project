@@ -1,7 +1,8 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { syncFailed } from "@/lib/syncError";
+import { AnimatePresence, motion } from "motion/react";
 import type { Lesson } from "@/types/lessons";
 import { removeLesson, saveLesson } from "@/app/lessons/actions/main";
 import { keepScroll } from "@/lib/keepScroll";
@@ -21,7 +22,12 @@ export function LessonList({ lessons, emptyText }: Props) {
   function deleteLesson(id: string) {
     startTransition(async () => {
       removeLocal(id);
-      await keepScroll(() => removeLesson(id));
+      try {
+        await keepScroll(() => removeLesson(id));
+      } catch (err) {
+        // The card comes back on its own (optimistic rollback)
+        syncFailed("delete the lesson", () => deleteLesson(id), err);
+      }
     });
   }
 

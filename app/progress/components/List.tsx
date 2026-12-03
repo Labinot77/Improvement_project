@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { Check, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import {
   DropdownMenu,

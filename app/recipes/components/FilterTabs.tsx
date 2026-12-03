@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { FILTERS, type Filter } from "@/app/recipes/data/main";
 
 interface Props {

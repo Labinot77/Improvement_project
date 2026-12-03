@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ACCENT, CARD } from "@/constants/progress/template";
 import type { DayStat } from "@/types/Progress/progress";

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { deleteRoutineItem, insertRoutineItems, setRoutineCheck } from "@/app/progress/store/routine";
+import { deleteRoutineItem, insertRoutineItems, setRoutineCheck, setRoutineOrder } from "@/app/progress/store/routine";
 import { addDays } from "date-fns";
 import { formatDate } from "@/lib/mics/date";
 
@@ -28,5 +28,15 @@ export async function removeRoutineItem(id: string) {
 export async function toggleRoutineCheck(itemId: string, date: string, done: boolean) {
   if (!DATE.test(date) || date > formatDate(addDays(new Date(), 1))) return;
   await setRoutineCheck(itemId, date, done);
+  revalidatePath("/progress");
+}
+
+// Reorder one day's items (drag and drop)
+const UUID = /^[0-9a-f-]{36}$/i;
+export async function reorderRoutine(weekday: number, ids: string[]) {
+  if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6) return;
+  const clean = [...new Set(ids)].filter((id) => UUID.test(id)).slice(0, 100);
+  if (!clean.length) return;
+  await setRoutineOrder(weekday, clean);
   revalidatePath("/progress");
 }

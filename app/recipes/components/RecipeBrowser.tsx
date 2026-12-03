@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react";
 import type { Recipe } from "@/types/Recipies/main";
 import {

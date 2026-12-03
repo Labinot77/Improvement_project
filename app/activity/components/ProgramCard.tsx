@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { Pencil, Play, Plus } from "lucide-react";
 import { useModal } from "@/providers/Modalprovider";
 import { ACTIVITY_COLOR } from "@/constants/fitness";

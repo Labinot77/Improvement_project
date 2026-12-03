@@ -7,7 +7,7 @@ import { getTodosData } from "@/app/progress/store/main";
 import { getActivities } from "@/app/activity/store/main";
 import { getSleepEntries } from "@/app/sleep/store/main";
 import { getLatestEntry } from "@/app/journal/store/main";
-import { getLatestLesson } from "@/app/lessons/store/main";
+import { getRecentLessons } from "@/app/lessons/store/main";
 import { getRecipes } from "@/app/recipes/store/main";
 import { CONNECTION_DAYS } from "@/constants/main/overview";
 
@@ -26,13 +26,13 @@ async function getLessonDates(days: number): Promise<string[]> {
 
 // Everything the overview needs, fetched in parallel
 export async function getOverviewData() {
-  const [todos, activity, sleep, lessonDates, latestEntry, latestLesson, recipes] = await Promise.all([
+  const [todos, activity, sleep, lessonDates, latestEntry, recentLessons, recipes] = await Promise.all([
     getTodosData(),
     getActivities(CONNECTION_DAYS),
     getSleepEntries(CONNECTION_DAYS),
     getLessonDates(CONNECTION_DAYS),
     getLatestEntry().catch(() => null),
-    getLatestLesson().catch(() => null),
+    getRecentLessons(3).catch(() => []),
     getRecipes().catch(() => []),
   ]);
 
@@ -41,7 +41,7 @@ export async function getOverviewData() {
     todayTasks: todos.todayTasks,
     upcoming: todos.upcoming,
     latestEntry,
-    latestLesson,
+    recentLessons,
     recentRecipes: [...recipes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4),
     streak: todos.stats?.streak ?? 0,
     activities: activity.activities,

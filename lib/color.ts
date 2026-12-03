@@ -1,11 +1,11 @@
 // Theme colours as CSS variables, so they follow light / dark mode.
 // Works in inline styles and SVG attributes (fill, stroke).
 export const C = {
-  brand: "var(--primary)", // forest green / lavender
+  brand: "var(--primary)", // sage / lime
   brandText: "var(--brand-text)",
   onBrand: "var(--primary-foreground)",
-  accent2: "var(--accent-2)", // sage / teal
-  accent3: "var(--accent-3)", // sand / blue
+  accent2: "var(--accent-2)", // light sage / mint
+  accent3: "var(--accent-3)", // deep sage / moss
   fg: "var(--foreground)",
   muted: "var(--muted-foreground)",
   border: "var(--border)",
@@ -18,7 +18,7 @@ export const C = {
   tone5: "var(--chart-5)",
 } as const;
 
-/** Quiet categorical palette, brand first. */
+/** Categorical palette: shades of one green family, brand first. */
 export const CATEGORY_TONES = [C.brand, C.tone2, C.tone3, C.tone4, C.tone5] as const;
 
 /** Colour at `pct`% opacity, e.g. tint(C.brand, 12) for a soft background. */

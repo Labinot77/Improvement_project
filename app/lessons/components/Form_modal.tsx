@@ -20,8 +20,8 @@ import {
   modalField,
   modalSelect,
   modalSelectContent,
-  modalTextarea,
-} from "@/app/components/Modal";
+  modalTextarea, fieldInvalid } from "@/app/components/Modal";
+import { cn } from "@/lib/utils";
 import { useModal } from "@/providers/Modalprovider";
 
 export const LESSON_COLOR = "var(--primary)";
@@ -49,13 +49,16 @@ export function LessonFormModal({ initial, selectedDate, onSave }: Props) {
   const [impact, setImpact] = useState<LessonImpact>(initial?.impact ?? "medium");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [touched, setTouched] = useState(false);
   const { isLoggedIn } = getUser();
+  const titleError = title.trim() ? null : "Name the lesson in a few words.";
 
   // Use selectedDate from calendar, fall back to initial date or today
   const date = initial?.date ?? selectedDate ?? formatDate(new Date());
 
   async function handleSave() {
-    if (!title.trim() || saving) return;
+    setTouched(true);
+    if (titleError || saving) return;
     setSaving(true);
     setError(null);
     setDismissLocked(true);
@@ -75,7 +78,7 @@ export function LessonFormModal({ initial, selectedDate, onSave }: Props) {
     <>
       <ModalBody className="relative">
         <div className={`space-y-5 ${locked}`}>
-          <ModalField label="Lesson" htmlFor="lesson-title">
+          <ModalField label="Lesson" htmlFor="lesson-title" error={touched ? titleError : null}>
             <Input
               id="lesson-title"
               autoFocus
@@ -83,7 +86,8 @@ export function LessonFormModal({ initial, selectedDate, onSave }: Props) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSave()}
-              className={modalField}
+              aria-invalid={touched && !!titleError}
+              className={cn(modalField, touched && titleError && fieldInvalid)}
             />
           </ModalField>
 
@@ -164,8 +168,8 @@ export function LessonFormModal({ initial, selectedDate, onSave }: Props) {
           )
         }
       >
-        <ModalButton accent={LESSON_COLOR} onClick={handleSave} disabled={!title.trim() || saving || !isLoggedIn}>
-          <Save />
+        <ModalButton accent={LESSON_COLOR} onClick={handleSave} loading={saving} disabled={!isLoggedIn}>
+          {!saving && <Save />}
           {saving ? "Saving…" : initial ? "Update lesson" : "Save lesson"}
         </ModalButton>
       </ModalFooter>

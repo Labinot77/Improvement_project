@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Track everything. Improve everything.",
     start_url: "/",
     display: "standalone",
-    background_color: "#171916",
-    theme_color: "#171916",
+    background_color: "#111510",
+    theme_color: "#111510",
     orientation: "portrait",
     icons: [
       {

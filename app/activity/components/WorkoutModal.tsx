@@ -317,7 +317,7 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, last =
       </ModalBody>
 
       <ModalFooter cancel error={error}>
-        <ModalButton accent={ACTIVITY_COLOR} onClick={save} disabled={pending}>
+        <ModalButton accent={ACTIVITY_COLOR} onClick={save} loading={pending}>
           {pending ? "Saving…" : "Finish workout"}
         </ModalButton>
       </ModalFooter>

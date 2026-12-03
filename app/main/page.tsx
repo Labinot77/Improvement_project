@@ -18,6 +18,7 @@ import { Greeting } from "./components/home/Greeting";
 import { TodayCard } from "./components/home/TodayCard";
 import { ActivityWidget, JournalWidget, LessonWidget, RecipesWidget, RoutineWidget, ScoreWidget, SleepWidget } from "./components/home/Widgets";
 import { Insights } from "./components/home/Insights";
+import { StaggerGrid } from "./components/home/Stagger";
 import { getRoutine } from "@/app/progress/store/routine";
 import { PillarCards } from "./components/PillarCards";
 import { OverviewBoard } from "./components/OverviewBoard";
@@ -27,8 +28,8 @@ import { PillarTrend } from "./components/PillarTrend";
 import { WeekdayScore } from "./components/WeekdayScore";
 import { Connections } from "./components/Connections";
 
-// Dashboard: your day at a glance, one card per area, deeper insights one click away
-export default async function DashboardPage() {
+// Overview: your day at a glance, one card per area, deeper insights one click away
+export default async function OverviewPage() {
   const [data, user, routine] = await Promise.all([getOverviewData(), getUser(), getRoutine()]);
   const score = scoreSummary(data);
   const long = buildDays(data, CONNECTION_DAYS);
@@ -47,22 +48,22 @@ export default async function DashboardPage() {
       )}
 
       {/*
-        12 columns on wide screens:
+        12 columns on wide screens (fluid: cards grow with the window):
         Today (5, two rows tall) | Sleep (4)           | Activity (3)
                                  | Non-negotiables (4) | Day score (3)
-        Journal (4)              | Recipes (5)         | Latest lesson (3)
+        Recipes (5)              | Journal (4)         | Lessons (3)
       */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12 xl:gap-5">
+      <StaggerGrid className="grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12 xl:gap-5">
         <TodayCard tasks={data.todayTasks} upcoming={data.upcoming} className="md:col-span-6 xl:col-span-5 xl:row-span-2" />
         <SleepWidget entries={data.sleep} className="md:col-span-6 lg:col-span-3 xl:col-span-4" />
         <ActivityWidget activities={data.activities} className="md:col-span-3 xl:col-span-3" />
         <RoutineWidget items={routine.items} checks={routine.checks} className="md:col-span-3 lg:col-span-3 xl:col-span-4" />
         <ScoreWidget score={score.today.score} weekAvg={score.weekAvg} className="md:col-span-3 xl:col-span-3" />
 
+        <RecipesWidget recipes={data.recentRecipes} className="md:col-span-6 xl:col-span-5" />
         <JournalWidget entry={data.latestEntry} className="md:col-span-3 xl:col-span-4" />
-        <RecipesWidget recipes={data.recentRecipes} className="md:col-span-6 lg:order-last xl:order-none xl:col-span-5" />
-        <LessonWidget lesson={data.latestLesson} className="md:col-span-6 lg:col-span-3 xl:col-span-3" />
-      </div>
+        <LessonWidget lessons={data.recentLessons} className="md:col-span-3 xl:col-span-3" />
+      </StaggerGrid>
 
       {/* Secondary: the full analysis, collapsed by default */}
       <Insights>

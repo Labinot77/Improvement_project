@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { SET_TARGET } from "@/constants/fitness";
 import { CARD } from "@/constants/ui";
 import type { muscleSets } from "@/app/activity/data/main";

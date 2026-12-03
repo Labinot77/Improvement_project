@@ -29,7 +29,7 @@ export const weekday = (date: string) =>
   new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { weekday: "short" });
 
 // Recipes without a photo get a stable colour based on their id.
-const PALETTE = ["#8c9c86", "#b4a07c", "#a88779", "#8995a0", "#9c9a8a", "#7f907e"]; // muted, matches the theme
+const PALETTE = ["#8fa585", "#a2ae96", "#7d9473", "#99a68f", "#869a7d", "#6f8466"]; // sage shades, matches the theme
 
 export function cover(r: Recipe) {
   const hash = [...r.id].reduce((sum, c) => sum + c.charCodeAt(0), 0);

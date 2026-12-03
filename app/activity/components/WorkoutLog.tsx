@@ -1,7 +1,8 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { syncFailed } from "@/lib/syncError";
+import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useModal } from "@/providers/Modalprovider";
@@ -37,16 +38,24 @@ export function WorkoutLog({ activities }: { activities: Activity[] }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [items, remove] = useOptimistic(activities, (state: Activity[], id: string) => state.filter((a) => a.id !== id));
 
+  // Remove right away; comes back with an error toast if the server fails
+  function deleteNow(a: Activity) {
+    startTransition(async () => {
+      remove(a.id);
+      try {
+        await keepScroll(() => removeActivity(a.id));
+      } catch (err) {
+        syncFailed("delete the workout", () => deleteNow(a), err);
+      }
+    });
+  }
+
   // Ask, then delete
   function confirmDelete(a: Activity) {
     open("confirm", {
       title: "Delete workout",
       description: `Delete ${a.workoutName ?? "this workout"} from ${day(a.date)}? This can't be undone.`,
-      onConfirm: () =>
-        startTransition(async () => {
-          remove(a.id);
-          await keepScroll(() => removeActivity(a.id));
-        }),
+      onConfirm: () => deleteNow(a),
     });
   }
 

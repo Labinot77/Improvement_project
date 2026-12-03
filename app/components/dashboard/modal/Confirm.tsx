@@ -99,7 +99,7 @@ export function ConfirmModal({
         </Button>
         <Button
           size="lg"
-          className={destructive ? "bg-destructive px-4 text-white hover:bg-destructive/90" : "bg-gradient-brand px-4 text-primary-foreground hover:brightness-110"}
+          className={destructive ? "bg-destructive px-4 text-white hover:bg-destructive/90 dark:text-background" : "bg-gradient-brand shadow-glow px-4 text-primary-foreground hover:bg-gradient-brand-hover"}
           onClick={handleConfirm}
           disabled={loading}
           autoFocus

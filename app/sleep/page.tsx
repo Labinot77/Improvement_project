@@ -6,10 +6,11 @@ import { CARD } from "@/constants/ui";
 import { today } from "@/lib/mics/date";
 import { LastNight } from "./components/LastNight";
 import { RecentNights } from "./components/RecentNights";
+import { SleepChart } from "./components/SleepChart";
 import { PAGE } from "@/constants/ui";
 import LoadError from "@/app/components/LoadError";
 
-// Sleep page: log last night, a few numbers, and the last two weeks
+// Sleep page: log last night, a few numbers, a week/month chart and the history
 export default async function SleepPage() {
   const { entries, error } = await getSleepEntries(30);
   const s = sleepStats(entries);
@@ -64,6 +65,8 @@ export default async function SleepPage() {
           </div>
         ))}
           </div>
+
+          <SleepChart entries={entries} />
         </div>
 
         <RecentNights nights={recentNights(entries)} usual={usual} />

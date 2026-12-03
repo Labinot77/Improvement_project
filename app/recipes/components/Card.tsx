@@ -3,7 +3,7 @@
 import { tint } from "@/lib/color";
 
 import { forwardRef } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { Clock, Moon, Pencil, Trash2 } from "lucide-react";
 import type { Recipe } from "@/types/Recipies/main";
 import { DIFFICULTY_META, MEAL_META } from "@/constants/recipes";

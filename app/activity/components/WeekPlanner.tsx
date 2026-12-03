@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { Plus } from "lucide-react";
 import { useModal } from "@/providers/Modalprovider";
 import { ACTIVITY_COLOR, ACTIVITY_META, CARDIO_META, WEEKLY_GOAL } from "@/constants/fitness";

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import { AnimatePresence, Reorder, motion, useDragControls } from "motion/react";
+import { Check, ChevronLeft, ChevronRight, GripVertical, Plus, X } from "lucide-react";
 import { today } from "@/lib/mics/date";
 import type { RoutineChecks, RoutineItem } from "@/types/Routine/routine";
 import { useRoutine } from "../hooks/useRoutine";
@@ -156,8 +156,19 @@ function DayColumn({
   showHeader: boolean;
 }) {
   const [adding, setAdding] = useState(false);
+  // Order while dragging; saved (optimistically) when the drag ends
+  const [dragOrder, setDragOrder] = useState<RoutineItem[] | null>(null);
+  const shown = dragOrder ?? items;
   const future = date > todayISO;
   const isToday = date === todayISO;
+  const canReorder = items.length > 1 && !items.some((i) => i.id.startsWith("temp-"));
+
+  function commitOrder() {
+    if (dragOrder && dragOrder.some((it, idx) => it.id !== items[idx]?.id)) {
+      routine.reorder(weekday, dragOrder.map((it) => it.id));
+    }
+    setDragOrder(null);
+  }
 
   return (
     <div className={`flex flex-col p-3 lg:min-h-56 ${isToday ? "bg-foreground/[0.015]" : ""}`}>
@@ -168,21 +179,23 @@ function DayColumn({
         </div>
       )}
 
-      <ul className="flex-1 space-y-0.5">
+      <Reorder.Group as="ul" axis="y" values={shown} onReorder={setDragOrder} className="flex-1 space-y-0.5">
         <AnimatePresence initial={false}>
-          {items.map((item) => (
+          {shown.map((item) => (
             <RoutineRow
               key={item.id}
               item={item}
               done={routine.isDone(item.id, date)}
               future={future}
+              canReorder={canReorder}
+              onDragEnd={commitOrder}
               onToggle={() => routine.toggle(item.id, date, !routine.isDone(item.id, date))}
               onRemove={() => routine.remove(item.id)}
             />
           ))}
         </AnimatePresence>
         {items.length === 0 && !adding && <li className="px-1 py-2 text-xs text-muted-foreground/75">Nothing set</li>}
-      </ul>
+      </Reorder.Group>
 
       {adding ? (
         <InlineAdd
@@ -208,25 +221,53 @@ function RoutineRow({
   item,
   done,
   future,
+  canReorder,
+  onDragEnd,
   onToggle,
   onRemove,
 }: {
   item: RoutineItem;
   done: boolean;
   future: boolean;
+  canReorder: boolean;
+  onDragEnd: () => void;
   onToggle: () => void;
   onRemove: () => void;
 }) {
   const pending = item.id.startsWith("temp-");
+  const drag = useDragControls();
+  const [dragging, setDragging] = useState(false);
 
   return (
-    <motion.li
-      layout
+    <Reorder.Item
+      value={item}
+      // Drag only from the grip, so taps and scrolling still work
+      dragListener={false}
+      dragControls={drag}
+      onDragStart={() => setDragging(true)}
+      onDragEnd={() => {
+        setDragging(false);
+        onDragEnd();
+      }}
       initial={{ opacity: 0, y: -4 }}
       animate={{ opacity: pending ? 0.6 : 1, y: 0 }}
       exit={{ opacity: 0, height: 0, transition: { duration: 0.15 } }}
-      className="group flex items-start gap-2 rounded-lg px-1 py-1.5 transition-colors hover:bg-foreground/[0.03]"
+      whileDrag={{ scale: 1.02, boxShadow: "var(--shadow-pop)" }}
+      className={`group relative flex items-start gap-2 rounded-lg px-1 py-1.5 transition-colors hover:bg-foreground/[0.03] ${dragging ? "z-10 bg-elevated" : ""}`}
     >
+      {canReorder && (
+        <button
+          type="button"
+          aria-label={`Drag to reorder ${item.title}`}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            drag.start(e);
+          }}
+          className="-ml-0.5 mt-px grid h-[18px] w-3 shrink-0 cursor-grab touch-none place-items-center text-muted-foreground/60 active:cursor-grabbing [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+        >
+          <GripVertical className="size-3.5" />
+        </button>
+      )}
       <button
         type="button"
         role="checkbox"
@@ -260,7 +301,7 @@ function RoutineRow({
       >
         <X className="size-3.5" />
       </button>
-    </motion.li>
+    </Reorder.Item>
   );
 }
 
@@ -395,7 +436,7 @@ function Composer({ defaultDay, onAdd }: { defaultDay: number; onAdd: (title: st
         <button
           type="submit"
           disabled={!title.trim() || !picked.length}
-          className="ml-auto flex h-10 items-center gap-1.5 rounded-lg bg-gradient-brand px-4 text-sm font-medium text-primary-foreground shadow-sm transition hover:brightness-110 disabled:opacity-40 lg:ml-0"
+          className="ml-auto flex h-10 items-center gap-1.5 rounded-lg bg-gradient-brand px-4 text-sm font-medium text-primary-foreground shadow-glow transition hover:bg-gradient-brand-hover disabled:opacity-40 lg:ml-0"
         >
           <Plus className="size-4" /> Add
         </button>

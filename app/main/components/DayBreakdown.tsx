@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { Check, Circle } from "lucide-react";
 import { PILLARS, type PillarKey } from "@/constants/main/overview";
 import { CARD } from "@/constants/ui";

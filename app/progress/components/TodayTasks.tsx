@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CARD } from "@/constants/progress/template";
 import { TaskList } from "./List";
 import { useToday } from "./TodayProvider";
@@ -30,23 +30,16 @@ export function TodayTasks() {
           Today
           <span className="text-muted-foreground/75">{items.length}</span>
         </h2>
-        <ToggleGroup
-          type="single"
-          value={filter}
-          onValueChange={(v) => v && setFilter(v as Filter)}
-          className="rounded-full border border-border bg-foreground/[0.02] p-1"
-        >
-          {FILTERS.map((f) => (
-            <ToggleGroupItem
-              key={f}
-              value={f}
-              className="h-7 rounded-md px-3 text-xs capitalize text-muted-foreground data-[state=on]:bg-foreground/[0.08] data-[state=on]:text-foreground"
-            >
-              {f}
-              <span className="ml-1 tabular-nums text-muted-foreground/75">{counts[f]}</span>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
+          <TabsList aria-label="Filter today's tasks">
+            {FILTERS.map((f) => (
+              <TabsTrigger key={f} value={f} className="px-3 text-xs capitalize">
+                {f}
+                <span className="tabular-nums text-muted-foreground">{counts[f]}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
 
       <div className={`${CARD} overflow-hidden`}>

@@ -20,7 +20,9 @@ import {
   modalSelect,
   modalSelectContent,
   modalTextarea,
+  fieldInvalid,
 } from "@/app/components/Modal";
+import { cn } from "@/lib/utils";
 import { keepScroll } from "@/lib/keepScroll";
 import { formatDate, today } from "@/lib/mics/date";
 import { capitalizeFirstLetter } from "@/lib/mics/helpers";
@@ -57,12 +59,16 @@ export function TaskModal({ onOpenChange, date }: Props) {
   const [category, setCategory] = useState<string>(DEFAULT_CATEGORY);
   const [due, setDue] = useState(base);
   const [error, setError] = useState<string | null>(null);
+  const [touched, setTouched] = useState(false);
   const [pending, startTransition] = useTransition();
   const options = dueOptions(base);
+  const MAX_TITLE = 200;
+  const titleError = !title.trim() ? "Give the task a name." : title.trim().length > MAX_TITLE ? `Keep it under ${MAX_TITLE} characters.` : null;
 
   function save() {
     const clean = title.trim();
-    if (!clean || pending) return;
+    setTouched(true);
+    if (titleError || pending) return;
     setError(null);
 
     startTransition(async () => {
@@ -93,15 +99,17 @@ export function TaskModal({ onOpenChange, date }: Props) {
       />
 
       <ModalBody>
-        <ModalField label="Task" htmlFor="task-title">
+        <ModalField label="Task" htmlFor="task-title" error={touched ? titleError : null}>
           <input
             id="task-title"
             autoFocus
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            onBlur={() => title && setTouched(true)}
             onKeyDown={(e) => e.key === "Enter" && save()}
             placeholder="What needs doing?"
-            className={modalField}
+            aria-invalid={touched && !!titleError}
+            className={cn(modalField, touched && titleError && fieldInvalid)}
           />
         </ModalField>
 
@@ -153,7 +161,7 @@ export function TaskModal({ onOpenChange, date }: Props) {
       </ModalBody>
 
       <ModalFooter cancel error={error}>
-        <ModalButton onClick={save} disabled={!title.trim() || pending}>
+        <ModalButton onClick={save} loading={pending}>
           {pending ? "Saving…" : "Save task"}
         </ModalButton>
       </ModalFooter>

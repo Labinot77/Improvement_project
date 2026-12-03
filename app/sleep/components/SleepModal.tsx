@@ -116,7 +116,7 @@ export function SleepModal({ onOpenChange, date: initialDate, entry, defaults }:
           )
         }
       >
-        <ModalButton accent={SLEEP_COLOR} disabled={pending} onClick={() => save({ date, bedtime, wakeTime, notes }, lock, unlock)}>
+        <ModalButton accent={SLEEP_COLOR} loading={pending} onClick={() => save({ date, bedtime, wakeTime, notes }, lock, unlock)}>
           {pending ? "Saving…" : entry ? "Save changes" : "Save night"}
         </ModalButton>
       </ModalFooter>

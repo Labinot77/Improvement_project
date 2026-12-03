@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { motion, type MotionProps } from "framer-motion";
+import { motion, type MotionProps } from "motion/react";
 import { ComponentProps } from "react";
 
 type ButtonProps = ComponentProps<typeof Button>;

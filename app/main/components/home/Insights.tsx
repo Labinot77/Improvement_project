@@ -1,13 +1,16 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, LineChart } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
-// "Insights & patterns": the full analysis, one click away
+// "Insights & patterns": the full analysis, one click away. Motion animates
+// the height so the page below slides rather than jumps.
 export function Insights({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
   return (
-    <Collapsible id="insights" className="group scroll-mt-20">
+    <Collapsible id="insights" open={open} onOpenChange={setOpen} className="scroll-mt-20">
       <CollapsibleTrigger className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-4 text-left shadow-card transition-colors hover:border-foreground/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:px-6">
         <span className="flex items-center gap-3">
           <span className="grid size-8 place-items-center rounded-lg bg-primary/12 text-brand">
@@ -18,11 +21,26 @@ export function Insights({ children }: { children: ReactNode }) {
             <span className="block text-sm text-muted-foreground">Trends across areas, your weekly balance, and what affects what.</span>
           </span>
         </span>
-        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+        <motion.span animate={{ rotate: open ? 180 : 0 }} className="shrink-0 text-muted-foreground">
+          <ChevronDown className="size-4" />
+        </motion.span>
       </CollapsibleTrigger>
-      <CollapsibleContent className="space-y-5 pt-5 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0">
-        {children}
-      </CollapsibleContent>
+      <AnimatePresence initial={false}>
+        {open && (
+          <CollapsibleContent forceMount asChild>
+            <motion.div
+              key="insights"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 260, damping: 32 }}
+              className="overflow-hidden"
+            >
+              <div className="space-y-5 pt-5">{children}</div>
+            </motion.div>
+          </CollapsibleContent>
+        )}
+      </AnimatePresence>
     </Collapsible>
   );
 }

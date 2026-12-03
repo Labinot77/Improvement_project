@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ImagePlus, Plus, Trash2, UtensilsCrossed, X } from "lucide-react";
 import { MEAL_META } from "@/constants/recipes";
-import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalField, modalLabel, modalSelect, modalSelectContent, modalTextarea } from "@/app/components/Modal";
+import { FieldMessage, ModalBody, ModalButton, ModalFooter, ModalHeader, fieldInvalid, modalField, modalLabel, modalSelect, modalSelectContent, modalTextarea } from "@/app/components/Modal";
+import { cn } from "@/lib/utils";
 import { useModal } from "@/providers/Modalprovider";
 import { DIFFICULTIES, MEAL_TYPES, dayKey } from "@/app/recipes/data/main";
 import type { Difficulty, Ingredient, MealType, Recipe, RecipeFormValues, RecipeImageChange } from "@/types/Recipies/main";
@@ -87,14 +88,23 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
     if (fileInput.current) fileInput.current.value = "";
   }
   const [pending, startTransition] = useTransition();
+  const [touched, setTouched] = useState(false);
+  const minutesValue = Number(cookMinutes);
+  const fieldErrors = {
+    title: title.trim() ? null : "Add a recipe name.",
+    minutes: minutesValue > 0 ? null : "Enter a cook time greater than 0.",
+    servings: !servings.trim() || Number(servings) >= 1 ? null : "At least 1 serving.",
+    cost: !cost.trim() || Number(cost) >= 0 ? null : "Cost can't be negative.",
+  };
+  const invalid = Object.values(fieldErrors).some(Boolean);
 
   const updateIngredient = (id: string, patch: Partial<Ingredient>) =>
     setIngredients((list) => list.map((i) => (i.id === id ? { ...i, ...patch } : i)));
 
   function submit() {
-    const minutes = Number(cookMinutes);
-    if (!title.trim()) return setError("Add a recipe name.");
-    if (!minutes || minutes <= 0) return setError("Enter a cook time greater than 0.");
+    const minutes = Number(cookMinutes) || 0;
+    setTouched(true);
+    if (invalid) return; // the fields show what's missing
     setError(null);
 
     const values: RecipeFormValues = {
@@ -176,7 +186,9 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
         <div>
           <label htmlFor="r-title" className={label}>Recipe name</label>
           <input id="r-title" value={title} onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Sheet-pan harissa chicken" className={field} autoFocus />
+            placeholder="e.g. Sheet-pan harissa chicken" autoFocus aria-invalid={touched && !!fieldErrors.title}
+            className={cn(field, touched && fieldErrors.title && fieldInvalid)} />
+          <FieldMessage error={touched && fieldErrors.title} />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -215,11 +227,15 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <div>
             <label htmlFor="r-time" className={label}>Cook (min)</label>
-            <input id="r-time" type="number" min={1} value={cookMinutes} onChange={(e) => setCookMinutes(e.target.value)} className={field} />
+            <input id="r-time" type="number" min={1} value={cookMinutes} onChange={(e) => setCookMinutes(e.target.value)}
+              aria-invalid={touched && !!fieldErrors.minutes} className={cn(field, touched && fieldErrors.minutes && fieldInvalid)} />
+            <FieldMessage error={touched && fieldErrors.minutes} />
           </div>
           <div>
             <label htmlFor="r-serv" className={label}>Servings</label>
-            <input id="r-serv" type="number" min={1} value={servings} onChange={(e) => setServings(e.target.value)} placeholder="–" className={field} />
+            <input id="r-serv" type="number" min={1} value={servings} onChange={(e) => setServings(e.target.value)} placeholder="–"
+              aria-invalid={touched && !!fieldErrors.servings} className={cn(field, touched && fieldErrors.servings && fieldInvalid)} />
+            <FieldMessage error={touched && fieldErrors.servings} />
           </div>
           <div>
             <label htmlFor="r-date" className={label}>Planned for</label>
@@ -229,7 +245,9 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
 
         <div>
           <label htmlFor="r-cost" className={label}>Estimated cost (€)</label>
-          <input id="r-cost" type="number" min={0} step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="e.g. 12.50" className={field} />
+          <input id="r-cost" type="number" min={0} step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="e.g. 12.50"
+            aria-invalid={touched && !!fieldErrors.cost} className={cn(field, touched && fieldErrors.cost && fieldInvalid)} />
+          <FieldMessage error={touched && fieldErrors.cost} />
         </div>
 
         <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5 text-sm">
@@ -273,7 +291,7 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
         <ModalButton variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>
           Cancel
         </ModalButton>
-        <ModalButton accent={RECIPE_COLOR} onClick={submit} disabled={pending}>
+        <ModalButton accent={RECIPE_COLOR} onClick={submit} loading={pending}>
           {pending ? "Saving…" : editing ? "Save changes" : "Save recipe"}
         </ModalButton>
       </ModalFooter>

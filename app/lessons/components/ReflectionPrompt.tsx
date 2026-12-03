@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { today } from "@/lib/mics/date";
 import { REFLECTION_PROMPTS } from "@/app/lessons/constants/Reflection_promps";
 import { fadeUp } from "@/constants/animations";

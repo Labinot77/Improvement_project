@@ -89,16 +89,22 @@ export async function deleteLesson(id: string) {
 }
 
 // Most recent lesson (dashboard)
-export async function getLatestLesson(): Promise<Lesson | null> {
+/** Most recent lessons, newest first (dashboard "latest reflections"). */
+export async function getRecentLessons(limit = 3): Promise<Lesson[]> {
   const user = await getUser();
-  if (!user) return null;
+  if (!user) return [];
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("lessons")
     .select("id, title, body, category, impact, date, created_at")
     .eq("user_id", user.id)
     .order("date", { ascending: false })
     .order("created_at", { ascending: false })
-    .limit(1);
-  return data?.[0] ? toLesson(data[0] as Row) : null;
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r) => toLesson(r as Row));
+}
+
+export async function getLatestLesson(): Promise<Lesson | null> {
+  return (await getRecentLessons(1))[0] ?? null;
 }

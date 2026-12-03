@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { startOfWeek } from "date-fns";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import {
   Activity as ActivityIcon,
   BedDouble,
@@ -40,6 +40,7 @@ import type { JournalEntry } from "@/types/journal";
 import type { Recipe } from "@/types/Recipies/main";
 import type { Lesson } from "@/types/lessons";
 import type { RoutineChecks, RoutineItem } from "@/types/Routine/routine";
+import { useQuickAdd } from "@/app/components/useQuickAdd";
 import { Empty, LINK_BUTTON, Widget } from "./Widget";
 
 const shortDate = (date: string) =>
@@ -123,6 +124,14 @@ export function ScoreWidget({ score, weekAvg, className }: { score: number | nul
 
 /* --------------------------------- Sleep --------------------------------- */
 
+// Quality from duration against the target (the schema stores times, not a rating)
+function sleepQuality(hours: number) {
+  const pct = Math.round(Math.min(1, hours / TARGET_HOURS) * 100);
+  if (hours >= TARGET_HOURS) return { pct, label: "Restful", variant: "success" as const };
+  if (hours >= TARGET_HOURS - 1) return { pct, label: "Okay", variant: "secondary" as const };
+  return { pct, label: "Short", variant: "warning" as const };
+}
+
 export function SleepWidget({ entries, className }: { entries: SleepEntry[]; className?: string }) {
   const { open } = useModal();
   const last = entries.find((e) => e.date === today()) ?? null;
@@ -135,6 +144,8 @@ export function SleepWidget({ entries, className }: { entries: SleepEntry[]; cla
   });
   const logged = week.filter((w) => w.hours !== null).map((w) => w.hours as number);
   const avg = logged.length ? logged.reduce((a, b) => a + b, 0) / logged.length : null;
+  const onTarget = logged.filter((h) => h >= TARGET_HOURS).length;
+  const quality = last ? sleepQuality(last.durationHours) : null;
   const MAX = 10;
 
   return (
@@ -143,9 +154,9 @@ export function SleepWidget({ entries, className }: { entries: SleepEntry[]; cla
       icon={<Moon />}
       href="/sleep"
       className={className}
-      meta={last && <Badge variant={last.durationHours >= TARGET_HOURS ? "success" : "warning"}>{last.durationHours >= TARGET_HOURS ? "On target" : "Short"}</Badge>}
+      meta={quality && <Badge variant={quality.variant}>{quality.label}</Badge>}
     >
-      <div className="grid flex-1 gap-5 sm:grid-cols-[auto_1fr] sm:items-end">
+      <div className="grid flex-1 gap-5 sm:grid-cols-[auto_1fr] sm:items-center">
         {last ? (
           <div>
             <p className="text-sm text-muted-foreground">Last night</p>
@@ -165,7 +176,7 @@ export function SleepWidget({ entries, className }: { entries: SleepEntry[]; cla
 
         {/* 7-night trend with the target line */}
         <div>
-          <div className="relative flex h-20 items-end gap-1.5">
+          <div className="relative flex h-24 items-end gap-1.5">
             <span className="absolute inset-x-0 border-t border-dashed border-foreground/20" style={{ bottom: `${(TARGET_HOURS / MAX) * 100}%` }} />
             {week.map((w, i) => (
               <Tooltip key={w.date}>
@@ -196,7 +207,26 @@ export function SleepWidget({ entries, className }: { entries: SleepEntry[]; cla
           </div>
         </div>
       </div>
-      <p className="mt-4 text-xs text-muted-foreground">{avg ? `Averaging ${formatDuration(avg)} over ${logged.length} nights` : "No nights logged this week"}</p>
+      {/* Quality: how close the last night came to the target, plus how many nights hit it */}
+      <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm">
+        <div>
+          <p className="text-xs text-muted-foreground">Quality</p>
+          {quality ? (
+            <div className="mt-1.5 flex items-center gap-2">
+              <Progress value={quality.pct} className="h-1.5 flex-1" aria-label="Sleep quality" />
+              <span className="text-xs tabular-nums text-muted-foreground">{quality.pct}%</span>
+            </div>
+          ) : (
+            <p className="mt-0.5 text-muted-foreground">—</p>
+          )}
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">This week</p>
+          <p className="mt-0.5 tabular-nums">
+            {avg ? `${formatDuration(avg)} avg · ${onTarget}/${logged.length} on target` : "No nights logged"}
+          </p>
+        </div>
+      </div>
     </Widget>
   );
 }
@@ -208,7 +238,7 @@ export function ActivityWidget({ activities, className }: { activities: Activity
   const monday = formatDate(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const week = activities.filter((a) => a.date >= monday);
   const mins = week.reduce((s, a) => s + a.durationMins, 0);
-  const latest = activities[0];
+  const recent = activities.slice(0, 3);
 
   return (
     <Widget
@@ -219,7 +249,7 @@ export function ActivityWidget({ activities, className }: { activities: Activity
       meta={week.length >= WEEKLY_GOAL && <Badge variant="success">Goal met</Badge>}
     >
       <div className="flex items-center gap-4">
-        <Ring value={week.length / WEEKLY_GOAL} size={76} id="activity-ring">
+        <Ring value={week.length / WEEKLY_GOAL} size={72} id="activity-ring">
           <span className="text-xl font-semibold tabular-nums">{week.length}</span>
           <span className="text-[11px] text-muted-foreground">of {WEEKLY_GOAL}</span>
         </Ring>
@@ -230,12 +260,21 @@ export function ActivityWidget({ activities, className }: { activities: Activity
       </div>
 
       <div className="mt-auto pt-4">
-        {latest ? (
-          <div className="flex items-center gap-2.5 rounded-lg bg-muted px-3 py-2.5 text-sm">
-            <span aria-hidden>{ACTIVITY_META[latest.type]?.icon ?? "⚡"}</span>
-            <span className="min-w-0 flex-1 truncate">{latest.workoutName ?? latest.type}</span>
-            <span className="shrink-0 text-xs text-muted-foreground">{shortDate(latest.date)}</span>
-          </div>
+        {recent.length > 0 ? (
+          <>
+            <p className="mb-1.5 text-xs text-muted-foreground">Recent</p>
+            <ul className="space-y-1">
+              {recent.map((a) => (
+                <li key={a.id} className="flex items-center gap-2.5 rounded-lg bg-muted px-2.5 py-2 text-sm">
+                  <span aria-hidden>{ACTIVITY_META[a.type]?.icon ?? "⚡"}</span>
+                  <span className="min-w-0 flex-1 truncate">{a.workoutName ?? a.type}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                    {a.durationMins}m · {shortDate(a.date)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         ) : (
           <button type="button" onClick={() => open("workout_form", {})} className={LINK_BUTTON}>
             <Dumbbell /> Log a workout
@@ -353,9 +392,10 @@ export function JournalWidget({ entry, className }: { entry: JournalEntry | null
 
 export function RecipesWidget({ recipes, className }: { recipes: Recipe[]; className?: string }) {
   const { openPreview, openForm } = useRecipeModals();
+  const [featured, ...rest] = recipes;
   return (
     <Widget title="Recipes" icon={<UtensilsCrossed />} href="/recipes" linkLabel="Collection" className={className}>
-      {recipes.length === 0 ? (
+      {!featured ? (
         <Empty
           icon={<UtensilsCrossed />}
           action={
@@ -367,36 +407,66 @@ export function RecipesWidget({ recipes, className }: { recipes: Recipe[]; class
           Your recipe collection is empty.
         </Empty>
       ) : (
-        <ul className="grid grid-cols-3 gap-2.5">
-          {recipes.slice(0, 3).map((r) => (
-            <li key={r.id}>
-              <HoverCard>
-                <HoverCardTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => openPreview(r)}
-                    className="group w-full overflow-hidden rounded-lg border border-border bg-background/40 text-left transition hover:border-foreground/20"
-                  >
-                    <span className="block h-20 overflow-hidden">
-                      <span className="block size-full transition-transform duration-500 group-hover:scale-105" style={cover(r)} />
-                    </span>
-                    <span className="block truncate px-2.5 py-2 text-sm font-medium">{r.title}</span>
-                  </button>
-                </HoverCardTrigger>
-                <HoverCardContent className="w-60 text-sm">
-                  <p className="font-medium">{r.title}</p>
-                  <p className="mt-0.5 text-muted-foreground">
-                    {r.mealType} · {formatTime(r)}
-                    {formatCost(r) && ` · ${formatCost(r)}`}
-                  </p>
-                  {r.ingredients.length > 0 && (
-                    <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{r.ingredients.map((i) => i.name).join(", ")}</p>
-                  )}
-                </HoverCardContent>
-              </HoverCard>
+        <div className="grid flex-1 gap-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          {/* Featured: the newest recipe, big */}
+          <motion.button
+            type="button"
+            onClick={() => openPreview(featured)}
+            whileTap={{ scale: 0.985 }}
+            className="group relative flex min-h-40 flex-col justify-end overflow-hidden rounded-lg text-left"
+          >
+            <span className="absolute inset-0 transition-transform duration-500 group-hover:scale-105" style={cover(featured)} />
+            <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+            <span className="relative p-3.5 text-white">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-white/75">Featured</span>
+              <span className="mt-0.5 block truncate text-base font-semibold">{featured.title}</span>
+              <span className="text-xs text-white/80">
+                {featured.mealType} · {formatTime(featured)}
+              </span>
+            </span>
+          </motion.button>
+
+          {/* Recent */}
+          <ul className="flex flex-col gap-1.5">
+            {rest.slice(0, 3).map((r) => (
+              <li key={r.id}>
+                <HoverCard>
+                  <HoverCardTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => openPreview(r)}
+                      className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left transition-colors hover:bg-muted"
+                    >
+                      <span className="size-11 shrink-0 overflow-hidden rounded-md" style={cover(r)} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium">{r.title}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {r.mealType} · {formatTime(r)}
+                        </span>
+                      </span>
+                    </button>
+                  </HoverCardTrigger>
+                  <HoverCardContent side="left" className="w-60 text-sm">
+                    <p className="font-medium">{r.title}</p>
+                    <p className="mt-0.5 text-muted-foreground">
+                      {r.mealType} · {formatTime(r)}
+                      {formatCost(r) && ` · ${formatCost(r)}`}
+                    </p>
+                    {r.ingredients.length > 0 && (
+                      <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{r.ingredients.map((i) => i.name).join(", ")}</p>
+                    )}
+                  </HoverCardContent>
+                </HoverCard>
+              </li>
+            ))}
+            {rest.length === 0 && <li className="p-1.5 text-sm text-muted-foreground">Add more recipes to see them here.</li>}
+            <li className="mt-auto">
+              <button type="button" onClick={() => openForm()} className={`${LINK_BUTTON} w-full justify-center`}>
+                <Plus /> New recipe
+              </button>
             </li>
-          ))}
-        </ul>
+          </ul>
+        </div>
       )}
     </Widget>
   );
@@ -404,26 +474,44 @@ export function RecipesWidget({ recipes, className }: { recipes: Recipe[]; class
 
 /* -------------------------------- Lessons -------------------------------- */
 
-export function LessonWidget({ lesson, className }: { lesson: Lesson | null; className?: string }) {
+export function LessonWidget({ lessons, className }: { lessons: Lesson[]; className?: string }) {
   const { open } = useModal();
-  const meta = lesson ? CATEGORY_META[lesson.category] : null;
+  const addLesson = useQuickAdd().find((a) => a.href === "/lessons");
   return (
-    <Widget title="Latest lesson" icon={<BookOpen />} href="/lessons" linkLabel="All" className={className}>
-      {lesson && meta ? (
-        <button
-          type="button"
-          onClick={() => open("lesson_preview", { lesson })}
-          className="-mx-2 flex flex-1 flex-col items-start rounded-lg p-2 text-left transition-colors hover:bg-foreground/[0.04]"
+    <Widget title="Lessons" icon={<BookOpen />} href="/lessons" linkLabel="All" className={className}>
+      {lessons.length === 0 ? (
+        <Empty
+          icon={<Lightbulb />}
+          action={
+            <button type="button" onClick={addLesson?.run} className={LINK_BUTTON}>
+              <Plus /> Add a lesson
+            </button>
+          }
         >
-          <Badge variant="secondary">
-            {meta.icon} {lesson.category}
-          </Badge>
-          <span className="mt-2 text-[15px] font-medium leading-snug">{lesson.title}</span>
-          {lesson.body && <span className="mt-1 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{lesson.body}</span>}
-          <span className="mt-auto pt-2 text-xs text-muted-foreground">{shortDate(lesson.date)}</span>
-        </button>
+          Nothing recorded yet. What did today teach you?
+        </Empty>
       ) : (
-        <Empty icon={<Lightbulb />}>Nothing recorded yet. What did today teach you?</Empty>
+        <ul className="-mx-2 flex flex-col gap-0.5">
+          {lessons.slice(0, 3).map((lesson) => {
+            const meta = CATEGORY_META[lesson.category];
+            return (
+              <li key={lesson.id}>
+                <button
+                  type="button"
+                  onClick={() => open("lesson_preview", { lesson })}
+                  className="flex w-full flex-col items-start rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted"
+                >
+                  <span className="flex w-full items-center gap-2 text-xs text-muted-foreground">
+                    <span aria-hidden>{meta?.icon}</span>
+                    {lesson.category}
+                    <span className="ml-auto tabular-nums">{shortDate(lesson.date)}</span>
+                  </span>
+                  <span className="mt-1 line-clamp-2 text-sm font-medium leading-snug">{lesson.title}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </Widget>
   );
