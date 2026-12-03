@@ -6,7 +6,6 @@ import { differenceInCalendarDays } from "date-fns";
 import {
   BookOpen,
   CalendarDays,
-  CalendarPlus,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -44,6 +43,16 @@ type Props = {
   onClose: () => void;
   onGoToDay: (date: string) => void;
 };
+
+// "09:00–10:00", "All day", or for a multi-day task "Until Fri 5 · 18:00"
+function scheduleLabel(t: { allDay?: boolean; startTime?: string | null; endTime?: string | null; date: string; endDate?: string | null }, day: string) {
+  const timed = t.allDay === false && t.startTime && t.endTime;
+  const multi = t.endDate && t.endDate > t.date;
+  const short = (d: string) => toDate(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
+  if (!multi) return timed ? `${t.startTime}–${t.endTime}` : "All day";
+  if (day === t.date) return `${timed ? `${t.startTime} → ` : ""}until ${short(t.endDate!)}${timed ? ` ${t.endTime}` : ""}`;
+  return `Since ${short(t.date)} · until ${day === t.endDate ? (timed ? t.endTime : "today") : short(t.endDate!)}`;
+}
 
 function relative(date: string, today: string) {
   const n = differenceInCalendarDays(toDate(date), toDate(today));
@@ -146,15 +155,16 @@ function DayContent({ date, today, onDate, onGoToDay, onClose }: { date: string;
   const journal = useJournalModals();
   const create = useCreate();
 
-  const tasks = data.tasks.filter((t) => t.date === date).sort((a, b) => (a.dueTime ?? "99").localeCompare(b.dueTime ?? "99") || (a.priority ?? 9) - (b.priority ?? 9));
+  // Tasks on this day (including multi-day ones that cover it): all-day first, then by start time
+  const tasks = data.tasks
+    .filter((t) => t.date === date || (!!t.endDate && t.date < date && t.endDate >= date))
+    .sort((a, b) => (a.allDay === false ? (a.startTime ?? "") : "") .localeCompare(b.allDay === false ? (b.startTime ?? "") : "") || (a.priority ?? 9) - (b.priority ?? 9));
   const habits = data.routine.items.filter((r) => r.weekday === weekdayOf(date));
   const isHabitDone = (id: string) => (data.routine.checks[id] ?? []).includes(date);
   const activities = data.activities.filter((a) => a.date === date);
   const sleep = data.sleep.find((s) => s.date === date) ?? null;
   const entries = data.journal.filter((j) => j.date === date);
   const lessons = data.lessons.filter((l) => l.date === date);
-  const events = (store.byDate.get(date) ?? []).filter((i) => i.kind === "event");
-  const eventById = (id: string) => data.events.find((e) => e.id === id);
 
   const doneCount = tasks.filter((t) => t.completed).length + habits.filter((h) => isHabitDone(h.id)).length;
   const taskCount = tasks.length + habits.length;
@@ -200,65 +210,15 @@ function DayContent({ date, today, onDate, onGoToDay, onClose }: { date: string;
         {/* A. Summary */}
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           <Stat label="To-dos" value={taskCount ? `${doneCount}/${taskCount}` : "—"} color={KIND_META.task.color} />
-          <Stat label="Events" value={events.length || "—"} color={KIND_META.event.color} />
+          <Stat label="Timed" value={tasks.filter((t) => t.allDay === false).length || "—"} color={KIND_META.task.color} />
           <Stat label="Active" value={activeMins ? `${activeMins}m` : "—"} color={KIND_META.activity.color} />
           <Stat label="Sleep" value={sleep ? formatDuration(sleep.durationHours) : "—"} color={KIND_META.sleep.color} />
           <Stat label="Journal" value={entries.length || "—"} color={KIND_META.journal.color} />
           <Stat label="Lessons" value={lessons.length || "—"} color={KIND_META.lesson.color} />
         </div>
 
-        {/* G. Events */}
-        <Section kind="event" icon={<CalendarPlus />} title="Events" count={events.length} addLabel="Event" onAdd={() => create.event(date)} empty="No events">
-          <ul>
-            <AnimatePresence initial={false}>
-              {events.map((it) => {
-                const ev = eventById(it.id);
-                const pending = it.id.includes("~");
-                return (
-                  <motion.li key={it.key} layout {...LIST_ITEM}>
-                    <div className={ROW}>
-                      <button
-                        type="button"
-                        disabled={!ev || pending}
-                        onClick={() => ev && open("event_form", { event: ev, occurrence: date })}
-                        className="flex min-w-0 flex-1 items-start gap-3 text-left disabled:opacity-60"
-                      >
-                        <span className="w-14 shrink-0 whitespace-pre-line pt-0.5 text-xs tabular-nums text-muted-foreground">{it.start ? `${it.start}${it.end ? `\n${it.end}` : ""}` : "All day"}</span>
-                        <span className="min-w-0">
-                          <span className="flex items-center gap-1.5 text-sm font-medium">
-                            <span className="truncate">{it.title}</span>
-                            {it.repeats && <Repeat className="size-3 shrink-0 text-muted-foreground" aria-label="Repeats" />}
-                          </span>
-                          {ev?.notes && <span className="line-clamp-2 text-xs text-muted-foreground">{ev.notes}</span>}
-                        </span>
-                      </button>
-                      {ev && !pending && (
-                        <RowMenu
-                          label={it.title}
-                          onEdit={() => open("event_form", { event: ev, occurrence: date })}
-                          onDelete={() =>
-                            open("confirm", {
-                              title: ev.recurrence === "none" ? "Delete event?" : "Remove this day?",
-                              description:
-                                ev.recurrence === "none"
-                                  ? `“${ev.title}” will be deleted.`
-                                  : `Only ${longDate(date)} is removed from “${ev.title}”. Open the event to delete the whole series.`,
-                              confirmLabel: ev.recurrence === "none" ? "Delete" : "Remove day",
-                              onConfirm: () => store.deleteEventOccurrence(ev.id, date, ev.recurrence === "none" ? "all" : "one", ev.title),
-                            })
-                          }
-                        />
-                      )}
-                    </div>
-                  </motion.li>
-                );
-              })}
-            </AnimatePresence>
-          </ul>
-        </Section>
-
         {/* B. To-do */}
-        <Section kind="task" icon={<ListChecks />} title="To-do" count={taskCount} addLabel="Task" onAdd={() => create.task(date)} empty="No tasks for this day">
+        <Section kind="task" icon={<ListChecks />} title="Tasks" count={taskCount} addLabel="Task" onAdd={() => create.task(date)} empty="No tasks for this day">
           <ul>
             <AnimatePresence initial={false}>
               {tasks.map((t) => (
@@ -277,11 +237,9 @@ function DayContent({ date, today, onDate, onGoToDay, onClose }: { date: string;
                         {t.priority && (
                           <span className={cn("rounded px-1.5 py-px font-medium", t.priority === 1 ? "bg-destructive/12 text-destructive" : "bg-muted")}>{PRIORITY_META[t.priority].label}</span>
                         )}
-                        {t.dueTime && (
-                          <span className="inline-flex items-center gap-1 tabular-nums">
-                            <Clock className="size-3" /> {t.dueTime}
-                          </span>
-                        )}
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Clock className="size-3" /> {scheduleLabel(t, date)}
+                        </span>
                         <span>{t.category}</span>
                       </span>
                     </button>

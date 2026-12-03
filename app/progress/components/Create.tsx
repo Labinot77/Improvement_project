@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Pencil, Plus } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { EXPAND } from "@/lib/motion";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -34,6 +37,15 @@ interface Props {
   date?: string;
   /** Edit this task instead of creating one */
   task?: TodoTask;
+  /** Start time for a new task (e.g. the slot clicked in the calendar timeline) */
+  start?: string;
+}
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+// One hour after "HH:MM", capped at 23:59
+function plusHour(t: string) {
+  const [h, m] = t.split(":").map(Number);
+  return h >= 23 ? "23:59" : `${String(h + 1).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
 const PRIORITIES = [
@@ -44,7 +56,7 @@ const PRIORITIES = [
 ];
 
 /** New / edit task drawer, shared by To-do, the overview and the calendar. */
-export function TaskModal({ onOpenChange, date, task }: Props) {
+export function TaskModal({ onOpenChange, date, task, start: startAt }: Props) {
   const editing = !!task;
   const base = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : today();
 
@@ -52,19 +64,44 @@ export function TaskModal({ onOpenChange, date, task }: Props) {
   const [description, setDescription] = useState(task?.description ?? "");
   const [category, setCategory] = useState<string>(task?.category ?? DEFAULT_CATEGORY);
   const [due, setDue] = useState(task?.date ?? base);
-  const [time, setTime] = useState(task?.dueTime ?? "");
+  const [endDate, setEndDate] = useState(task?.endDate ?? "");
+  // All-day unless the task already has both times (or a time slot was picked)
+  const [allDay, setAllDay] = useState(task ? task.allDay !== false : !startAt);
+  const [startTime, setStartTime] = useState(task?.startTime ?? startAt ?? "");
+  const [endTime, setEndTime] = useState(task?.endTime ?? (startAt ? plusHour(startAt) : ""));
   const [priority, setPriority] = useState(String(task?.priority ?? 0));
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const [pending, startTransition] = useTransition();
   const MAX_TITLE = 200;
   const titleError = !title.trim() ? "Give the task a name." : title.trim().length > MAX_TITLE ? `Keep it under ${MAX_TITLE} characters.` : null;
-  const timeError = time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? "Use a time like 09:30." : null;
+  // Times only matter when All-day is off; both are needed, and the end comes after the start
+  const lastDay = endDate && endDate > due ? endDate : due;
+  const timeError = allDay
+    ? null
+    : !TIME.test(startTime) || !TIME.test(endTime)
+      ? "Set both a start and an end time, or turn on All day."
+      : lastDay === due && endTime <= startTime
+        ? "The end time must be after the start time."
+        : null;
+  const endDateError = endDate && endDate < due ? "The end date can't be before the start date." : null;
+
+  function toggleAllDay(on: boolean) {
+    setAllDay(on);
+    if (on) {
+      // All day: times are cleared
+      setStartTime("");
+      setEndTime("");
+    } else if (!startTime) {
+      setStartTime("09:00");
+      setEndTime("10:00");
+    }
+  }
 
   function save() {
     const clean = capitalizeFirstLetter(title.trim());
     setTouched(true);
-    if (titleError || timeError || pending) return;
+    if (titleError || timeError || endDateError || pending) return;
     setError(null);
     const fields = {
       date: due,
@@ -72,7 +109,10 @@ export function TaskModal({ onOpenChange, date, task }: Props) {
       description,
       category,
       priority: Number(priority) || null,
-      dueTime: time || null,
+      allDay,
+      startTime: allDay ? null : startTime,
+      endTime: allDay ? null : endTime,
+      endDate: endDate && endDate > due ? endDate : null,
     };
 
     startTransition(async () => {
@@ -121,21 +161,54 @@ export function TaskModal({ onOpenChange, date, task }: Props) {
           />
         </ModalField>
 
-        <div className="grid grid-cols-2 gap-4">
-          <ModalField label="Date">
-            <DatePicker value={due} onChange={setDue} aria-label="Date" />
-          </ModalField>
-          <ModalField label={<>Time <span className="text-muted-foreground/75">(optional)</span></>} htmlFor="task-time">
-            <input
-              id="task-time"
-              type="time"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              aria-invalid={!!timeError}
-              className={cn(modalField, timeError && fieldInvalid)}
-            />
-            <FieldMessage error={timeError} />
-          </ModalField>
+        {/* Schedule: dates always; times only when it isn't an all-day task */}
+        <div className="space-y-4 rounded-lg border border-border p-3 sm:p-4">
+          <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+            <span>
+              <span className="block font-medium">All day</span>
+              <span className="block text-xs text-muted-foreground">{allDay ? "No set time" : "Starts and ends at set times"}</span>
+            </span>
+            <Switch checked={allDay} onCheckedChange={toggleAllDay} aria-label="All day" />
+          </label>
+          <div className="grid grid-cols-2 gap-4">
+            <ModalField label="Starts">
+              <DatePicker value={due} onChange={setDue} aria-label="Start date" />
+            </ModalField>
+            <ModalField label={<>Ends <span className="text-muted-foreground/75">(optional)</span></>} error={endDateError}>
+              <DatePicker value={endDate || due} min={due} onChange={(d) => setEndDate(d === due ? "" : d)} aria-label="End date" />
+            </ModalField>
+          </div>
+          <AnimatePresence initial={false}>
+            {!allDay && (
+              <motion.div {...EXPAND} className="overflow-hidden">
+                <div className="grid grid-cols-2 gap-4">
+                  <ModalField label="Start time" htmlFor="task-start">
+                    <input
+                      id="task-start"
+                      type="time"
+                      step={300}
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                      aria-invalid={!!timeError}
+                      className={cn(modalField, timeError && fieldInvalid)}
+                    />
+                  </ModalField>
+                  <ModalField label="End time" htmlFor="task-end">
+                    <input
+                      id="task-end"
+                      type="time"
+                      step={300}
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                      aria-invalid={!!timeError}
+                      className={cn(modalField, timeError && fieldInvalid)}
+                    />
+                  </ModalField>
+                </div>
+                <FieldMessage error={timeError} />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">

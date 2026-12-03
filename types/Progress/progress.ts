@@ -2,8 +2,12 @@
 export interface TodoTask {
   /** 1 high · 2 medium · 3 low (optional) */
   priority?: number | null;
-  /** "HH:MM" (optional) */
-  dueTime?: string | null;
+  /** Scheduling. All-day unless both times are set. */
+  allDay?: boolean;
+  startTime?: string | null; // "HH:MM"
+  endTime?: string | null; // "HH:MM"
+  /** Last day for tasks spanning several days (null = same day as `date`) */
+  endDate?: string | null;
   id: string;
   title: string;
   description: string;

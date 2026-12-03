@@ -1,7 +1,7 @@
 import { addDays, endOfMonth, endOfWeek, format, startOfMonth, startOfWeek } from "date-fns";
 import { ACTIVITY_META } from "@/constants/fitness";
 import { formatDuration } from "@/app/sleep/data/main";
-import type { CalendarData, CalendarEvent, CalendarItem, CalendarKind } from "@/types/calendar";
+import type { CalendarData, CalendarItem, CalendarKind } from "@/types/calendar";
 
 /*
  * Pure date + presentation helpers for the calendar (used on server and client).
@@ -40,22 +40,9 @@ export function rangeFor(date: string) {
   return { from: week[0] < grid[0] ? week[0] : grid[0], to: week[6] > grid[grid.length - 1] ? week[6] : grid[grid.length - 1] };
 }
 
-/* ------------------------------ Recurrence ------------------------------ */
-
-/** Does this event happen on `date`? (one row can cover many days; nothing is copied) */
-export function occursOn(e: CalendarEvent, date: string) {
-  if (date < e.date) return false;
-  if (e.exceptions.includes(date)) return false;
-  if (e.recurrence === "none") return date <= (e.endDate ?? e.date);
-  if (e.recurrenceUntil && date > e.recurrenceUntil) return false;
-  if (e.recurrence === "daily") return true;
-  if (e.recurrence === "weekly") return weekdayOf(date) === weekdayOf(e.date);
-  return toDate(date).getDate() === toDate(e.date).getDate(); // monthly: same day of month
-}
-
 /* ------------------------------ Items per day ------------------------------ */
 
-const KIND_ORDER: CalendarKind[] = ["event", "task", "activity", "sleep", "journal", "lesson"];
+const KIND_ORDER: CalendarKind[] = ["task", "activity", "sleep", "journal", "lesson"];
 const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : undefined);
 const firstLine = (s: string) => s.split("\n").find((l) => l.trim())?.trim() ?? "";
 
@@ -66,19 +53,29 @@ export function itemsByDate(data: CalendarData): Map<string, CalendarItem[]> {
   for (const d of days) map.set(d, []);
   const push = (item: CalendarItem) => map.get(item.date)?.push(item);
 
-  for (const t of data.tasks)
-    push({
-      key: `task:${t.id}`,
-      kind: "task",
-      id: t.id,
-      date: t.date,
-      title: t.title,
-      start: hhmm(t.dueTime),
-      done: t.completed,
-      priority: t.priority ?? null,
-      meta: t.category,
-      movable: true,
-    });
+  // Tasks: on their date, or on every day of a multi-day span (one task, shown on each day)
+  for (const t of data.tasks) {
+    const last = t.endDate && t.endDate > t.date ? t.endDate : t.date;
+    const timed = t.allDay === false && !!t.startTime && !!t.endTime;
+    for (const d of last === t.date ? [t.date] : datesBetween(t.date, last)) {
+      const span = last === t.date ? undefined : d === t.date ? "start" : d === last ? "end" : "middle";
+      push({
+        key: `task:${t.id}:${d}`,
+        kind: "task",
+        id: t.id,
+        date: d,
+        title: t.title,
+        // A timed multi-day task starts on its first day and ends on its last
+        start: timed && (!span || span === "start") ? hhmm(t.startTime) : timed && span === "end" ? "00:00" : undefined,
+        end: timed && (!span || span === "end") ? hhmm(t.endTime) : timed && span === "start" ? "23:59" : undefined,
+        span,
+        done: t.completed,
+        priority: t.priority ?? null,
+        meta: t.category,
+        movable: true,
+      });
+    }
+  }
 
   // Weekly non-negotiables repeat on their weekday (shown as habits under To-do)
   for (const d of days) {
@@ -107,21 +104,6 @@ export function itemsByDate(data: CalendarData): Map<string, CalendarItem[]> {
     push({ key: `journal:${j.id}`, kind: "journal", id: j.id, date: j.date, title: firstLine(j.content).slice(0, 80) || j.prompt || "Journal entry", meta: j.mood });
 
   for (const l of data.lessons) push({ key: `lesson:${l.id}`, kind: "lesson", id: l.id, date: l.date, title: l.title, meta: l.category });
-
-  for (const e of data.events)
-    for (const d of days)
-      if (occursOn(e, d))
-        push({
-          key: `event:${e.id}:${d}`,
-          kind: "event",
-          id: e.id,
-          date: d,
-          title: e.title,
-          start: e.allDay ? undefined : hhmm(e.startTime),
-          end: e.allDay ? undefined : hhmm(e.endTime),
-          repeats: e.recurrence !== "none",
-          movable: true,
-        });
 
   // Timed first (by time), then by category, habits after one-off tasks
   for (const list of map.values())

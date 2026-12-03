@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { createContext, useContext, useEffect, useId, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { ChevronLeft, X } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { AlertDialog, AlertDialogContent } from "@/components/ui/alert-dialog";
@@ -57,6 +57,54 @@ export function useModalShell() {
   return ctx;
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Nested drawers                                                            */
+/*                                                                            */
+/*  Every open drawer registers here in opening order. A drawer opened from   */
+/*  another one stacks on top; the ones underneath stay mounted (their form   */
+/*  values, selections and scroll position are kept) and step back visually. */
+/*  Closing the top drawer (✕/Back, Esc, tapping outside) reveals the one     */
+/*  below, never the whole stack.                                             */
+/* -------------------------------------------------------------------------- */
+
+let layers: string[] = [];
+const layerListeners = new Set<() => void>();
+const notifyLayers = () => layerListeners.forEach((l) => l());
+
+function useDrawerLayer(active: boolean) {
+  const id = useId();
+  useEffect(() => {
+    if (!active) return;
+    layers = [...layers, id];
+    notifyLayers();
+    return () => {
+      layers = layers.filter((x) => x !== id);
+      notifyLayers();
+    };
+  }, [active, id]);
+  const stack = useSyncExternalStore(
+    (l) => {
+      layerListeners.add(l);
+      return () => layerListeners.delete(l);
+    },
+    () => layers,
+    () => layers,
+  );
+  const index = stack.indexOf(id);
+  return { index: Math.max(0, index), depth: index < 0 ? 0 : stack.length - 1 - index };
+}
+
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+// A drawer with others on top of it steps back: a little smaller, shifted and dimmed.
+// Uses the separate `translate` / `scale` properties so it never fights vaul's own transform.
+function behindStyle(depth: number, right: boolean): CSSProperties {
+  const t = `translate 380ms ${EASE}, scale 380ms ${EASE}, filter 380ms ${EASE}`;
+  if (!depth) return { transition: t };
+  return right
+    ? { translate: `${-24 * depth}px 0`, scale: `${1 - 0.03 * depth}`, filter: "brightness(0.94)", transition: t }
+    : { translate: `0 ${-10 * depth}px`, scale: `${1 - 0.05 * depth}`, transformOrigin: "50% 0", filter: "brightness(0.94)", transition: t };
+}
+
 export interface ModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -78,6 +126,8 @@ export function Modal({
 }: ModalProps) {
   const isMobile = useIsMobile();
   const close = () => onOpenChange(false);
+  const isDrawer = variant === "drawer" || (variant === "dialog" && isMobile);
+  const layer = useDrawerLayer(open && isDrawer);
   const surface: Surface =
     variant === "alert"
       ? "alert"
@@ -90,7 +140,7 @@ export function Modal({
   const body = (
     <ModalContext.Provider value={{ surface, close }}>
       {!hideClose && surface !== "alert" && (
-        <CloseButton surface={surface} onClick={close} />
+        <CloseButton surface={surface} onClick={close} back={isDrawer && layer.index > 0} />
       )}
       {children}
     </ModalContext.Provider>
@@ -139,6 +189,11 @@ export function Modal({
         repositionInputs={false}
       >
         <DrawerContent
+          data-layer={layer.index}
+          data-behind={layer.depth > 0 || undefined}
+          style={behindStyle(layer.depth, right)}
+          // Nested drawers add only a light veil, so stacking doesn't keep darkening the page
+          overlayClassName={layer.index > 0 ? "bg-black/5 supports-backdrop-filter:backdrop-blur-none" : undefined}
           onPointerDownOutside={keepOpenForPopups}
           onInteractOutside={keepOpenForPopups}
           onFocusOutside={keepOpenForPopups}
@@ -230,25 +285,29 @@ function keepOpenForPopups(e: { target: EventTarget | null; currentTarget?: Even
 }
 
 // Lines up with the header icon (the bottom drawer has a drag handle above it)
+// Nested drawers show "Back" (closing returns to the drawer underneath)
 function CloseButton({
   surface,
   onClick,
+  back,
 }: {
   surface: Surface;
   onClick: () => void;
+  back?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label="Close"
+      aria-label={back ? "Back" : "Close"}
+      title={back ? "Back" : "Close"}
       data-touch
       className={cn(
         "absolute right-4 z-20 grid size-8 place-items-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
         surface === "drawer-bottom" ? "top-[38px]" : "right-5 top-[22px]",
       )}
     >
-      <X className="size-4" />
+      {back ? <ChevronLeft className="size-4" /> : <X className="size-4" />}
     </button>
   );
 }

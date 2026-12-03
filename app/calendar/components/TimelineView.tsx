@@ -2,10 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Repeat } from "lucide-react";
 import { HOUR_PX, KIND_META, SNAP_MINS } from "@/constants/calendar";
 import { fromMinutes, toDate, toMinutes } from "@/app/calendar/data/main";
-import { useModal } from "@/providers/Modalprovider";
+import { useCreate } from "./useCreate";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { CalendarItem, CalendarKind } from "@/types/calendar";
@@ -60,7 +59,7 @@ type Drag = { key: string; mode: "move" | "resize"; y0: number; start0: number; 
 /** Week (7 days) and Day (1 day) views: an all-day row, then a 24-hour timeline. */
 export function TimelineView({ days, today, visible, matches, onOpenDay, onGoToDay }: Props) {
   const { byDate, moveItem } = useCalendar();
-  const { open } = useModal();
+  const create = useCreate();
   const scroller = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -106,11 +105,11 @@ export function TimelineView({ days, today, visible, matches, onOpenDay, onGoToD
     setDrag(null);
     if (!d) return;
     if (!d.moved) return onOpenDay(item.date); // a tap opens the day
-    const hasEnd = item.kind === "event" && !!item.end;
+    // A task given a start and an end in the timeline is a timed task
     const start = fromMinutes(d.start);
-    const end = hasEnd || d.mode === "resize" ? fromMinutes(d.start + d.dur) : null;
-    if (end && end <= start) return;
-    if (start === item.start && end === (item.end ?? null) && d.date === item.date) return;
+    const end = fromMinutes(Math.min(d.start + d.dur, 24 * 60 - 1));
+    if (end <= start) return;
+    if (start === item.start && end === item.end && d.date === item.date) return;
     moveItem(item, d.date, { start, end });
   }
 
@@ -202,9 +201,9 @@ export function TimelineView({ days, today, visible, matches, onOpenDay, onGoToD
                   // Quick create at the clicked time
                   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
                   const mins = snap(((e.clientY - rect.top) / HOUR_PX) * 60);
-                  open("event_form", { date: d, start: fromMinutes(Math.min(mins, 23 * 60)) });
+                  create.task(d, fromMinutes(Math.min(mins, 23 * 60)));
                 }}
-                title="Double-click to add an event"
+                title="Double-click to add a task at this time"
               >
                 {isToday && (
                   <div className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: (nowMins / 60) * HOUR_PX }} aria-hidden>
@@ -253,10 +252,10 @@ export function TimelineView({ days, today, visible, matches, onOpenDay, onGoToD
                       <p className="flex items-center gap-1 truncate tabular-nums text-muted-foreground">
                         {fromMinutes(startM)}
                         {(it.end || (dragging && drag.mode === "resize")) && `–${fromMinutes(startM + dur)}`}
-                        {it.repeats && <Repeat className="size-2.5" />}
+                        
                       </p>
-                      {/* Resize the end (events with an end time) */}
-                      {it.kind === "event" && it.end && it.movable && (
+                      {/* Resize the end (single-day timed tasks) */}
+                      {it.kind === "task" && it.end && !it.span && it.movable && (
                         <span
                           onPointerDown={(e) => onPointerDown(e, it, "resize")}
                           className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize"

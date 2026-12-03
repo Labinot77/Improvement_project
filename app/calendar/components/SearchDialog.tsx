@@ -10,7 +10,6 @@ import type { SearchHit } from "@/app/calendar/store/main";
 
 const GROUPS: { kind: SearchHit["kind"]; label: string }[] = [
   { kind: "task", label: "Tasks" },
-  { kind: "event", label: "Events" },
   { kind: "activity", label: "Workouts" },
   { kind: "journal", label: "Journal" },
   { kind: "lesson", label: "Lessons" },
@@ -43,8 +42,8 @@ export function SearchDialog({ open, onOpenChange, onPick }: { open: boolean; on
   }, [q]);
 
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title="Search the calendar" description="Tasks, events, workouts, journal entries and lessons" shouldFilter={false}>
-      <CommandInput value={q} onValueChange={setQ} placeholder="Search tasks, events, workouts, journal, lessons…" />
+    <CommandDialog open={open} onOpenChange={onOpenChange} title="Search the calendar" description="Tasks, workouts, journal entries and lessons" shouldFilter={false}>
+      <CommandInput value={q} onValueChange={setQ} placeholder="Search tasks, workouts, journal, lessons…" />
       <CommandList>
         {pending && (
           <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground">

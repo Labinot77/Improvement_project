@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { BookOpen, CalendarDays, CalendarPlus, Dumbbell, ListChecks, NotebookPen, PanelRightOpen } from "lucide-react";
+import { BookOpen, CalendarDays, Dumbbell, ListChecks, NotebookPen, PanelRightOpen } from "lucide-react";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { longDate } from "@/app/calendar/data/main";
 import { useCreate } from "./useCreate";
@@ -23,9 +23,6 @@ export function DayMenu({ date, onOpenDay, onGoToDay, children }: { date: string
         <ContextMenuSeparator />
         <ContextMenuItem onSelect={() => create.task(date)}>
           <ListChecks /> New task
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={() => create.event(date)}>
-          <CalendarPlus /> New event
         </ContextMenuItem>
         <ContextMenuItem onSelect={() => create.workout(date)}>
           <Dumbbell /> New workout

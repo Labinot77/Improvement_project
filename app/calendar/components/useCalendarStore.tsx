@@ -4,8 +4,8 @@ import { createContext, useContext, useMemo, useOptimistic, useTransition, type 
 import { toast } from "sonner";
 import { syncFailed } from "@/lib/syncError";
 import { keepScroll } from "@/lib/keepScroll";
-import { itemsByDate } from "@/app/calendar/data/main";
-import { moveActivity, moveEvent, moveTask, removeEvent } from "@/app/calendar/actions/main";
+import { itemsByDate, shift, toDate } from "@/app/calendar/data/main";
+import { moveActivity, moveTask } from "@/app/calendar/actions/main";
 import { removeTask, setTaskCompleted } from "@/app/progress/actions/main";
 import { toggleRoutineCheck } from "@/app/progress/actions/routine";
 import { removeActivity } from "@/app/activity/actions/main";
@@ -19,19 +19,32 @@ import type { CalendarData, CalendarItem } from "@/types/calendar";
  */
 
 type Change =
-  | { type: "moveTask"; id: string; to: string; time?: string | null }
+  | { type: "moveTask"; id: string; from: string; to: string; time?: { start: string; end: string } }
   | { type: "toggleTask"; id: string; done: boolean }
   | { type: "deleteTask"; id: string }
   | { type: "toggleHabit"; id: string; date: string; done: boolean }
   | { type: "moveActivity"; id: string; to: string }
-  | { type: "deleteActivity"; id: string }
-  | { type: "moveEvent"; id: string; from: string; to: string; start?: string; end?: string | null }
-  | { type: "deleteEvent"; id: string; date: string; scope: "one" | "all" };
+  | { type: "deleteActivity"; id: string };
 
 function reduce(d: CalendarData, c: Change): CalendarData {
   switch (c.type) {
-    case "moveTask":
-      return { ...d, tasks: d.tasks.map((t) => (t.id === c.id ? { ...t, date: c.to, ...(c.time !== undefined ? { dueTime: c.time } : {}) } : t)) };
+    case "moveTask": {
+      // The whole task moves by the drag distance (a multi-day task keeps its length)
+      const days = Math.round((toDate(c.to).getTime() - toDate(c.from).getTime()) / 86_400_000);
+      return {
+        ...d,
+        tasks: d.tasks.map((t) =>
+          t.id === c.id
+            ? {
+                ...t,
+                date: shift(t.date, days),
+                endDate: t.endDate ? shift(t.endDate, days) : null,
+                ...(c.time ? { allDay: false, startTime: c.time.start, endTime: c.time.end } : {}),
+              }
+            : t,
+        ),
+      };
+    }
     case "toggleTask":
       return { ...d, tasks: d.tasks.map((t) => (t.id === c.id ? { ...t, completed: c.done } : t)) };
     case "deleteTask":
@@ -45,25 +58,6 @@ function reduce(d: CalendarData, c: Change): CalendarData {
       return { ...d, activities: d.activities.map((a) => (a.id === c.id ? { ...a, date: c.to } : a)) };
     case "deleteActivity":
       return { ...d, activities: d.activities.filter((a) => a.id !== c.id) };
-    case "moveEvent":
-      return {
-        ...d,
-        events: d.events.flatMap((e) => {
-          if (e.id !== c.id) return [e];
-          const timing = c.start ? { startTime: c.start, endTime: c.end ?? null } : {};
-          if (e.recurrence === "none") return [{ ...e, date: c.to, endDate: null, ...timing }];
-          // Repeating: this occurrence leaves the series and becomes its own event
-          return [
-            { ...e, exceptions: [...e.exceptions, c.from] },
-            { ...e, ...timing, id: `${e.id}~${c.to}`, date: c.to, endDate: null, recurrence: "none", recurrenceUntil: null, exceptions: [] },
-          ];
-        }),
-      };
-    case "deleteEvent":
-      return {
-        ...d,
-        events: d.events.flatMap((e) => (e.id !== c.id ? [e] : c.scope === "all" || e.recurrence === "none" ? [] : [{ ...e, exceptions: [...e.exceptions, c.date] }])),
-      };
   }
 }
 
@@ -71,12 +65,11 @@ type Store = {
   data: CalendarData;
   byDate: Map<string, CalendarItem[]>;
   pending: boolean;
-  moveItem: (item: CalendarItem, to: string, time?: { start: string; end: string | null }) => void;
+  moveItem: (item: CalendarItem, to: string, time?: { start: string; end: string }) => void;
   toggleTask: (id: string, done: boolean) => void;
   deleteTask: (id: string, title: string) => void;
   toggleHabit: (id: string, date: string, done: boolean) => void;
   deleteActivity: (id: string, title: string) => void;
-  deleteEventOccurrence: (id: string, date: string, scope: "one" | "all", title: string) => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -113,17 +106,13 @@ export function CalendarProvider({ data: server, children }: { data: CalendarDat
     moveItem(item, to, time) {
       if (item.date === to && !time) return;
       if (item.kind === "task" && !item.habit)
-        run({ type: "moveTask", id: item.id, to, time: time?.start }, () => moveTask(item.id, to, time ? time.start : undefined), "move the task");
+        run({ type: "moveTask", id: item.id, from: item.date, to, time }, () => moveTask(item.id, item.date, to, time), "move the task");
       else if (item.kind === "activity") run({ type: "moveActivity", id: item.id, to }, () => moveActivity(item.id, to), "move the workout");
-      else if (item.kind === "event")
-        run({ type: "moveEvent", id: item.id, from: item.date, to, start: time?.start, end: time?.end }, () => moveEvent(item.id, item.date, to, time), "move the event");
     },
     toggleTask: (id, done) => run({ type: "toggleTask", id, done }, () => setTaskCompleted(id, done), done ? "complete the task" : "reopen the task"),
     deleteTask: (id, title) => run({ type: "deleteTask", id }, () => removeTask(id), "delete the task", `Deleted “${title}”`),
     toggleHabit: (id, date, done) => run({ type: "toggleHabit", id, date, done }, () => toggleRoutineCheck(id, date, done), done ? "tick it off" : "untick it"),
     deleteActivity: (id, title) => run({ type: "deleteActivity", id }, () => removeActivity(id), "delete the workout", `Deleted “${title}”`),
-    deleteEventOccurrence: (id, date, scope, title) =>
-      run({ type: "deleteEvent", id, date, scope }, () => removeEvent(id, scope, date), "delete the event", scope === "all" ? `Deleted “${title}”` : "Removed that day"),
   };
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;

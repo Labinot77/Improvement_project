@@ -24,11 +24,17 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 export function RecipePreviewModal({ recipe, onSave, onDelete, onOpenChange }: RecipePreviewModalProps) {
-  const { open, closeAll } = useModal();
+  const { open } = useModal();
 
+  // The form opens on top of this preview; after saving, the preview closes too (it would be stale)
   function edit() {
-    onOpenChange(false); // close the preview, then open the form with the same onSave
-    open("recipe_form", { recipe, onSave });
+    open("recipe_form", {
+      recipe,
+      onSave: async (...args: Parameters<typeof onSave>) => {
+        await onSave(...args);
+        onOpenChange(false);
+      },
+    });
   }
 
   function remove() {
@@ -40,7 +46,7 @@ export function RecipePreviewModal({ recipe, onSave, onDelete, onOpenChange }: R
       destructive: true,
       onConfirm: async () => {
         await onDelete(recipe.id);
-        closeAll(); // closes the confirm dialog and this preview
+        onOpenChange(false); // the confirm closes itself; this closes the preview, nothing underneath
       },
     });
   }

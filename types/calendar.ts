@@ -6,36 +6,7 @@ import type { Lesson } from "@/types/lessons";
 import type { RoutineChecks, RoutineItem } from "@/types/Routine/routine";
 
 /** Calendar categories (filters, colours, legend) */
-export type CalendarKind = "task" | "activity" | "sleep" | "journal" | "lesson" | "event";
-
-export type Recurrence = "none" | "daily" | "weekly" | "monthly";
-
-/** A general event (calendar_events). Repeating events are one row + rules. */
-export interface CalendarEvent {
-  id: string;
-  title: string;
-  notes: string;
-  date: string; // first day (YYYY-MM-DD)
-  endDate: string | null; // multi-day all-day events
-  allDay: boolean;
-  startTime: string | null; // "HH:MM"
-  endTime: string | null;
-  recurrence: Recurrence;
-  recurrenceUntil: string | null;
-  exceptions: string[]; // dates removed or edited on their own
-}
-
-export interface EventInput {
-  title: string;
-  notes: string;
-  date: string;
-  endDate: string | null;
-  allDay: boolean;
-  startTime: string | null;
-  endTime: string | null;
-  recurrence: Recurrence;
-  recurrenceUntil: string | null;
-}
+export type CalendarKind = "task" | "activity" | "sleep" | "journal" | "lesson";
 
 /** Everything the calendar shows for a date range, straight from each section's own tables */
 export interface CalendarData {
@@ -46,7 +17,6 @@ export interface CalendarData {
   sleep: SleepEntry[];
   journal: JournalEntry[];
   lessons: Lesson[];
-  events: CalendarEvent[];
   routine: { items: RoutineItem[]; checks: RoutineChecks }; // weekly non-negotiables (repeat by weekday)
   error: string | null;
 }
@@ -69,8 +39,10 @@ export interface CalendarItem {
   meta?: string;
   /** Can be dragged to another date */
   movable?: boolean;
-  /** Part of a repeating series (events) or a weekly habit */
+  /** Weekly habit (repeats every week) */
   repeats?: boolean;
+  /** Multi-day task: which part of the span this day is */
+  span?: "start" | "middle" | "end";
   /** Weekly non-negotiable from To-do */
   habit?: boolean;
 }

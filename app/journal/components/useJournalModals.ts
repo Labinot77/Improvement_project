@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 // Open the journal form / preview modals wired to the server actions
 export function useJournalModals() {
-  const { open, closeAll } = useModal();
+  const { open } = useModal();
 
   const save = (id: string | null) => async (values: JournalFormValues) => {
     const res = await keepScroll(() => saveEntry(id, values));
@@ -31,11 +31,8 @@ export function useJournalModals() {
   const openPreview = (entry: JournalEntry) =>
     open("journal_preview", {
       entry,
-      // editing from the preview: close everything after saving so no stale preview stays open
-      onSave: async (values: JournalFormValues) => {
-        await save(entry.id)(values);
-        closeAll();
-      },
+      // Editing from the preview: the preview closes itself after saving (see Preview.edit)
+      onSave: (values: JournalFormValues) => save(entry.id)(values),
       onDelete: () => remove(entry.id),
     });
 

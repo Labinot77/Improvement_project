@@ -8,13 +8,14 @@ import { formatDay, moodOf, wordCount } from "@/constants/journal";
 import type { JournalEntry, JournalFormValues } from "@/types/journal";
 
 type Props = {
+  onOpenChange: (open: boolean) => void;
   entry: JournalEntry;
   onSave: (values: JournalFormValues) => Promise<void>;
   onDelete: () => Promise<void>;
 };
 
-export function JournalPreviewModal({ entry, onSave, onDelete }: Props) {
-  const { open, closeAll } = useModal();
+export function JournalPreviewModal({ onOpenChange, entry, onSave, onDelete }: Props) {
+  const { open } = useModal();
   const mood = moodOf(entry.mood);
 
   const stats = [
@@ -29,8 +30,16 @@ export function JournalPreviewModal({ entry, onSave, onDelete }: Props) {
     },
   ];
 
+  // Edit opens the form on top of this preview; after saving, the preview closes too
+  // (it would show the old text), returning to whatever was open underneath
   function edit() {
-    // open("journal_form", { entry, onSave });
+    open("journal_form", {
+      entry,
+      onSave: async (values) => {
+        await onSave(values);
+        onOpenChange(false);
+      },
+    });
   }
 
   function remove() {
@@ -43,7 +52,7 @@ export function JournalPreviewModal({ entry, onSave, onDelete }: Props) {
       destructive: true,
       onConfirm: async () => {
         await onDelete();
-        closeAll();
+        onOpenChange(false); // back to whatever was open underneath
       },
     });
   }

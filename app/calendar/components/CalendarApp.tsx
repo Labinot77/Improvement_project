@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { addMonths } from "date-fns";
 import {
   BookOpen,
-  CalendarPlus,
   ChevronLeft,
   ChevronRight,
   Dumbbell,
@@ -47,7 +46,7 @@ const SHORTCUTS: [string, string][] = [
   ["T", "Go to today"],
   ["← / →", "Previous / next period"],
   ["M W D A", "Month, week, day, agenda"],
-  ["N", "New event on the selected day"],
+  ["N", "New task on the selected day"],
   ["/", "Search"],
   ["?", "Show shortcuts"],
 ];
@@ -170,7 +169,7 @@ function CalendarInner({ data, initialView, initialDate, today }: { data: Calend
       else if (k === "t") go(today);
       else if (k === "arrowleft" || k === "j") go(step(view, date, -1));
       else if (k === "arrowright" || k === "k") go(step(view, date, 1));
-      else if (k === "n") create.event(date);
+      else if (k === "n") create.task(date);
       else if (k === "/") setSearchOpen(true);
       else if (e.key === "?") setHelpOpen(true);
       else return;
@@ -188,7 +187,7 @@ function CalendarInner({ data, initialView, initialDate, today }: { data: Calend
       <div className="min-w-0 space-y-4">
         {/* Header */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <div className="flex min-w-0 flex-1 items-center gap-2 max-md:basis-full">
+          <div className="flex min-w-0 items-center gap-2 max-md:basis-full md:shrink-0">
             <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight max-md:flex-1" aria-live="polite">
               {periodTitle(view, date)}
             </h1>
@@ -205,7 +204,7 @@ function CalendarInner({ data, initialView, initialDate, today }: { data: Calend
             </button>
           </div>
 
-          <div className="flex items-center gap-2 max-md:w-full">
+          <div className="flex items-center gap-2 max-md:w-full md:ml-auto">
             <Tabs value={view} onValueChange={(v) => go(date, v as CalendarView)}>
               <TabsList aria-label="Calendar view">
                 {VIEWS.map((v) => (
@@ -267,7 +266,7 @@ function CalendarInner({ data, initialView, initialDate, today }: { data: Calend
                       </div>
                     ))}
                   </dl>
-                  <p className="mt-3 text-xs text-muted-foreground">Right-click a day for more actions. Double-click the timeline to add an event at that time.</p>
+                  <p className="mt-3 text-xs text-muted-foreground">Right-click a day for more actions. Double-click the timeline to add a task at that time.</p>
                 </PopoverContent>
               </Popover>
 
@@ -285,9 +284,6 @@ function CalendarInner({ data, initialView, initialDate, today }: { data: Calend
                 <DropdownMenuContent align="end" className="min-w-52 rounded-xl border-border bg-popover p-1 shadow-pop">
                   <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">On {toDate(date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => create.event(date)} className="gap-2.5 rounded-lg py-2">
-                    <CalendarPlus className="size-4 text-muted-foreground" /> Event
-                  </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => create.task(date)} className="gap-2.5 rounded-lg py-2">
                     <ListChecks className="size-4 text-muted-foreground" /> Task
                   </DropdownMenuItem>

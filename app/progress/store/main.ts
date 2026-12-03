@@ -13,7 +13,10 @@ import type { ProgressStats, TodoTask } from "@/types/Progress/progress";
 
 type TaskRow = {
   priority?: number | null;
-  due_time?: string | null;
+  all_day?: boolean | null;
+  start_time?: string | null;
+  end_time?: string | null;
+  end_date?: string | null;
   id: string;
   title: string;
   description: string | null;
@@ -24,6 +27,23 @@ type TaskRow = {
 
 type DayRow = { date: string; tasks: TaskRow[] | null };
 
+const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : null);
+
+/** Scheduling fields of a task row (older rows without times are all-day) */
+export function scheduleOf(r: Pick<TaskRow, "priority" | "all_day" | "start_time" | "end_time" | "end_date">) {
+  const timed = r.all_day === false && !!r.start_time && !!r.end_time;
+  return {
+    priority: r.priority ?? null,
+    allDay: !timed,
+    startTime: timed ? hhmm(r.start_time) : null,
+    endTime: timed ? hhmm(r.end_time) : null,
+    endDate: r.end_date ?? null,
+  };
+}
+
+/** Columns for a task, shared by To-do, the overview and the calendar */
+export const TASK_COLUMNS = "id, title, description, category, completed, created_at, priority, all_day, start_time, end_time, end_date";
+
 // DB row -> TodoTask
 function toTask(date: string, r: TaskRow): TodoTask {
   return {
@@ -33,8 +53,7 @@ function toTask(date: string, r: TaskRow): TodoTask {
     category: r.category ?? DEFAULT_CATEGORY,
     completed: !!r.completed,
     date,
-    priority: r.priority ?? null,
-    dueTime: r.due_time ? r.due_time.slice(0, 5) : null,
+    ...scheduleOf(r),
   };
 }
 
@@ -68,7 +87,7 @@ export async function getTodosData(): Promise<TodosData> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("days")
-    .select("date, tasks(id, title, description, category, completed, created_at, priority, due_time)")
+    .select(`date, tasks(${TASK_COLUMNS})`)
     .eq("user_id", user.id)
     .gte("date", formatDate(subDays(new Date(), 366)))
     .order("date");
@@ -120,7 +139,20 @@ async function ensureDay(date: string) {
   return created.id as string;
 }
 
-type TaskFields = Pick<TodoTask, "date" | "title" | "description" | "category"> & Pick<TodoTask, "priority" | "dueTime">;
+type TaskFields = Pick<TodoTask, "date" | "title" | "description" | "category"> &
+  Pick<TodoTask, "priority" | "allDay" | "startTime" | "endTime" | "endDate">;
+
+// TodoTask schedule -> columns (all-day clears the times)
+function scheduleRow(t: Partial<TaskFields>) {
+  const row: Record<string, unknown> = {};
+  if (t.allDay !== undefined) {
+    row.all_day = t.allDay;
+    row.start_time = t.allDay ? null : (t.startTime ?? null);
+    row.end_time = t.allDay ? null : (t.endTime ?? null);
+  }
+  if (t.endDate !== undefined) row.end_date = t.endDate;
+  return row;
+}
 
 // Insert a task on a date
 export async function insertTask(task: TaskFields) {
@@ -132,7 +164,7 @@ export async function insertTask(task: TaskFields) {
     description: task.description,
     category: task.category,
     priority: task.priority ?? null,
-    due_time: task.dueTime ?? null,
+    ...scheduleRow({ allDay: task.allDay ?? true, startTime: task.startTime, endTime: task.endTime, endDate: task.endDate ?? null }),
     completed: false,
   });
   if (error) throw new Error(error.message);
@@ -147,7 +179,7 @@ export async function updateTask(id: string, patch: Partial<TaskFields>) {
   if (patch.description !== undefined) row.description = patch.description;
   if (patch.category !== undefined) row.category = patch.category;
   if (patch.priority !== undefined) row.priority = patch.priority;
-  if (patch.dueTime !== undefined) row.due_time = patch.dueTime;
+  Object.assign(row, scheduleRow(patch));
   const { data, error } = await supabase.from("tasks").update(row).eq("id", id).select("id");
   if (error) throw new Error(error.message);
   if (!data?.length) throw new Error("That task no longer exists");
@@ -165,4 +197,14 @@ export async function deleteTask(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("tasks").delete().eq("id", id);
   if (error) throw new Error(error.message);
+}
+
+/** A task's current date and end date (to move it without changing its length) */
+export async function getTaskSpan(id: string): Promise<{ date: string; endDate: string | null } | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("tasks").select("end_date, days(date)").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  const day = Array.isArray(data.days) ? data.days[0] : (data.days as { date: string } | null);
+  return day ? { date: day.date, endDate: data.end_date } : null;
 }

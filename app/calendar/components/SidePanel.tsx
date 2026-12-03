@@ -90,14 +90,14 @@ type Props = {
 export function SidePanel({ date, today, visible, onToggle, onOnly, onPick, onOpenDay }: Props) {
   const { byDate } = useCalendar();
   const todayItems = (byDate.get(today) ?? []).filter((i) => visible.has(i.kind) && !i.habit);
-  // Focus: open to-dos (high priority first) and today's events
+  // Focus: today's open tasks, high priority and timed ones first
   const focus = todayItems
-    .filter((i) => (i.kind === "task" && !i.done) || i.kind === "event")
+    .filter((i) => i.kind === "task" && !i.done)
     .sort((a, b) => (a.priority ?? 9) - (b.priority ?? 9) || (a.start ?? "99").localeCompare(b.start ?? "99"))
     .slice(0, 6);
-  // Upcoming: the next 7 days' events and open tasks (from what's loaded)
+  // Upcoming: open tasks in the next 7 days (from what's loaded; a multi-day task once)
   const upcoming = datesBetween(shift(today, 1), shift(today, 7))
-    .flatMap((d) => (byDate.get(d) ?? []).filter((i) => visible.has(i.kind) && ((i.kind === "task" && !i.done && !i.habit) || i.kind === "event")))
+    .flatMap((d) => (byDate.get(d) ?? []).filter((i) => visible.has(i.kind) && i.kind === "task" && !i.done && !i.habit && (!i.span || i.span === "start")))
     .slice(0, 6);
 
   return (
@@ -141,7 +141,7 @@ export function SidePanel({ date, today, visible, onToggle, onOnly, onPick, onOp
             ))}
           </ul>
         ) : (
-          <p className="mt-1.5 text-sm text-muted-foreground">No events or tasks in the next 7 days.</p>
+          <p className="mt-1.5 text-sm text-muted-foreground">No tasks in the next 7 days.</p>
         )}
       </section>
 

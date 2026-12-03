@@ -10,8 +10,8 @@ export function useCreate() {
   const { open } = useModal();
   const journal = useJournalModals();
   return {
-    task: (date: string) => open("progress_create", { date }),
-    event: (date: string) => open("event_form", { date }),
+    /** New task; with `start` it's a timed task beginning then (one hour long, editable) */
+    task: (date: string, start?: string) => open("progress_create", { date, start }),
     workout: (date: string) => open("workout_form", { date }),
     sleep: (date: string) => open("sleep_form", { date }),
     journal: (date: string) => journal.openForm({ date }),

@@ -10,6 +10,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useModal } from "@/providers/Modalprovider";
+
+// "09:00–10:00" for timed tasks, "until Fri 5" for multi-day ones; nothing for plain all-day tasks
+function timeOf(t: { allDay?: boolean; startTime?: string | null; endTime?: string | null; endDate?: string | null; date: string }) {
+  const time = t.allDay === false && t.startTime && t.endTime ? `${t.startTime}–${t.endTime}` : null;
+  const until = t.endDate && t.endDate > t.date ? `until ${new Date(`${t.endDate}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })}` : null;
+  return [time, until].filter(Boolean).join(" ") || null;
+}
 import type { TodoTask } from "@/types/Progress/progress";
 
 // "Mon, Nov 24"
@@ -103,9 +110,9 @@ export function TaskList({ tasks, onToggle, onRemove, showDate = false }: Props)
               >
                 {t.title}
               </p>
-              {(showDate || t.description) && (
+              {(showDate || t.description || timeOf(t)) && (
                 <p className="truncate text-sm text-muted-foreground/75">
-                  {[showDate ? shortDate(t.date) : null, t.description].filter(Boolean).join(" · ")}
+                  {[showDate ? shortDate(t.date) : null, timeOf(t), t.description].filter(Boolean).join(" · ")}
                 </p>
               )}
             </div>
@@ -126,17 +133,16 @@ export function TaskList({ tasks, onToggle, onRemove, showDate = false }: Props)
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-40 rounded-xl">
+                <DropdownMenuItem onSelect={() => open("progress_create", { task: t })} className="gap-2">
+                  <Pencil className="size-4" />
+                  Edit
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={() => confirmDelete(t)}
                   className="gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
                 >
                   <Trash2 className="size-4" />
                   Delete
-                </DropdownMenuItem>
-                {/* TODO: edit modal not implemented yet */}
-                <DropdownMenuItem disabled className="gap-2">
-                  <Pencil className="size-4" />
-                  Edit
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

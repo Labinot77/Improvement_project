@@ -1,3 +1,4 @@
+-- Superseded by tasks_schedule.sql (calendar_events was folded into tasks and dropped).
 -- Calendar: general events, plus optional priority and time on tasks.
 -- Existing rows and queries are unaffected (new columns are nullable).
 
