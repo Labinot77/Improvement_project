@@ -1,5 +1,6 @@
 "use client";
 
+import { useReducedMotionPref } from "@/lib/motionPref";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import { MOODS, moodOf } from "@/constants/journal";
@@ -28,6 +29,7 @@ function MoodTip({ active, payload }: { active?: boolean; payload?: { payload: R
 
 // Mood over recent entries (1 = rough … 5 = great)
 export function MoodChart({ rows }: { rows: Row[] }) {
+  const animate = !useReducedMotionPref(); // charts grow in unless motion is reduced
   const data = rows.map((r) => ({
     ...r,
     value: SCORE[r.mood],
@@ -56,7 +58,7 @@ export function MoodChart({ rows }: { rows: Row[] }) {
           tickLine={false}
         />
         <ChartTooltip content={<MoodTip />} />
-        <Area type="monotone" dataKey="value" stroke="var(--color-value)" fill="url(#moodFill)" strokeWidth={2} />
+        <Area isAnimationActive={animate} type="monotone" dataKey="value" stroke="var(--color-value)" fill="url(#moodFill)" strokeWidth={2} />
       </AreaChart>
     </ChartContainer>
   );

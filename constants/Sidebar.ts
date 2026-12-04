@@ -1,4 +1,4 @@
-import { Activity, BookOpen, CalendarDays, LayoutGrid, ListChecks, Moon, NotebookPen, UtensilsCrossed } from "lucide-react";
+import { Activity, BookOpen, CalendarDays, CandlestickChart, LayoutGrid, ListChecks, Moon, NotebookPen, UtensilsCrossed } from "lucide-react";
 
 // Sidebar sections, grouped the way they show in the sidebar
 export const NAV_GROUPS = [
@@ -24,6 +24,10 @@ export const NAV_GROUPS = [
       { title: "Physical Activity", href: "/activity", icon: Activity },
       { title: "Recipes", href: "/recipes", icon: UtensilsCrossed },
     ],
+  },
+  {
+    label: "Markets",
+    items: [{ title: "Trading Journal", href: "/trading", icon: CandlestickChart }],
   },
 ];
 

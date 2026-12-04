@@ -1,5 +1,6 @@
 "use client";
 
+import { useReducedMotionPref } from "@/lib/motionPref";
 import { Bar, BarChart, Cell, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { ACCENT, CARD } from "@/constants/progress/template";
@@ -9,6 +10,7 @@ const config = { rate: { label: "Avg. completion %", color: ACCENT } } satisfies
 
 // Average completion by weekday, best day highlighted
 export function WeekdayRhythm({ weekdays }: { weekdays: WeekdayStat[] }) {
+  const animate = !useReducedMotionPref(); // charts grow in unless motion is reduced
   const best = weekdays.reduce((a, b) => (b.rate > a.rate ? b : a), weekdays[0]);
   const hasData = weekdays.some((w) => w.days > 0);
 
@@ -25,7 +27,7 @@ export function WeekdayRhythm({ weekdays }: { weekdays: WeekdayStat[] }) {
             <XAxis dataKey="label" tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} axisLine={false} tickLine={false} />
             <YAxis domain={[0, 100]} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}%`} />
             <ChartTooltip cursor={{ fill: "color-mix(in oklab, var(--foreground) 5%, transparent)" }} content={<ChartTooltipContent />} />
-            <Bar dataKey="rate" radius={[6, 6, 6, 6]} fill="var(--color-rate)">
+            <Bar isAnimationActive={animate} dataKey="rate" radius={[6, 6, 6, 6]} fill="var(--color-rate)">
               {weekdays.map((w) => (
                 <Cell key={w.label} fillOpacity={w.label === best.label ? 1 : 0.35} />
               ))}

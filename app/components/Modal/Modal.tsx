@@ -271,7 +271,7 @@ function KeyboardInset() {
       // Wait for the keyboard to finish opening, then bring the field into the visible part
       window.setTimeout(() => {
         update();
-        el.scrollIntoView({ block: "center", behavior: "smooth" });
+        el.scrollIntoView({ block: "center", behavior: document.documentElement.dataset.motion === "reduce" ? "auto" : "smooth" });
       }, 300);
     };
     update();

@@ -147,6 +147,10 @@ body {
   --cal-journal: #b07a2a; /* warm amber */
   --cal-lesson: #3d8a83; /* teal */
   --cal-habit: #4d6a2c; /* deep moss: must-dos */
+  --trade-win: #2e8a57;
+  --trade-loss: #c4473d;
+  --trade-be: #7d8478;
+  --trade-accent: #3a6bb0;
   --cal-occasion: #b4506f; /* rose: dates to remember */
 
   --radius: 0.625rem; /* lg 10px · xl 14px */
@@ -222,6 +226,10 @@ body {
   --cal-journal: #e8b86a;
   --cal-lesson: #6fd1c4;
   --cal-habit: #d4ef8a;
+  --trade-win: #74d69a;
+  --trade-loss: #f2867c;
+  --trade-be: #a7ad9f;
+  --trade-accent: #8fb5f2;
   --cal-occasion: #f29ab6;
 
   --sidebar: #141913;
@@ -273,7 +281,7 @@ body {
   animation:
     skeleton-in 240ms ease-out 150ms both,
     skeleton-pulse 2.2s ease-in-out 400ms infinite;
-  @media (prefers-reduced-motion: reduce) {
+  :root[data-motion="reduce"] & {
     animation: none;
   }
 }
@@ -407,13 +415,29 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
   transition: background-color 200ms ease, border-color 200ms ease, color 120ms ease !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
+/*
+ * Reduced motion (Settings → Motion; "Automatic" follows the device setting).
+ * Movement is removed: no keyframe animations, slides, scales or smooth scrolling.
+ * Colour and opacity changes stay as short fades, so hover/press/focus feedback is kept.
+ * JS animations (Motion) are reduced by <MotionConfig> in ThemeProvider.
+ */
+:root[data-motion="reduce"] {
+  scroll-behavior: auto !important;
+}
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+/* Feedback that isn't movement: keep a quick fade on colour and opacity */
+:root[data-motion="reduce"] :is(a, button, [role="button"], [role="radio"], [role="tab"], [role="menuitem"], input, textarea, select, label) {
+  transition-property: color, background-color, border-color, outline-color, box-shadow, opacity !important;
+  transition-duration: 120ms !important;
 }
 
 /* Grid children may shrink below their content (charts otherwise force sideways scrolling on phones) */
@@ -473,4 +497,10 @@ body {
     user-select: none;
     -webkit-touch-callout: none;
   }
+}
+
+/* Slim scrollbar for panels that scroll on their own */
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent) transparent;
 }

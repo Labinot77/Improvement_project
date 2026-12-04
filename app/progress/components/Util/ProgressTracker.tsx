@@ -1,5 +1,6 @@
 "use client";
 
+import { useReducedMotionPref } from "@/lib/motionPref";
 import { AnimatePresence, motion, useSpring, useTransform } from "motion/react";
 import { FADE, GROW } from "@/lib/motion";
 import { useEffect, useRef, useState } from "react";
@@ -54,9 +55,11 @@ export default function ProgressTracker() {
   const [burst, setBurst] = useState(0);
   const wasComplete = useRef(complete);
 
+  const reduced = useReducedMotionPref();
   useEffect(() => {
-    progress.set(pct);
-  }, [pct, progress]);
+    if (reduced) progress.jump(pct);
+    else progress.set(pct);
+  }, [pct, progress, reduced]);
 
   useEffect(() => {
     if (complete && !wasComplete.current) setBurst((b) => b + 1);

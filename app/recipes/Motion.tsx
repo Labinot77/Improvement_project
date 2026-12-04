@@ -10,7 +10,7 @@ import { FADE, SPRING } from "@/lib/motion";
 
 export function MotionList({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig>
       <ul className={className}>
         <AnimatePresence initial={false}>{children}</AnimatePresence>
       </ul>

@@ -72,7 +72,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
     setState((s) => ({ ...s, page: p }));
     // Bring the top of the grid into view if it's scrolled past
     const top = topRef.current?.getBoundingClientRect().top ?? 0;
-    if (top < 0) topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (top < 0) topRef.current?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" ? "auto" : "smooth", block: "start" });
   }
 
   // "/" focuses search, ← → flip pages (when not typing)
@@ -91,7 +91,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
   });
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig>
       <section aria-label="Your recipes" className="scroll-mt-20" ref={topRef}>
         {/* Toolbar */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">

@@ -348,7 +348,8 @@ function CalendarInner({ data, initialView, initialDate, today }: { data: Calend
         </div>
       </div>
 
-      <div className="max-xl:hidden xl:sticky xl:top-20">
+      {/* Desktop side panel: stays in view and scrolls on its own (the page scroll belongs to the calendar) */}
+      <div className="scrollbar-thin max-xl:hidden xl:sticky xl:top-20 xl:-mr-2 xl:max-h-[calc(100dvh-6.5rem)] xl:overflow-y-auto xl:overscroll-contain xl:pb-1 xl:pr-2">
         <SidePanel date={date} today={today} visible={visible} onToggle={toggleKind} onOnly={onlyKind} onPick={(d) => go(d)} onOpenDay={openDayAt} onManageOccasions={() => setOccasionsOpen(true)} />
       </div>
 

@@ -4,13 +4,15 @@ import { ThemeProvider as NextThemes, useTheme } from "next-themes";
 import { MotionConfig } from "motion/react";
 import { SPRING } from "@/lib/motion";
 import type { ReactNode } from "react";
+import { useMotionPref } from "@/lib/motionPref";
 
 // Light / dark / system, stored per browser (the class goes on <html>).
-// Motion animations follow the system "reduce motion" setting everywhere.
+// Motion animations follow the Motion setting (auto = the device's "reduce motion").
 export function ThemeProvider({ children }: { children: ReactNode }) {
+  const motion = useMotionPref();
   return (
     <NextThemes attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange={false}>
-      <MotionConfig reducedMotion="user" transition={SPRING}>
+      <MotionConfig reducedMotion={motion === "reduced" ? "always" : motion === "full" ? "never" : "user"} transition={SPRING}>
         {children}
       </MotionConfig>
     </NextThemes>

@@ -13,6 +13,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TabBar } from "./components/layout/TabBar";
 import { OfflineBanner, ServiceWorker } from "./components/layout/AppShell";
 import { PullToRefresh } from "./components/layout/PullToRefresh";
+import { MOTION_SCRIPT } from "@/lib/motionPref";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -69,6 +70,10 @@ export default async function RootLayout({
       suppressHydrationWarning // next-themes sets the theme class before React loads
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        {/* Motion setting, applied before the first paint */}
+        <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
+      </head>
       <body className="min-h-dvh bg-background text-foreground">
         <ThemeProvider>
           <TooltipProvider>

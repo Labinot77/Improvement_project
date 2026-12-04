@@ -7,7 +7,7 @@ import type { JournalFilter } from "@/types/journal";
 import { PAGE_SIZE, getEntriesPage } from "./store/main";
 import { JournalButton } from "./components/Button";
 import { MoodChip } from "./components/MoodChips";
-import { MotionItem, MotionList } from "./components/Motion";
+import { MotionItem, MotionMasonry } from "./components/Motion";
 
 type Search = { filter?: string; q?: string; page?: string };
 
@@ -32,7 +32,7 @@ async function Entries({ filter, q, page }: { filter: JournalFilter; q: string; 
           </p>
         </div>
       ) : (
-        <MotionList className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <MotionMasonry>
           {entries.map((e) => (
             <MotionItem key={e.id} className="flex">
               <JournalButton
@@ -44,7 +44,7 @@ async function Entries({ filter, q, page }: { filter: JournalFilter; q: string; 
                   <MoodChip mood={e.mood} />
                 </span>
                 {e.prompt && <span className="mt-3 line-clamp-1 block text-xs italic text-muted-foreground">{e.prompt}</span>}
-                <span className="mt-3 line-clamp-5 block flex-1 text-sm leading-relaxed text-foreground/80">{e.content}</span>
+                <span className="mt-3 line-clamp-[9] block break-words text-sm leading-relaxed text-foreground/80">{e.content}</span>
                 <span className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
                   {wordCount(e.content)} words
                   <span className="text-brand opacity-0 transition group-hover:opacity-100">Open →</span>
@@ -52,7 +52,7 @@ async function Entries({ filter, q, page }: { filter: JournalFilter; q: string; 
               </JournalButton>
             </MotionItem>
           ))}
-        </MotionList>
+        </MotionMasonry>
       )}
 
       <UrlPagination

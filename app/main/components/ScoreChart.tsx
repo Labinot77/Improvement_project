@@ -1,5 +1,6 @@
 "use client";
 
+import { useReducedMotionPref } from "@/lib/motionPref";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { AXIS_TICK, CARD, GRID_STROKE } from "@/constants/ui";
@@ -19,6 +20,7 @@ type Props = { days: DayFacts[]; avg: number | null; selected: string; onSelect:
 
 // Daily score bars; tap a day to see what made it up
 export function ScoreChart({ days, avg, selected, onSelect }: Props) {
+  const animate = !useReducedMotionPref(); // charts grow in unless motion is reduced
   const data = days.map((d) => ({
     ...d,
     label: new Date(`${d.date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
@@ -38,7 +40,7 @@ export function ScoreChart({ days, avg, selected, onSelect }: Props) {
           <YAxis domain={[0, 100]} tick={AXIS_TICK} axisLine={false} tickLine={false} />
           {avg !== null && <ReferenceLine y={avg} stroke="var(--primary)" strokeDasharray="4 4" strokeOpacity={0.5} />}
           <ChartTooltip cursor={{ fill: "color-mix(in oklab, var(--foreground) 5%, transparent)" }} content={<ChartTooltipContent hideIndicator />} />
-          <Bar
+          <Bar isAnimationActive={animate}
             dataKey="value"
             radius={[6, 6, 2, 2]}
             className="cursor-pointer"

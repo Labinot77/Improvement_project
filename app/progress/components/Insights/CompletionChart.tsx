@@ -1,5 +1,6 @@
 "use client";
 
+import { useReducedMotionPref } from "@/lib/motionPref";
 import { useMemo, useState } from "react";
 import { Bar, CartesianGrid, Cell, ComposedChart, Line, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -21,6 +22,7 @@ type Props = {
 
 // Daily done vs open bars with completion-rate line; click a bar to inspect the day
 export function CompletionChart({ days, selected, onSelect }: Props) {
+  const animate = !useReducedMotionPref(); // charts grow in unless motion is reduced
   const [range, setRange] = useState<number>(CHART_RANGES[1]);
 
   const data = useMemo(
@@ -78,7 +80,7 @@ export function CompletionChart({ days, selected, onSelect }: Props) {
           <YAxis yAxisId="count" allowDecimals={false} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} axisLine={false} tickLine={false} />
           <YAxis yAxisId="rate" orientation="right" domain={[0, 100]} hide />
           <ChartTooltip cursor={{ fill: "color-mix(in oklab, var(--foreground) 5%, transparent)" }} content={<ChartTooltipContent />} />
-          <Bar
+          <Bar isAnimationActive={animate}
             yAxisId="count"
             dataKey="done"
             stackId="tasks"
@@ -90,7 +92,7 @@ export function CompletionChart({ days, selected, onSelect }: Props) {
               <Cell key={d.date} fillOpacity={d.date === selected ? 1 : 0.7} />
             ))}
           </Bar>
-          <Bar
+          <Bar isAnimationActive={animate}
             yAxisId="count"
             dataKey="open"
             stackId="tasks"
@@ -99,7 +101,7 @@ export function CompletionChart({ days, selected, onSelect }: Props) {
             className="cursor-pointer"
             onClick={(d) => onSelect((d.payload as { date: string }).date)}
           />
-          <Line
+          <Line isAnimationActive={animate}
             yAxisId="rate"
             dataKey="rate"
             type="monotone"

@@ -2,6 +2,7 @@
 
 import { useOptimistic, useTransition } from "react";
 import { syncFailed } from "@/lib/syncError";
+import { Masonry } from "@/app/components/Masonry";
 import { AnimatePresence, motion } from "motion/react";
 import { FADE } from "@/lib/motion";
 import type { Lesson } from "@/types/lessons";
@@ -41,8 +42,17 @@ export function LessonList({ lessons, emptyText }: Props) {
     );
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 xl:gap-5">
-      <AnimatePresence initial={false} mode="popLayout">
+    // Masonry: each card as tall as its own text, no empty space under short ones
+    <Masonry
+      columns={{ base: 1, sm: 2, xl: 3 }}
+      className="gap-4 xl:gap-5"
+      columnClassName="gap-4 xl:gap-5"
+      wrapColumn={(col) => (
+        <AnimatePresence initial={false} mode="popLayout">
+          {col}
+        </AnimatePresence>
+      )}
+    >
         {items.map((lesson) => (
           <motion.div
             key={lesson.id}
@@ -55,7 +65,6 @@ export function LessonList({ lessons, emptyText }: Props) {
             <LessonCard lesson={lesson} onUpdate={updateLesson} onDelete={() => deleteLesson(lesson.id)} />
           </motion.div>
         ))}
-      </AnimatePresence>
-    </div>
+    </Masonry>
   );
 }

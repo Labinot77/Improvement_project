@@ -1,5 +1,6 @@
 "use client";
 
+import { useReducedMotionPref } from "@/lib/motionPref";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { FADE } from "@/lib/motion";
@@ -33,6 +34,7 @@ function nights(entries: SleepEntry[], days: number) {
 
 /** Weekly / monthly duration chart for the sleep page. */
 export function SleepChart({ entries }: { entries: SleepEntry[] }) {
+  const animate = !useReducedMotionPref(); // charts grow in unless motion is reduced
   const [range, setRange] = useState<Range>("week");
   const data = nights(entries, RANGE[range]);
   const logged = data.filter((d) => d.hours !== null).map((d) => d.hours as number);
@@ -92,7 +94,7 @@ export function SleepChart({ entries }: { entries: SleepEntry[] }) {
                   />
                 }
               />
-              <Bar dataKey="hours" radius={[5, 5, 2, 2]} fill="var(--color-hours)" maxBarSize={range === "week" ? 44 : 18}>
+              <Bar isAnimationActive={animate} dataKey="hours" radius={[5, 5, 2, 2]} fill="var(--color-hours)" maxBarSize={range === "week" ? 44 : 18}>
                 {data.map((d) => (
                   <Cell key={d.date} fillOpacity={d.hours !== null && d.hours >= TARGET_HOURS ? 1 : 0.45} />
                 ))}

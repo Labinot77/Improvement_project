@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { BookOpen, CalendarDays, ChevronRight, Ellipsis, Home, ListChecks, Moon, NotebookPen, Activity, Settings, UtensilsCrossed } from "lucide-react";
+import { BookOpen, CalendarDays, CandlestickChart, ChevronRight, Ellipsis, Home, ListChecks, Moon, NotebookPen, Activity, Settings, UtensilsCrossed } from "lucide-react";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { ThemeToggle } from "./ThemeToggle";
 import { SPRING } from "@/lib/motion";
@@ -19,6 +19,7 @@ const TABS = [
 ];
 const MORE = [
   { title: "Calendar", href: "/calendar", icon: CalendarDays, hint: "Your whole life, by date" },
+  { title: "Trading Journal", href: "/trading", icon: CandlestickChart, hint: "Trades, stats and reviews" },
   { title: "Sleep", href: "/sleep", icon: Moon, hint: "Nightly log and trends" },
   { title: "Recipes", href: "/recipes", icon: UtensilsCrossed, hint: "Collection and meal plan" },
   { title: "Lessons Learned", href: "/lessons", icon: BookOpen, hint: "What life teaches you" },

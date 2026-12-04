@@ -21,7 +21,7 @@ export function LessonCard({ lesson, onUpdate, onDelete }: Props) {
 
   return (
     <article
-      className="flex h-full flex-col rounded-xl border border-border bg-card p-6"
+      className="flex flex-col rounded-xl border border-border bg-card p-6"
       onClick={() => open("lesson_preview", { lesson })}
     >
       <div className="flex items-start justify-between gap-4">
@@ -103,11 +103,11 @@ export function LessonCard({ lesson, onUpdate, onDelete }: Props) {
 
       <h3 className="mt-5 text-xl font-medium leading-snug">{lesson.title}</h3>
 
-      <p className="mt-3 line-clamp-3 whitespace-pre-wrap leading-relaxed text-muted-foreground">
+      <p className="mt-3 line-clamp-[8] whitespace-pre-wrap break-words leading-relaxed text-muted-foreground">
         {lesson.body || "No description added."}
       </p>
 
-      <p className="mt-auto pt-6 text-sm text-muted-foreground">
+      <p className="pt-5 text-sm text-muted-foreground">
         {new Date(`${lesson.date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
       </p>
     </article>

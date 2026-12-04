@@ -1,5 +1,6 @@
 "use client";
 
+import { useReducedMotionPref } from "@/lib/motionPref";
 import { useMemo, useState } from "react";
 import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -16,6 +17,7 @@ const config = {
 
 // Pick an exercise, see estimated 1RM and top set over time
 export function StrengthChart({ activities, exercises }: { activities: Activity[]; exercises: string[] }) {
+  const animate = !useReducedMotionPref(); // charts grow in unless motion is reduced
   const [exercise, setExercise] = useState(exercises[0] ?? "");
   const data = useMemo(() => exerciseHistory(activities, exercise), [activities, exercise]);
   const first = data[0]?.e1rm;
@@ -58,8 +60,8 @@ export function StrengthChart({ activities, exercises }: { activities: Activity[
             <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} minTickGap={16} />
             <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} domain={["dataMin - 10", "dataMax + 5"]} />
             <ChartTooltip content={<ChartTooltipContent />} />
-            <Bar dataKey="topWeight" fill="var(--color-topWeight)" radius={[6, 6, 0, 0]} />
-            <Line dataKey="e1rm" type="monotone" stroke="var(--color-e1rm)" strokeWidth={2.5} dot={{ r: 3, fill: ACTIVITY_COLOR }} />
+            <Bar isAnimationActive={animate} dataKey="topWeight" fill="var(--color-topWeight)" radius={[6, 6, 0, 0]} />
+            <Line isAnimationActive={animate} dataKey="e1rm" type="monotone" stroke="var(--color-e1rm)" strokeWidth={2.5} dot={{ r: 3, fill: ACTIVITY_COLOR }} />
           </ComposedChart>
         </ChartContainer>
       )}

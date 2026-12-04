@@ -1,5 +1,6 @@
 "use client";
 
+import { useReducedMotionPref } from "@/lib/motionPref";
 import { useState } from "react";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -12,6 +13,7 @@ const config = Object.fromEntries(KEYS.map((k) => [k, { label: PILLARS[k].label,
 
 // 7-day rolling line per area; tap a chip to hide or show it
 export function PillarTrend({ rows }: { rows: ReturnType<typeof pillarTrend> }) {
+  const animate = !useReducedMotionPref(); // charts grow in unless motion is reduced
   const [hidden, setHidden] = useState<Set<PillarKey>>(new Set());
 
   // Show/hide one line
@@ -54,7 +56,7 @@ export function PillarTrend({ rows }: { rows: ReturnType<typeof pillarTrend> }) 
           <YAxis domain={[0, 100]} tick={AXIS_TICK} axisLine={false} tickLine={false} />
           <ChartTooltip content={<ChartTooltipContent />} />
           {KEYS.filter((k) => !hidden.has(k)).map((k) => (
-            <Line key={k} dataKey={k} type="monotone" stroke={`var(--color-${k})`} strokeWidth={2} dot={false} connectNulls />
+            <Line isAnimationActive={animate} key={k} dataKey={k} type="monotone" stroke={`var(--color-${k})`} strokeWidth={2} dot={false} connectNulls />
           ))}
         </LineChart>
       </ChartContainer>

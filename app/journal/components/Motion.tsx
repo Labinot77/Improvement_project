@@ -1,21 +1,24 @@
 "use client";
 
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { FADE } from "@/lib/motion";
+import { Masonry } from "@/app/components/Masonry";
 
-export function MotionList({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
+/** Journal cards in a masonry layout: each card as tall as its own text */
+export function MotionMasonry({ children }: { children: React.ReactNode }) {
   return (
-    <MotionConfig reducedMotion="user">
-      <ul className={className}>
-        <AnimatePresence initial={false}>{children}</AnimatePresence>
-      </ul>
-    </MotionConfig>
+    <Masonry
+      columns={{ base: 1, sm: 2, xl: 3, "2xl": 4 }}
+      className="gap-4"
+      columnClassName="gap-4"
+      wrapColumn={(col) => (
+        <ul className="flex flex-col gap-4">
+          <AnimatePresence initial={false}>{col}</AnimatePresence>
+        </ul>
+      )}
+    >
+      {children}
+    </Masonry>
   );
 }
 

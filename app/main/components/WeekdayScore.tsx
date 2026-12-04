@@ -1,5 +1,6 @@
 "use client";
 
+import { useReducedMotionPref } from "@/lib/motionPref";
 import { Bar, BarChart, Cell, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { AXIS_TICK, CARD } from "@/constants/ui";
@@ -9,6 +10,7 @@ const config = { score: { label: "Avg score", color: "var(--primary)" } } satisf
 
 // Average day score per weekday, best day highlighted
 export function WeekdayScore({ rows }: { rows: ReturnType<typeof weekdayScores> }) {
+  const animate = !useReducedMotionPref(); // charts grow in unless motion is reduced
   const best = rows.reduce((a, b) => (b.score > a.score ? b : a), rows[0]);
   return (
     <section className={`${CARD} p-6 sm:p-8`}>
@@ -21,7 +23,7 @@ export function WeekdayScore({ rows }: { rows: ReturnType<typeof weekdayScores> 
           <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} />
           <YAxis domain={[0, 100]} tick={AXIS_TICK} axisLine={false} tickLine={false} />
           <ChartTooltip cursor={{ fill: "color-mix(in oklab, var(--foreground) 5%, transparent)" }} content={<ChartTooltipContent />} />
-          <Bar dataKey="score" radius={[8, 8, 8, 8]} fill="var(--color-score)">
+          <Bar isAnimationActive={animate} dataKey="score" radius={[8, 8, 8, 8]} fill="var(--color-score)">
             {rows.map((r) => (
               <Cell key={r.label} fillOpacity={r.label === best.label ? 1 : 0.35} />
             ))}

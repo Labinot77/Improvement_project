@@ -9,6 +9,7 @@ import { APP_NAME, NAV } from "@/constants/Sidebar";
 import { TARGET_HOURS } from "@/constants/sleep/main";
 import { WEEKLY_GOAL } from "@/constants/fitness";
 import { ResetLocal } from "./components/ResetLocal";
+import { MotionToggle } from "./components/MotionToggle";
 import pkg from "@/package.json";
 
 // What each section is for (shown under Application)
@@ -21,6 +22,7 @@ const FEATURES: Record<string, string> = {
   "/sleep": "Nightly sleep log with weekly and monthly trends",
   "/activity": "Workouts, program, records and weekly progress",
   "/recipes": "Recipe collection and weekly meal plan",
+  "/trading": "Day trades with automatic stats, weekly returns and reviews",
 };
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -59,8 +61,8 @@ export default async function SettingsPage() {
         <Row title="Theme" hint="Light, dark, or follow your device. Saved in this browser.">
           <ThemeToggle showLabels className="w-full sm:w-72" />
         </Row>
-        <Row title="Motion" hint="Animations follow your device's “reduce motion” setting.">
-          <Value>Automatic</Value>
+        <Row title="Motion" hint="Reduced keeps quick fades only, with no sliding, scaling or bouncing. Automatic follows your device's accessibility setting. Saved in this browser.">
+          <MotionToggle className="w-full sm:w-72 sm:shrink-0" />
         </Row>
       </Group>
 
@@ -103,7 +105,7 @@ export default async function SettingsPage() {
         >
           <Value>{user ? "Synced" : "Not signed in"}</Value>
         </Row>
-        <Row title="This browser" hint="Theme choice and daily intentions are stored locally. Resetting doesn't touch your account data.">
+        <Row title="This browser" hint="Theme, motion choice and daily intentions are stored locally. Resetting doesn't touch your account data.">
           <ResetLocal />
         </Row>
       </Group>
