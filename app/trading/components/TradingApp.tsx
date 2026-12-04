@@ -2,101 +2,128 @@
 
 import { useMemo, useOptimistic, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { addMonths, format, parseISO } from "date-fns";
-import { CandlestickChart, Check, ChevronDown, ChevronLeft, ChevronRight, ListFilter, Plus, Settings2, X } from "lucide-react";
+import { format, parseISO, subMonths } from "date-fns";
+import { CandlestickChart, Plus, Settings2 } from "lucide-react";
 import { toast } from "sonner";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import PageHeader from "@/app/components/PageHeader";
 import { useModal } from "@/providers/Modalprovider";
-import { OUTCOME_META, SIDE_META } from "@/constants/trading";
-import { FILTER_KEYS, applyFilters, monthsBetween, tradeStats, weeksOfMonth, type TradeFilters, type WeekRow } from "@/app/trading/data/stats";
+import { daysOfWeek, monthsBetween, tradeStats, weeksOfMonth, type WeekRow } from "@/app/trading/data/stats";
+import { NO_RANGE, applyFilters, breakdownDimensions, filterDimensions, inRange, rangeActive, rangeLabel, seqSpan, type NumberRange, type TradeFilters } from "@/app/trading/data/filters";
+import { containsDay, mondayOf, periodDates, periodLabel, periodQuery, type Period } from "@/app/trading/data/period";
 import { removeTrade } from "@/app/trading/actions/main";
 import { cn } from "@/lib/utils";
-import { Breakdowns, EquityChart, MonthCompare, StatGrid, WeeklyReturns } from "./Dashboard";
+import { Breakdowns, DailyReturns, EquityChart, MonthCompare, StatGrid, WeeklyReturns } from "./Dashboard";
+import { ActiveFilters, FilterRow, LifetimeStrip, PeriodBar, PropertyFilters, TradeRangeFilter, type ActiveTag } from "./Filters";
 import { History } from "./History";
 import { OptionsDrawer } from "./OptionsDrawer";
 import { TradeForm } from "./TradeForm";
 import { TradeView } from "./TradeView";
-import type { Trade, TradeLite, TradeOptions } from "@/types/trading";
-
-export type Period = { kind: "month"; month: string } | { kind: "year"; year: number } | { kind: "all" };
+import type { Trade, TradeConfig, TradeLite } from "@/types/trading";
 
 type Props = {
   period: Period;
+  /** Full trades for the period (a day view gets its whole week) */
   trades: Trade[];
-  compare: { from: string; to: string; trades: TradeLite[] };
-  options: TradeOptions;
-  hasAny: boolean;
+  /** Every trade, lightly: lifetime stats and number spans */
+  lifetime: TradeLite[];
+  config: TradeConfig;
   today: string;
 };
 
-const SEG = "h-8 rounded-md px-3 text-sm transition-colors";
 const ICON = "grid size-9 place-items-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
+const MAX_MONTHS = 60;
 
-/** Labels for filter values (W/L/BE, Long/Short, Yes/No) */
-function valueLabel(id: keyof TradeFilters, v: string) {
-  if (id === "outcome") return OUTCOME_META[v as Trade["outcome"]]?.label ?? v;
-  if (id === "side") return SIDE_META[v as "long" | "short"]?.label ?? v;
-  if (id === "plan") return v === "yes" ? "Followed plan" : "Broke plan";
-  return v;
+/** Months to compare beside the curve: the year, the range, or everything (last 5 years at most) */
+function compareMonths(period: Period, lifetime: TradeLite[], today: string): { from: string; to: string } | null {
+  const thisMonth = today.slice(0, 7);
+  const cap = (from: string, to: string) => {
+    const floor = format(subMonths(parseISO(`${to}-01`), MAX_MONTHS - 1), "yyyy-MM");
+    return { from: from < floor ? floor : from, to };
+  };
+  if (period.kind === "month") return { from: format(subMonths(parseISO(`${period.month}-01`), 11), "yyyy-MM"), to: period.month };
+  if (period.kind === "year") return { from: `${period.year}-01`, to: `${period.year}-12` };
+  if (period.kind === "range") return cap(period.from.slice(0, 7), period.to.slice(0, 7));
+  if (period.kind === "all") return cap(lifetime[0]?.date.slice(0, 7) ?? thisMonth, thisMonth);
+  return null;
 }
 
-export function TradingApp({ period, trades: serverTrades, compare, options, hasAny, today }: Props) {
+export function TradingApp({ period, trades: serverTrades, lifetime, config, today }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const modal = useModal();
   const [navigating, startNav] = useTransition();
   const [, startDelete] = useTransition();
-  const [trades, removeLocal] = useOptimistic(serverTrades, (list: Trade[], id: string) => list.filter((t) => t.id !== id));
+  const [loaded, removeLocal] = useOptimistic(serverTrades, (list: Trade[], id: string) => list.filter((t) => t.id !== id));
   const [filters, setFilters] = useState<TradeFilters>({});
+  const [range, setRange] = useState<NumberRange>(NO_RANGE);
   const [week, setWeek] = useState<WeekRow | null>(null);
   const [form, setForm] = useState<{ key: number; trade: Trade | null; defaults?: Partial<Trade> } | null>(null);
   const [viewId, setViewId] = useState<string | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const viewing = trades.find((t) => t.id === viewId) ?? null;
+  const viewing = loaded.find((t) => t.id === viewId) ?? null;
+
+  const filterDims = useMemo(() => filterDimensions(config), [config]);
+  const breakdownDims = useMemo(() => breakdownDimensions(config), [config]);
 
   function go(p: Period) {
-    const q = p.kind === "month" ? `?month=${p.month}` : p.kind === "year" ? `?year=${p.year}` : "?all=1";
     setWeek(null);
-    startNav(() => router.push(`${pathname}${q}`, { scroll: false }));
+    startNav(() => router.push(`${pathname}${periodQuery(p)}`, { scroll: false }));
   }
-  const thisMonth = today.slice(0, 7);
-  const step = (dir: -1 | 1) =>
-    period.kind === "month" ? go({ kind: "month", month: format(addMonths(parseISO(`${period.month}-01`), dir), "yyyy-MM") }) : period.kind === "year" ? go({ kind: "year", year: period.year + dir }) : undefined;
+  const label = periodLabel(period, today);
 
-  const label = period.kind === "month" ? format(parseISO(`${period.month}-01`), "MMMM yyyy") : period.kind === "year" ? String(period.year) : "All time";
+  // 1. The period itself (a day view loaded its whole week)
+  const trades = useMemo(() => {
+    const { from, to } = periodDates(period);
+    return loaded.filter((t) => (from == null || t.date >= from) && (to == null || t.date <= to));
+  }, [loaded, period]);
+  // 2. Property filters and the trade-number range. Everything below uses this one list.
+  const narrowed = useMemo(() => applyFilters(trades, filters, filterDims).filter((t) => inRange(t.seq, range)), [trades, filters, filterDims, range]);
+  // 3. A week picked inside a month view
+  const shown = useMemo(() => (week ? narrowed.filter((t) => t.date >= week.from && t.date <= week.to) : narrowed), [narrowed, week]);
 
-  // Filters and the picked week narrow everything below: stats, charts and the list
-  const filtered = useMemo(() => {
-    const f = applyFilters(trades, filters);
-    return week ? f.filter((t) => t.date >= week.from && t.date <= week.to) : f;
-  }, [trades, filters, week]);
-  const stats = useMemo(() => tradeStats(filtered), [filtered]);
-  const weeks = useMemo(() => (period.kind === "month" ? weeksOfMonth(period.month, applyFilters(trades, filters)) : []), [period, trades, filters]);
-  const months = useMemo(() => monthsBetween(compare.from, compare.to, compare.trades), [compare]);
+  const stats = useMemo(() => tradeStats(shown), [shown]);
+  const lifetimeStats = useMemo(() => tradeStats(lifetime), [lifetime]);
+  const lastSeq = seqSpan(lifetime)?.max ?? 0;
+  const weeks = useMemo(() => (period.kind === "month" ? weeksOfMonth(period.month, narrowed) : []), [period, narrowed]);
+  const days = useMemo(() => {
+    if (period.kind !== "day" && period.kind !== "week") return [];
+    const monday = period.kind === "day" ? mondayOf(period.day) : period.week;
+    return daysOfWeek(monday, applyFilters(loaded, filters, filterDims).filter((t) => inRange(t.seq, range)));
+  }, [period, loaded, filters, filterDims, range]);
+  const compare = useMemo(() => compareMonths(period, lifetime, today), [period, lifetime, today]);
+  const months = useMemo(() => (compare ? monthsBetween(compare.from, compare.to, lifetime) : []), [compare, lifetime]);
 
-  // Values to filter by: the user's options plus anything already used on a trade
-  const filterValues = (id: keyof TradeFilters) => {
-    const k = FILTER_KEYS.find((x) => x.id === id)!;
-    if (id === "outcome") return ["win", "loss", "be"];
-    if (id === "side") return ["long", "short"];
-    if (id === "plan") return ["yes", "no"];
-    const used = trades.flatMap((t) => [k.get(t)].flat()).filter((v): v is string => !!v);
-    return [...new Set([...(k.field ? options[k.field].map((o) => o.value) : []), ...used])];
-  };
-  const activeFilters = FILTER_KEYS.filter((k) => filters[k.id]);
+  // Trades in the number range that the period hides (only worth saying when the range is "only these")
+  const outside = useMemo(() => {
+    if (!rangeActive(range) || range.exclude || period.kind === "all") return 0;
+    const { from, to } = periodDates(period);
+    return lifetime.filter((t) => inRange(t.seq, range) && ((from && t.date < from) || (to && t.date > to))).length;
+  }, [range, period, lifetime]);
 
-  // New trade: today (or the last day of a past month), same session/bias as the last trade that day
+  // Removable tags for everything that narrows the numbers
+  const tags: ActiveTag[] = [
+    ...(rangeActive(range) ? [{ id: "range", label: rangeLabel(range), onRemove: () => setRange(NO_RANGE) }] : []),
+    ...filterDims
+      .filter((d) => filters[d.id])
+      .map((d) => ({ id: d.id, label: `${d.label}: ${d.name(filters[d.id]!)}`, onRemove: () => setFilters((f) => ({ ...f, [d.id]: undefined })) })),
+    ...(week ? [{ id: "week", label: `Week ${week.index}`, onRemove: () => setWeek(null) }] : []),
+  ];
+  const resetAll = () => (setFilters({}), setRange(NO_RANGE), setWeek(null));
+  const narrowedView = tags.length > 0 || period.kind !== "all";
+
+  // New trade: today if it's in the period (else the period's last day), same session/bias as the last trade that day
   function newTrade() {
-    const date = period.kind === "month" && period.month !== thisMonth ? format(addMonths(parseISO(`${period.month}-01`), 1).getTime() - 86400000, "yyyy-MM-dd") : today;
-    const last = [...trades].reverse().find((t) => t.date === date);
-    setForm({ key: Date.now(), trade: null, defaults: { date, session: last?.session ?? null, dailyBias: last?.dailyBias ?? null } });
+    const { to } = periodDates(period);
+    const date = containsDay(period, today) || !to || to > today ? today : to;
+    const last = [...loaded].reverse().find((t) => t.date === date);
+    const carry = new Set(config.options.filter((o) => config.categories.some((c) => c.id === o.categoryId && (c.key === "session" || c.key === "daily_bias") && !c.archived) && !o.archived).map((o) => o.id));
+    setForm({ key: Date.now(), trade: null, defaults: { date, optionIds: last ? last.optionIds.filter((id) => carry.has(id)) : [] } });
   }
 
   function confirmDelete(t: Trade) {
     modal.open("confirm", {
-      title: "Delete trade?",
-      description: `The ${format(parseISO(t.date), "d MMM")} trade (${t.resultR > 0 ? "+" : ""}${t.resultR}R) will be removed and the stats recalculated.`,
+      title: `Delete trade #${t.seq}?`,
+      description: `The ${format(parseISO(t.date), "d MMM")} trade (${t.resultR > 0 ? "+" : ""}${t.resultR}R) will be removed and the stats recalculated. Other trades keep their numbers.`,
       confirmLabel: "Delete",
       destructive: true,
       onConfirm: () => {
@@ -112,6 +139,8 @@ export function TradingApp({ period, trades: serverTrades, compare, options, has
     });
   }
 
+  const curveNote = tags.length || period.kind !== "all" ? `Starts at 0R for the ${shown.length} trade${shown.length === 1 ? "" : "s"} shown` : "Running total of R across every trade";
+
   return (
     <>
       <PageHeader
@@ -119,7 +148,7 @@ export function TradingApp({ period, trades: serverTrades, compare, options, has
         subtitle="Log every trade, review it, and let the numbers show what works."
         aside={
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setOptionsOpen(true)} className={ICON} aria-label="Edit dropdown options" title="Edit dropdown options">
+            <button type="button" onClick={() => setOptionsOpen(true)} className={ICON} aria-label="Configure trade properties" title="Configure trade properties">
               <Settings2 className="size-4" />
             </button>
             <button type="button" onClick={newTrade} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-brand px-4 text-sm font-medium text-primary-foreground shadow-glow hover:bg-gradient-brand-hover">
@@ -129,7 +158,7 @@ export function TradingApp({ period, trades: serverTrades, compare, options, has
         }
       />
 
-      {!hasAny ? (
+      {lifetime.length === 0 ? (
         <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
           <span className="grid size-12 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--trade-accent)_14%,transparent)] text-[var(--trade-accent)]">
             <CandlestickChart className="size-6" />
@@ -141,116 +170,55 @@ export function TradingApp({ period, trades: serverTrades, compare, options, has
           </button>
         </div>
       ) : (
-        <div className={cn("space-y-6 transition-opacity", navigating && "opacity-60")} aria-busy={navigating}>
-          {/* Period: month / year / all, with arrows */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div role="radiogroup" aria-label="Period" className="flex rounded-lg bg-muted p-0.5">
-              {(["month", "year", "all"] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="radio"
-                  aria-checked={period.kind === k}
-                  onClick={() => go(k === "month" ? { kind: "month", month: period.kind === "year" ? `${period.year}-${thisMonth.slice(5)}` : thisMonth } : k === "year" ? { kind: "year", year: period.kind === "month" ? Number(period.month.slice(0, 4)) : Number(today.slice(0, 4)) } : { kind: "all" })}
-                  className={cn(SEG, period.kind === k ? "bg-card text-foreground shadow-card" : "text-muted-foreground hover:text-foreground")}
-                >
-                  {k === "month" ? "Month" : k === "year" ? "Year" : "All time"}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-1">
-              {period.kind !== "all" && (
-                <button type="button" onClick={() => step(-1)} className={ICON} aria-label="Previous">
-                  <ChevronLeft className="size-4" />
-                </button>
-              )}
-              <h2 className="min-w-32 px-1 text-center text-lg font-semibold tabular-nums">{label}</h2>
-              {period.kind !== "all" && (
-                <button type="button" onClick={() => step(1)} className={ICON} aria-label="Next">
-                  <ChevronRight className="size-4" />
-                </button>
-              )}
-              {period.kind === "month" && period.month !== thisMonth && (
-                <button type="button" onClick={() => go({ kind: "month", month: thisMonth })} className="ml-1 h-8 rounded-lg border border-border px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
-                  This month
-                </button>
-              )}
-            </div>
-          </div>
+        <div className={cn("space-y-5 transition-opacity", navigating && "opacity-60")} aria-busy={navigating}>
+          <PeriodBar period={period} today={today} onGo={go} />
 
-          {/* Filters */}
-          <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-            <ListFilter className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            {FILTER_KEYS.map((k) => {
-              const value = filters[k.id];
-              const values = filterValues(k.id);
-              if (!values.length) return null;
-              return (
-                <DropdownMenu key={k.id} modal={false}>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      className={cn(
-                        "inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-sm transition-colors",
-                        value ? "border-transparent bg-foreground text-background" : "border-border text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {value ? valueLabel(k.id, value) : k.label}
-                      <ChevronDown className="size-3.5 opacity-70" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="max-h-80 min-w-44 overflow-y-auto rounded-xl">
-                    <DropdownMenuLabel className="text-xs text-muted-foreground">{k.label}</DropdownMenuLabel>
-                    {values.map((v) => (
-                      <DropdownMenuItem key={v} onSelect={() => setFilters((f) => ({ ...f, [k.id]: f[k.id] === v ? undefined : v }))} className="gap-2">
-                        <Check className={cn("size-4", value === v ? "opacity-100" : "opacity-0")} />
-                        {valueLabel(k.id, v)}
-                      </DropdownMenuItem>
-                    ))}
-                    {value && (
-                      <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onSelect={() => setFilters((f) => ({ ...f, [k.id]: undefined }))} className="text-muted-foreground">
-                          Any {k.label.toLowerCase()}
-                        </DropdownMenuItem>
-                      </>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              );
-            })}
-            {(activeFilters.length > 0 || week) && (
-              <button
-                type="button"
-                onClick={() => (setFilters({}), setWeek(null))}
-                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <X className="size-3.5" /> Clear{week ? ` (incl. week ${week.index})` : ""}
-              </button>
-            )}
-          </div>
+          <FilterRow>
+            <TradeRangeFilter range={range} onChange={setRange} last={lastSeq} />
+            <PropertyFilters dims={filterDims} trades={trades} filters={filters} onChange={setFilters} />
+          </FilterRow>
+
+          <ActiveFilters
+            shown={shown.length}
+            inPeriod={trades.length}
+            periodText={label}
+            tags={tags}
+            onReset={resetAll}
+            outside={outside ? { count: outside, onShowAll: () => go({ kind: "all" }) } : null}
+          />
+
+          {narrowedView && <LifetimeStrip s={lifetimeStats} last={lastSeq} />}
 
           {trades.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">No trades in {label}. Use the arrows to look at another period, or record one.</p>
+          ) : shown.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
+              <p>None of the {trades.length} trades in {label} match these filters.</p>
+              <button type="button" onClick={resetAll} className="mt-3 h-9 rounded-lg border border-border px-4 font-medium text-foreground hover:bg-muted">
+                Reset filters
+              </button>
+            </div>
           ) : (
             <>
               <StatGrid s={stats} />
 
               <div className="grid items-start gap-6 xl:grid-cols-2">
-                <EquityChart trades={filtered} />
+                <EquityChart trades={shown} subtitle={curveNote} />
                 {period.kind === "month" ? (
                   <WeeklyReturns weeks={weeks} active={week?.index ?? null} onPick={setWeek} />
+                ) : period.kind === "day" || period.kind === "week" ? (
+                  <DailyReturns days={days} active={period.kind === "day" ? period.day : undefined} onPick={(day) => go({ kind: "day", day })} />
                 ) : (
                   <MonthCompare rows={months} onPick={(m) => m && go({ kind: "month", month: m })} title={period.kind === "year" ? `${period.year} by month` : "Month by month"} />
                 )}
               </div>
 
               <div className="grid items-start gap-6 xl:grid-cols-2">
-                <Breakdowns trades={filtered} />
+                <Breakdowns trades={shown} dims={breakdownDims} />
                 {period.kind === "month" && <MonthCompare rows={months} current={period.month} onPick={(m) => m && go({ kind: "month", month: m })} title="Last 12 months" />}
               </div>
 
-              <History trades={filtered} onOpen={(t) => setViewId(t.id)} title={week ? `Week ${week.index} · ${filtered.length}` : `${filtered.length} in ${label}`} />
+              <History trades={shown} config={config} onOpen={(t) => setViewId(t.id)} title={`${shown.length} trade${shown.length === 1 ? "" : "s"}${week ? ` · week ${week.index}` : ""} · ${label}`} />
             </>
           )}
         </div>
@@ -258,6 +226,7 @@ export function TradingApp({ period, trades: serverTrades, compare, options, has
 
       <TradeView
         trade={viewing}
+        config={config}
         open={!!viewing}
         onOpenChange={(o) => !o && setViewId(null)}
         onEdit={(t) => setForm({ key: Date.now(), trade: t })}
@@ -271,12 +240,14 @@ export function TradingApp({ period, trades: serverTrades, compare, options, has
           onOpenChange={(o) => !o && setForm(null)}
           trade={form.trade}
           defaults={form.defaults}
-          options={options}
+          config={config}
           onDelete={confirmDelete}
+          onConfigure={() => setOptionsOpen(true)}
           today={today}
         />
       )}
-      <OptionsDrawer open={optionsOpen} onOpenChange={setOptionsOpen} options={options} />
+      <OptionsDrawer open={optionsOpen} onOpenChange={setOptionsOpen} config={config} />
     </>
   );
 }
+

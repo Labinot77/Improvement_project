@@ -6,8 +6,9 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ReferenceLine, XAx
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { useReducedMotionPref } from "@/lib/motionPref";
 import { AXIS_TICK, CARD, GRID_STROKE } from "@/constants/ui";
-import { fmtR } from "@/constants/trading";
-import { BREAKDOWNS, breakdown, equityCurve, type MonthRow, type TradeStats, type WeekRow } from "@/app/trading/data/stats";
+import { fmtR, optionColor } from "@/constants/trading";
+import { equityCurve, type DayRow, type MonthRow, type TradeStats, type WeekRow } from "@/app/trading/data/stats";
+import { breakdown, type Dimension } from "@/app/trading/data/filters";
 import { cn } from "@/lib/utils";
 import { RValue, pct } from "./ui";
 import type { Trade } from "@/types/trading";
@@ -72,16 +73,32 @@ export function StatGrid({ s }: { s: TradeStats }) {
 
 const equityConfig = { total: { label: "Net R", color: "var(--trade-accent)" } } satisfies ChartConfig;
 
-export function EquityChart({ trades }: { trades: Trade[] }) {
+export function EquityChart({ trades, subtitle }: { trades: Trade[]; subtitle?: string }) {
   const animate = !useReducedMotionPref();
-  const data = [{ n: 0, date: "", r: 0, total: 0 }, ...equityCurve(trades)];
-  const up = (data.at(-1)?.total ?? 0) >= 0;
+  const curve = equityCurve(trades);
+  const data = [{ i: 0, seq: 0, date: "", r: 0, total: 0, label: "Start" }, ...curve.map((p) => ({ ...p, label: `#${p.seq}` }))];
+  const last = data.at(-1)!;
+  const up = last.total >= 0;
+  const peak = Math.max(0, ...curve.map((p) => p.total));
+  // Deepest fall from a running high, in R
+  let high = 0, drawdown = 0;
+  for (const p of curve) {
+    high = Math.max(high, p.total);
+    drawdown = Math.min(drawdown, p.total - high);
+  }
   return (
     <section className={cn(CARD, "p-5 sm:p-6")}>
-      <h2 className="text-lg font-semibold">Equity curve</h2>
-      <p className="mt-0.5 text-sm text-muted-foreground">Running total of R, trade by trade</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-lg font-semibold">Equity curve</h2>
+        {curve.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            <RValue r={last.total} className="font-semibold" /> · peak {fmtR(Math.round(peak * 100) / 100)} · max drawdown {fmtR(Math.round(drawdown * 100) / 100)}
+          </p>
+        )}
+      </div>
+      <p className="mt-0.5 text-sm text-muted-foreground">{subtitle ?? "Running total of R, trade by trade"}</p>
       {trades.length < 2 ? (
-        <p className="mt-6 rounded-lg border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">Log a couple of trades to see the curve.</p>
+        <p className="mt-6 rounded-lg border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">{trades.length ? "One trade so far. The curve starts with the second." : "No trades to draw."}</p>
       ) : (
         <ChartContainer config={equityConfig} className="mt-4 h-56 w-full">
           <AreaChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
@@ -92,7 +109,7 @@ export function EquityChart({ trades }: { trades: Trade[] }) {
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} stroke={GRID_STROKE} strokeDasharray="3 3" />
-            <XAxis dataKey="n" tick={AXIS_TICK} axisLine={false} tickLine={false} minTickGap={24} />
+            <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} minTickGap={24} />
             <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}R`} width={48} />
             <ReferenceLine y={0} stroke="var(--muted-foreground)" strokeOpacity={0.5} />
             <ChartTooltip
@@ -101,7 +118,7 @@ export function EquityChart({ trades }: { trades: Trade[] }) {
                   hideIndicator
                   labelFormatter={(_, p) => {
                     const row = p?.[0]?.payload as (typeof data)[number] | undefined;
-                    return row?.date ? `Trade ${row.n} · ${format(parseISO(row.date), "d MMM yyyy")} · ${fmtR(row.r)}` : "Start";
+                    return row?.date ? `Trade #${row.seq} · ${format(parseISO(row.date), "d MMM yyyy")} · ${fmtR(row.r)}` : "Start (0R)";
                   }}
                   formatter={(v) => `Total ${fmtR(Number(v))}`}
                 />
@@ -111,6 +128,58 @@ export function EquityChart({ trades }: { trades: Trade[] }) {
           </AreaChart>
         </ChartContainer>
       )}
+    </section>
+  );
+}
+
+/* ------------------------------- Daily returns ------------------------------- */
+
+/** Monday to Sunday for day and week views. Tapping a day opens it. */
+export function DailyReturns({ days, active, onPick }: { days: DayRow[]; active?: string; onPick: (day: string) => void }) {
+  const max = Math.max(1, ...days.map((d) => Math.abs(d.netR)));
+  const total = days.reduce((a, d) => a + d.netR, 0);
+  return (
+    <section className={cn(CARD, "p-5 sm:p-6")}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-semibold">Daily return</h2>
+        <span className="text-sm text-muted-foreground">
+          Week <RValue r={Math.round(total * 100) / 100} className="font-semibold" />
+        </span>
+      </div>
+      <p className="mt-0.5 text-sm text-muted-foreground">Tap a day to look at it on its own.</p>
+      <ul className="mt-4 space-y-1">
+        {days.map((d) => {
+          const on = active === d.day;
+          return (
+            <li key={d.day}>
+              <button
+                type="button"
+                onClick={() => onPick(d.day)}
+                aria-current={on ? "date" : undefined}
+                className={cn("grid w-full grid-cols-[4.25rem_minmax(0,1fr)_4.25rem] items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted/60", on && "bg-muted")}
+              >
+                <span>
+                  <span className="block text-sm font-medium">{format(parseISO(d.day), "EEE")}</span>
+                  <span className="block text-2xs text-muted-foreground">{format(parseISO(d.day), "d MMM")}</span>
+                </span>
+                <span className="min-w-0">
+                  <span className="relative block h-2 rounded-full bg-foreground/[0.06]">
+                    <span className="absolute inset-y-0 left-1/2 w-px bg-border" />
+                    {d.netR !== 0 && (
+                      <span
+                        className="absolute inset-y-0 rounded-full"
+                        style={{ width: `${(Math.abs(d.netR) / max) * 50}%`, [d.netR > 0 ? "left" : "right"]: "50%", background: d.netR > 0 ? "var(--trade-win)" : "var(--trade-loss)" }}
+                      />
+                    )}
+                  </span>
+                  <span className="mt-1 block truncate text-2xs text-muted-foreground">{d.trades ? `${d.trades} trade${d.trades === 1 ? "" : "s"} · ${d.wins}W ${d.losses}L ${d.be}BE` : "No trades"}</span>
+                </span>
+                <RValue r={d.netR} className="text-right text-sm font-semibold" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -228,24 +297,25 @@ export function MonthCompare({ rows, current, onPick, title = "Month by month" }
 
 /* -------------------------------- Breakdowns -------------------------------- */
 
-/** Which sessions / setups / confluences make (or lose) the most R */
-export function Breakdowns({ trades }: { trades: Trade[] }) {
-  const [tab, setTab] = useState(BREAKDOWNS[0].id);
-  const b = BREAKDOWNS.find((x) => x.id === tab)!;
-  const rows = breakdown(trades, b.key);
+/** Which sessions / setups / confluences (or any category) make or lose the most R */
+export function Breakdowns({ trades, dims }: { trades: Trade[]; dims: Dimension[] }) {
+  const [tab, setTab] = useState(dims[0]?.id);
+  const b = dims.find((x) => x.id === tab) ?? dims[0];
+  if (!b) return null;
+  const rows = breakdown(trades, b);
   const max = Math.max(1, ...rows.map((r) => Math.abs(r.netR)));
   return (
     <section className={cn(CARD, "p-5 sm:p-6")}>
       <h2 className="text-lg font-semibold">Performance by…</h2>
       <div role="tablist" aria-label="Group by" className="-mx-1 mt-3 flex gap-1 overflow-x-auto px-1 pb-1">
-        {BREAKDOWNS.map((x) => (
+        {dims.map((x) => (
           <button
             key={x.id}
             role="tab"
             type="button"
-            aria-selected={tab === x.id}
+            aria-selected={b.id === x.id}
             onClick={() => setTab(x.id)}
-            className={cn("h-8 shrink-0 rounded-lg px-3 text-sm transition-colors", tab === x.id ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground")}
+            className={cn("h-8 shrink-0 rounded-lg px-3 text-sm transition-colors", b.id === x.id ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground")}
           >
             {x.label}
           </button>
@@ -265,7 +335,10 @@ export function Breakdowns({ trades }: { trades: Trade[] }) {
             {rows.map((r) => (
               <li key={r.key} className="grid grid-cols-[minmax(0,1fr)_3rem_3.75rem_4.25rem] items-center gap-3 px-2 py-2.5">
                 <span className="min-w-0">
-                  <span className={cn("block truncate text-sm font-medium", r.key === "—" && "text-muted-foreground")}>{r.key === "—" ? "Not set" : r.key}</span>
+                  <span className={cn("flex items-center gap-1.5 truncate text-sm font-medium", r.key === "" && "text-muted-foreground")}>
+                    {b.color?.(r.key) && <span className="size-2 shrink-0 rounded-full" style={{ background: optionColor(b.color(r.key)) }} />}
+                    <span className="truncate">{r.key === "" ? "Not set" : b.name(r.key)}</span>
+                  </span>
                   <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-foreground/[0.06]">
                     <span className="block h-full rounded-full" style={{ width: `${(Math.abs(r.netR) / max) * 100}%`, background: r.netR >= 0 ? "var(--trade-win)" : "var(--trade-loss)" }} />
                   </span>
@@ -276,7 +349,7 @@ export function Breakdowns({ trades }: { trades: Trade[] }) {
               </li>
             ))}
           </ul>
-          {b.id === "confluence" && <p className="mt-2 text-2xs text-muted-foreground">A trade with several confluences counts once under each.</p>}
+          {b.category?.multi && <p className="mt-2 text-2xs text-muted-foreground">A trade with several {b.label.toLowerCase()} counts once under each.</p>}
         </div>
       )}
     </section>

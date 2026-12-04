@@ -4,11 +4,12 @@ import { useState } from "react";
 import { format, parseISO } from "date-fns";
 import { ChevronDown, ExternalLink, StickyNote } from "lucide-react";
 import { CARD } from "@/constants/ui";
-import { SIDE_META } from "@/constants/trading";
+import { SIDE_META, optionColor } from "@/constants/trading";
 import { byTime } from "@/app/trading/data/stats";
 import { cn } from "@/lib/utils";
 import { OutcomeBadge, RValue } from "./ui";
-import type { Trade } from "@/types/trading";
+import { tradeOptions } from "@/app/trading/data/filters";
+import type { Trade, TradeConfig } from "@/types/trading";
 
 const STEP = 30;
 
@@ -35,13 +36,41 @@ function Charts({ t }: { t: Trade }) {
   );
 }
 
+/** A category's options on a trade: coloured dots + names */
+function OptionCell({ t, categoryId, config }: { t: Trade; categoryId: string; config: TradeConfig }) {
+  const opts = tradeOptions(t, categoryId, config);
+  if (!opts.length) return <span className="text-muted-foreground/50">—</span>;
+  const text = opts.map((o) => o.value).join(", ");
+  return (
+    <span className="flex min-w-0 items-center gap-1.5" title={text}>
+      {opts.some((o) => o.color) && (
+        <span className="flex shrink-0 -space-x-0.5">
+          {opts
+            .filter((o) => o.color)
+            .slice(0, 3)
+            .map((o) => (
+              <span key={o.id} className="size-2 rounded-full ring-1 ring-card" style={{ background: optionColor(o.color) }} />
+            ))}
+        </span>
+      )}
+      <span className="truncate">{text}</span>
+    </span>
+  );
+}
+
 const Muted = ({ v }: { v: string | null | undefined }) => (v ? <>{v}</> : <span className="text-muted-foreground/50">—</span>);
 
 /** Every trade in the period, newest first. Table on wide screens, cards on phones. */
-export function History({ trades, onOpen, title }: { trades: Trade[]; onOpen: (t: Trade) => void; title: string }) {
+export function History({ trades, config, onOpen, title }: { trades: Trade[]; config: TradeConfig; onOpen: (t: Trade) => void; title: string }) {
+  // One column per category: active ones, plus archived ones that these trades still use
+  const used = new Set(trades.flatMap((t) => t.optionIds));
+  const columns = config.categories.filter((c) => !c.archived || config.options.some((o) => o.categoryId === c.id && used.has(o.id)));
   const [shown, setShown] = useState(STEP);
   const rows = [...trades].sort(byTime).reverse();
   const visible = rows.slice(0, shown);
+  // Phone cards: the first few single-choice categories on one line, the first multi-choice one below
+  const singles = columns.filter((c) => !c.multi).slice(0, 3);
+  const multis = columns.filter((c) => c.multi).slice(0, 1);
 
   return (
     <section className={cn(CARD, "overflow-hidden")}>
@@ -56,33 +85,38 @@ export function History({ trades, onOpen, title }: { trades: Trade[]; onOpen: (t
         <>
           {/* Wide screens: the spreadsheet, tidied */}
           <div className="mt-3 overflow-x-auto max-lg:hidden">
-            <table className="w-full min-w-[60rem] text-sm">
+            <table className="w-full min-w-[56rem] text-sm">
               <thead>
                 <tr className="border-y border-border bg-muted/40 text-left text-2xs font-medium text-muted-foreground">
-                  {["Date", "Session", "Bias", "W/L", "L/S", "EP/EEP", "SL", "Result", "Exp RR", "Target", "Direction", "Confluence", "Charts", ""].map((h, i) => (
-                    <th key={i} className={cn("whitespace-nowrap px-3 py-2 font-medium first:pl-6", ["SL", "Result", "Exp RR"].includes(h) && "text-right")}>
+                  {["#", "Date", "W/L", "L/S", "Result", "Exp RR", "SL"].map((h) => (
+                    <th key={h} className={cn("whitespace-nowrap px-3 py-2 font-medium first:pl-6", ["Result", "Exp RR", "SL", "#"].includes(h) && "text-right")}>
                       {h}
                     </th>
                   ))}
+                  {columns.map((c) => (
+                    <th key={c.id} className="whitespace-nowrap px-3 py-2 font-medium">
+                      {c.name}
+                    </th>
+                  ))}
+                  <th className="px-3 py-2 font-medium">Charts</th>
+                  <th className="pr-6" aria-label="Notes" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {visible.map((t) => (
                   <tr key={t.id} onClick={() => onOpen(t)} className="cursor-pointer transition-colors hover:bg-muted/40" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onOpen(t)}>
-                    <td className="whitespace-nowrap py-2.5 pl-6 pr-3 tabular-nums">{format(parseISO(t.date), "EEE d MMM")}</td>
-                    <td className="px-3 py-2.5"><Muted v={t.session} /></td>
-                    <td className="px-3 py-2.5"><Muted v={t.dailyBias} /></td>
+                    <td className="py-2.5 pl-6 pr-3 text-right tabular-nums text-muted-foreground">{t.seq}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 tabular-nums">{format(parseISO(t.date), "EEE d MMM")}</td>
                     <td className="px-3 py-2.5"><OutcomeBadge outcome={t.outcome} /></td>
                     <td className="px-3 py-2.5"><Muted v={t.side && SIDE_META[t.side].short} /></td>
-                    <td className="px-3 py-2.5"><Muted v={t.entryType} /></td>
-                    <td className="px-3 py-2.5 text-right tabular-nums"><Muted v={t.stopLoss != null ? `${t.stopLoss}P` : null} /></td>
                     <td className="px-3 py-2.5 text-right font-semibold"><RValue r={t.resultR} /></td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{t.expectedR != null ? `${t.expectedR}RR` : "—"}</td>
-                    <td className="max-w-40 truncate px-3 py-2.5"><Muted v={t.target} /></td>
-                    <td className="px-3 py-2.5"><Muted v={t.setup} /></td>
-                    <td className="max-w-52 px-3 py-2.5">
-                      {t.confluences.length ? <span className="line-clamp-1" title={t.confluences.join(", ")}>{t.confluences.join(", ")}</span> : <Muted v={null} />}
-                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums"><Muted v={t.stopLoss != null ? `${t.stopLoss}P` : null} /></td>
+                    {columns.map((c) => (
+                      <td key={c.id} className={cn("whitespace-nowrap px-3 py-2.5", c.multi ? "max-w-56" : "max-w-48")}>
+                        <OptionCell t={t} categoryId={c.id} config={config} />
+                      </td>
+                    ))}
                     <td className="px-3 py-2.5"><Charts t={t} /></td>
                     <td className="pr-6 text-muted-foreground">{t.notes && <StickyNote className="size-3.5" aria-label="Has notes" />}</td>
                   </tr>
@@ -99,13 +133,23 @@ export function History({ trades, onOpen, title }: { trades: Trade[]; onOpen: (t
                   <OutcomeBadge outcome={t.outcome} className="mt-0.5" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className="text-sm font-medium">{format(parseISO(t.date), "EEE d MMM")}</span>
+                      <span className="text-sm font-medium">
+                        <span className="mr-1.5 text-xs font-normal tabular-nums text-muted-foreground">#{t.seq}</span>
+                        {format(parseISO(t.date), "EEE d MMM")}
+                      </span>
                       <RValue r={t.resultR} className="text-sm font-semibold" />
                     </span>
                     <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                      {[t.side && SIDE_META[t.side].label, t.session, t.setup, t.expectedR != null && `exp ${t.expectedR}RR`].filter(Boolean).join(" · ") || "No details"}
+                      {[t.side && SIDE_META[t.side].label, ...singles.map((c) => tradeOptions(t, c.id, config).map((o) => o.value).join(", ")), t.expectedR != null && `exp ${t.expectedR}RR`].filter(Boolean).join(" · ") || "No details"}
                     </span>
-                    {t.confluences.length > 0 && <span className="mt-0.5 block truncate text-xs text-muted-foreground/80">{t.confluences.join(", ")}</span>}
+                    {multis.map((c) => {
+                      const v = tradeOptions(t, c.id, config).map((o) => o.value).join(", ");
+                      return v ? (
+                        <span key={c.id} className="mt-0.5 block truncate text-xs text-muted-foreground/80">
+                          {v}
+                        </span>
+                      ) : null;
+                    })}
                   </span>
                 </button>
               </li>

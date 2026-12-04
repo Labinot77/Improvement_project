@@ -1,5 +1,5 @@
 import { addDays, endOfMonth, format, parseISO, startOfISOWeek } from "date-fns";
-import type { OptionField, Trade, TradeLite } from "@/types/trading";
+import type { Trade, TradeLite } from "@/types/trading";
 
 /*
  * Every number on the trading page comes from here, calculated from the trade rows.
@@ -94,46 +94,6 @@ export function tradeStats(trades: (Pick<Trade, "date" | "outcome" | "resultR"> 
   };
 }
 
-/* ------------------------------- Breakdowns ------------------------------- */
-
-export interface GroupRow {
-  key: string;
-  trades: number;
-  wins: number;
-  losses: number;
-  be: number;
-  winRate: number | null;
-  netR: number;
-  avgR: number | null;
-}
-
-/** Performance per value of a property (a trade with 3 confluences counts once in each) */
-export function breakdown(trades: Trade[], key: (t: Trade) => string | string[] | null | undefined): GroupRow[] {
-  const groups = new Map<string, Trade[]>();
-  for (const t of trades) {
-    const k = key(t);
-    const keys = (Array.isArray(k) ? k : [k]).filter((x): x is string => !!x);
-    for (const g of keys.length ? keys : ["—"]) groups.set(g, [...(groups.get(g) ?? []), t]);
-  }
-  return [...groups.entries()]
-    .map(([k, ts]) => {
-      const s = tradeStats(ts);
-      return { key: k, trades: s.total, wins: s.wins, losses: s.losses, be: s.be, winRate: s.winRate, netR: s.netR, avgR: s.avgR };
-    })
-    .sort((a, b) => (a.key === "—" ? 1 : b.key === "—" ? -1 : b.netR - a.netR || b.trades - a.trades));
-}
-
-export const BREAKDOWNS: { id: string; label: string; key: (t: Trade) => string | string[] | null }[] = [
-  { id: "session", label: "Session", key: (t) => t.session },
-  { id: "side", label: "Long / Short", key: (t) => (t.side ? (t.side === "long" ? "Long" : "Short") : null) },
-  { id: "setup", label: "Setup", key: (t) => t.setup },
-  { id: "confluence", label: "Confluence", key: (t) => t.confluences },
-  { id: "bias", label: "Daily bias", key: (t) => t.dailyBias },
-  { id: "target", label: "Target", key: (t) => t.target },
-  { id: "entry", label: "EP / EEP", key: (t) => t.entryType },
-  { id: "weekday", label: "Weekday", key: (t) => format(parseISO(t.date), "EEEE") },
-];
-
 /* --------------------------- Weeks and months ----------------------------- */
 
 export interface WeekRow {
@@ -197,48 +157,28 @@ export function monthsBetween(fromMonth: string, toMonth: string, trades: TradeL
   return rows;
 }
 
-/** Running total of R, trade by trade (equity curve) */
-export function equityCurve(trades: Trade[]) {
+/** Running total of R, trade by trade, starting from zero for whatever set it's given */
+export function equityCurve(trades: Pick<Trade, "seq" | "date" | "resultR" | "createdAt">[]) {
   let acc = 0;
   return [...trades].sort(byTime).map((t, i) => {
     acc = round(acc + t.resultR);
-    return { n: i + 1, date: t.date, r: t.resultR, total: acc };
+    return { i: i + 1, seq: t.seq, date: t.date, r: t.resultR, total: acc };
   });
 }
 
-/* --------------------------------- Filters -------------------------------- */
-
-export interface TradeFilters {
-  outcome?: string;
-  side?: string;
-  session?: string;
-  setup?: string;
-  bias?: string;
-  confluence?: string;
-  target?: string;
-  entry?: string;
-  plan?: string; // "yes" | "no"
+/** Days of a Monday–Sunday week, with their trades */
+export function daysOfWeek(monday: string, trades: Pick<Trade, "date" | "outcome" | "resultR">[]) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = format(addDays(parseISO(monday), i), "yyyy-MM-dd");
+    const ts = trades.filter((t) => t.date === day);
+    return {
+      day,
+      trades: ts.length,
+      wins: ts.filter((t) => t.outcome === "win").length,
+      losses: ts.filter((t) => t.outcome === "loss").length,
+      be: ts.filter((t) => t.outcome === "be").length,
+      netR: round(sum(ts.map((t) => t.resultR))),
+    };
+  });
 }
-
-export const FILTER_KEYS: { id: keyof TradeFilters; label: string; field?: OptionField; get: (t: Trade) => string | string[] | null }[] = [
-  { id: "outcome", label: "Result", get: (t) => t.outcome },
-  { id: "side", label: "Long / Short", get: (t) => t.side },
-  { id: "session", label: "Session", field: "session", get: (t) => t.session },
-  { id: "bias", label: "Daily bias", field: "daily_bias", get: (t) => t.dailyBias },
-  { id: "setup", label: "Direction", field: "setup", get: (t) => t.setup },
-  { id: "confluence", label: "Confluence", field: "confluence", get: (t) => t.confluences },
-  { id: "target", label: "Target", field: "target", get: (t) => t.target },
-  { id: "entry", label: "EP / EEP", field: "entry_type", get: (t) => t.entryType },
-  { id: "plan", label: "Followed plan", get: (t) => (t.followedPlan == null ? null : t.followedPlan ? "yes" : "no") },
-];
-
-export function applyFilters(trades: Trade[], f: TradeFilters) {
-  const active = FILTER_KEYS.filter((k) => f[k.id]);
-  if (!active.length) return trades;
-  return trades.filter((t) =>
-    active.every((k) => {
-      const v = k.get(t);
-      return Array.isArray(v) ? v.includes(f[k.id]!) : v === f[k.id];
-    }),
-  );
-}
+export type DayRow = ReturnType<typeof daysOfWeek>[number];

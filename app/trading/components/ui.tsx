@@ -3,10 +3,10 @@
 import { useState, type ReactNode } from "react";
 import { Check, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { OUTCOME_META, fmtR } from "@/constants/trading";
+import { OUTCOME_META, fmtR, optionColor } from "@/constants/trading";
 import { addOption } from "@/app/trading/actions/main";
 import { cn } from "@/lib/utils";
-import type { OptionField, Outcome } from "@/types/trading";
+import type { Outcome, TradeCategory, TradeOption } from "@/types/trading";
 
 /** W / L / BE pill */
 export function OutcomeBadge({ outcome, className }: { outcome: Outcome; className?: string }) {
@@ -86,52 +86,73 @@ export function Chips<T extends string>({
   );
 }
 
-/** Chips from the user's own list + a "+" to add a new value on the spot */
+/** One category's options as chips, plus a "+" to add a new option on the spot (it's saved to the category) */
 export function OptionChips({
-  field,
-  label,
+  category,
   options,
   value,
   onChange,
-  multi = false,
 }: {
-  field: OptionField;
-  label: string;
-  options: string[];
-  value: string | string[] | null;
-  onChange: (v: string | string[] | null) => void;
-  multi?: boolean;
+  category: TradeCategory;
+  /** This category's options (archived ones only show when already selected) */
+  options: TradeOption[];
+  /** Selected option ids in this category */
+  value: string[];
+  onChange: (ids: string[]) => void;
 }) {
-  const [extra, setExtra] = useState<string[]>([]); // added here, before the page refreshes its list
+  const [extra, setExtra] = useState<TradeOption[]>([]); // added here, before the page refreshes its list
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  // Values already on a trade but no longer in the list still show, so editing never loses them
-  const current = multi ? ((value as string[]) ?? []) : value ? [value as string] : [];
-  const all = [...new Set([...options, ...extra, ...current])];
+  const all = [...options, ...extra.filter((e) => !options.some((o) => o.id === e.id))];
+  const byId = new Map(all.map((o) => [o.id, o]));
+  // Active options, plus archived ones this trade already has (so editing never drops them)
+  const visible = all.filter((o) => !o.archived || value.includes(o.id)).map((o) => o.id);
+  const label = category.name;
+
+  function pick(ids: string[] | string | null) {
+    onChange(ids == null ? [] : Array.isArray(ids) ? ids : [ids]);
+  }
 
   async function add() {
-    const v = text.trim();
+    const v = text.trim().replace(/\s+/g, " ");
     if (!v) return setAdding(false);
-    const existing = all.find((o) => o.toLowerCase() === v.toLowerCase());
+    const existing = all.find((o) => o.value.toLowerCase() === v.toLowerCase() && !o.archived);
     if (existing) {
-      onChange(multi ? [...new Set([...current, existing])] : existing);
+      onChange(category.multi ? [...new Set([...value, existing.id])] : [existing.id]);
       setText("");
       return setAdding(false);
     }
     setBusy(true);
-    const res = await addOption(field, v).catch(() => ({ error: "Couldn't add it." }));
+    const res = await addOption(category.id, v).catch(() => ({ error: "Couldn't add it.", id: undefined }));
     setBusy(false);
-    if (res.error) return void toast.error(res.error);
-    setExtra((e) => [...e, v]);
-    onChange(multi ? [...current, v] : v);
+    if (res.error || !res.id) return void toast.error(res.error ?? "Couldn't add it.");
+    const id = res.id;
+    setExtra((e) => [...e, { id, categoryId: category.id, value: v, color: null, position: 9999, archived: false }]);
+    onChange(category.multi ? [...value, id] : [id]);
     setText("");
     setAdding(false);
   }
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {all.length > 0 && <Chips label={label} options={all} value={value} onChange={onChange} multi={multi} />}
+      {visible.length > 0 && (
+        <Chips
+          label={label}
+          options={visible}
+          value={category.multi ? value : (value[0] ?? null)}
+          onChange={pick}
+          multi={category.multi}
+          color={(id) => optionColor(byId.get(id)?.color)}
+          render={(id) => (
+            <>
+              {byId.get(id)?.color && <span className="size-2 shrink-0 rounded-full" style={{ background: optionColor(byId.get(id)?.color) }} />}
+              {byId.get(id)?.value ?? "Removed option"}
+              {byId.get(id)?.archived && <span className="text-2xs font-normal text-muted-foreground">archived</span>}
+            </>
+          )}
+        />
+      )}
       {adding ? (
         <form
           className="flex items-center gap-1"
@@ -149,7 +170,7 @@ export function OptionChips({
             onBlur={() => !text.trim() && setAdding(false)}
             onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), setAdding(false))}
             placeholder={`New ${label.toLowerCase()}`}
-            aria-label={`New ${label.toLowerCase()}`}
+            aria-label={`New ${label.toLowerCase()} option`}
             className="h-9 w-40 rounded-lg border border-input bg-background px-3 text-sm focus-visible:border-primary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
           />
           <button type="submit" disabled={busy} className="h-9 rounded-lg bg-foreground/[0.06] px-3 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50">
@@ -165,7 +186,7 @@ export function OptionChips({
           title={`Add a ${label.toLowerCase()} option`}
         >
           <Plus className="size-3.5" />
-          {all.length === 0 && "Add"}
+          {visible.length === 0 && "Add"}
         </button>
       )}
     </div>

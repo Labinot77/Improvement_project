@@ -1,59 +1,514 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowDown, ArrowUp, Check, ListFilter, Pencil, Plus, Trash2, X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Hash, ListFilter, Palette, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Modal, ModalBody, ModalHeader, modalField } from "@/app/components/Modal";
-import { OPTION_FIELDS, OPTION_FIELD_KEYS, TRADING_COLOR } from "@/constants/trading";
-import { addOption, editOption, moveOptions, removeOption } from "@/app/trading/actions/main";
+import { useModal } from "@/providers/Modalprovider";
+import { OPTION_COLORS, OPTION_COLOR_KEYS, OUTCOME_META, OUTCOME_PLURAL, SECTIONS, SECTION_META, TRADING_COLOR, optionColor } from "@/constants/trading";
+import { addCategory, addOption, editCategory, editOption, moveCategories, moveOptions, optionUsage, removeCategory, removeOption, renumberTrades } from "@/app/trading/actions/main";
 import { cn } from "@/lib/utils";
-import type { OptionField, TradeOption, TradeOptions } from "@/types/trading";
+import type { FormSection, Outcome, TradeCategory, TradeConfig, TradeOption } from "@/types/trading";
 
-/** Edit the dropdown lists: add, rename (updates past trades too), reorder, remove */
-export function OptionsDrawer({ open, onOpenChange, options }: { open: boolean; onOpenChange: (o: boolean) => void; options: TradeOptions }) {
-  const [field, setField] = useState<OptionField>("confluence");
-  const list = options[field];
+/*
+ * Trade properties: every category in the trade form and its options, in one place.
+ * Categories: add, rename, single/multiple choice, form section, which outcomes they apply to, reorder, archive.
+ * Options: add, rename, colour, reorder, archive (if trades use them) or delete (if none do).
+ */
+
+type Result = { error?: string };
+const BTN = "grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30";
+const SEG = "h-8 flex-1 rounded-md px-2 text-sm transition-colors";
+
+async function run(p: Promise<Result>, ok?: string) {
+  const res = await p.catch(() => ({ error: "Couldn't reach the server." }));
+  if (res.error) toast.error(res.error);
+  else if (ok) toast.success(ok);
+  return !res.error;
+}
+
+export function OptionsDrawer({ open, onOpenChange, config }: { open: boolean; onOpenChange: (o: boolean) => void; config: TradeConfig }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [usage, setUsage] = useState<Record<string, number> | null>(null);
+  const category = config.categories.find((c) => c.id === selected) ?? null;
+
+  // How many trades use each option: decides "delete" vs "archive". Refreshed whenever the config changes.
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    optionUsage()
+      .then((r) => live && !r.error && setUsage(r.usage ?? {}))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [open, config]);
+
+  function close(o: boolean) {
+    onOpenChange(o);
+    if (!o) {
+      setSelected(null);
+      setCreating(false);
+    }
+  }
+
   return (
-    <Modal open={open} onOpenChange={onOpenChange} size="md">
-      <ModalHeader icon={<ListFilter />} color={TRADING_COLOR} title="Trade options" subtitle="The choices in the trade form. Renaming also updates your past trades." />
-      <ModalBody className="space-y-4">
-        <div role="tablist" aria-label="List" className="flex flex-wrap gap-1.5">
-          {OPTION_FIELD_KEYS.map((f) => (
-            <button
-              key={f}
-              role="tab"
-              type="button"
-              aria-selected={field === f}
-              onClick={() => setField(f)}
-              className={cn(
-                "h-8 rounded-lg px-3 text-sm transition-colors",
-                field === f ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {OPTION_FIELDS[f].plural} <span className="tabular-nums opacity-60">{options[f].length}</span>
-            </button>
-          ))}
-        </div>
-        <OptionList key={field} field={field} list={list} />
+    <Modal open={open} onOpenChange={close} size="lg">
+      <ModalHeader
+        icon={<ListFilter />}
+        color={TRADING_COLOR}
+        eyebrow={category ? "Trade properties" : undefined}
+        title={category ? category.name : creating ? "New category" : "Trade properties"}
+        subtitle={category ? "Options in this category. Renaming one relabels every trade that uses it." : "The categories in your trade form. Add your own as your strategy changes."}
+      />
+      <ModalBody className="space-y-5">
+        {category ? (
+          <CategoryDetail key={category.id} category={category} config={config} usage={usage} onBack={() => setSelected(null)} />
+        ) : creating ? (
+          <NewCategory onDone={(id) => (setCreating(false), id && setSelected(id))} />
+        ) : (
+          <CategoryList config={config} usage={usage} onOpen={setSelected} onNew={() => setCreating(true)} />
+        )}
       </ModalBody>
     </Modal>
   );
 }
 
-function OptionList({ field, list }: { field: OptionField; list: TradeOption[] }) {
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [order, setOrder] = useState<string[] | null>(null); // optimistic order
-  const [hidden, setHidden] = useState<string[]>([]); // optimistic deletes
-  const items = (order ? order.map((id) => list.find((o) => o.id === id)).filter((o): o is TradeOption => !!o) : list).filter((o) => !hidden.includes(o.id));
+/* --------------------------------- Category list --------------------------------- */
 
-  async function run(p: Promise<{ error?: string }>) {
-    setBusy(true);
-    const res = await p.catch(() => ({ error: "Couldn't reach the server." }));
-    setBusy(false);
-    if (res.error) toast.error(res.error);
-    return !res.error;
+function Badge({ children, tone }: { children: ReactNode; tone?: string }) {
+  return (
+    <span className="inline-flex h-5 items-center rounded-md px-1.5 text-2xs font-medium" style={{ background: `color-mix(in oklab, ${tone ?? "var(--muted-foreground)"} 14%, transparent)`, color: tone }}>
+      {children}
+    </span>
+  );
+}
+
+function CategoryBadges({ c }: { c: TradeCategory }) {
+  return (
+    <span className="flex flex-wrap gap-1">
+      <Badge tone={c.multi ? TRADING_COLOR : undefined}>{c.multi ? "Multiple choice" : "Single choice"}</Badge>
+      {c.outcomeOnly && <Badge tone={OUTCOME_META[c.outcomeOnly].color}>{OUTCOME_PLURAL[c.outcomeOnly]} only</Badge>}
+      <Badge>{SECTION_META[c.section].short}</Badge>
+    </span>
+  );
+}
+
+function CategoryList({ config, usage, onOpen, onNew }: { config: TradeConfig; usage: Record<string, number> | null; onOpen: (id: string) => void; onNew: () => void }) {
+  const [order, setOrder] = useState<string[] | null>(null);
+  const modal = useModal();
+  const active = config.categories.filter((c) => !c.archived);
+  const archived = config.categories.filter((c) => c.archived);
+  const list = order ? order.map((id) => active.find((c) => c.id === id)).filter((c): c is TradeCategory => !!c) : active;
+
+  async function move(i: number, dir: -1 | 1) {
+    const ids = list.map((c) => c.id);
+    const j = i + dir;
+    if (j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    setOrder(ids);
+    // Archived categories keep their place after the active ones
+    if (!(await run(moveCategories([...ids, ...archived.map((c) => c.id)])))) setOrder(null);
   }
+
+  const optionCount = (c: TradeCategory) => config.options.filter((o) => o.categoryId === c.id && !o.archived).length;
+  const tradeCount = (c: TradeCategory) => (usage ? config.options.filter((o) => o.categoryId === c.id).reduce((a, o) => a + (usage[o.id] ?? 0), 0) : null);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onNew}
+        className="flex w-full items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3 text-left text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+      >
+        <span className="grid size-8 place-items-center rounded-lg bg-muted">
+          <Plus className="size-4" />
+        </span>
+        New category
+        <span className="ml-auto text-xs font-normal">e.g. Market condition, Timeframe, Emotion</span>
+      </button>
+
+      <ul className="divide-y divide-border rounded-xl border border-border">
+        {list.map((c, i) => (
+          <li key={c.id} className="flex items-center gap-1 pr-2">
+            <button type="button" onClick={() => onOpen(c.id)} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{c.name}</span>
+                <span className="mt-1 block">
+                  <CategoryBadges c={c} />
+                </span>
+              </span>
+              <span className="shrink-0 text-right text-xs text-muted-foreground">
+                <span className="block tabular-nums">
+                  {optionCount(c)} option{optionCount(c) === 1 ? "" : "s"}
+                </span>
+                {tradeCount(c) != null && <span className="block tabular-nums">{tradeCount(c)} uses</span>}
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+            </button>
+            <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className={BTN} aria-label={`Move ${c.name} up`}>
+              <ArrowUp className="size-4" />
+            </button>
+            <button type="button" disabled={i === list.length - 1} onClick={() => move(i, 1)} className={BTN} aria-label={`Move ${c.name} down`}>
+              <ArrowDown className="size-4" />
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {archived.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">Archived categories · hidden from the form, kept on past trades</p>
+          <ul className="divide-y divide-border rounded-xl border border-dashed border-border">
+            {archived.map((c) => (
+              <li key={c.id} className="flex items-center gap-2 px-4 py-2.5">
+                <button type="button" onClick={() => onOpen(c.id)} className="min-w-0 flex-1 truncate text-left text-sm text-muted-foreground hover:text-foreground">
+                  {c.name}
+                </button>
+                <button type="button" onClick={() => run(editCategory(c.id, { archived: false }), `${c.name} restored`)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium hover:bg-muted">
+                  <ArchiveRestore className="size-3.5" /> Restore
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Trade numbers */}
+      <div className="rounded-xl border border-border p-4">
+        <p className="flex items-center gap-1.5 text-sm font-semibold">
+          <Hash className="size-4 text-muted-foreground" /> Trade numbers
+        </p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          Each trade gets the next number when you save it, and keeps it when trades are edited or deleted. If you add older trades later, you can number everything again in date order.
+        </p>
+        <button
+          type="button"
+          onClick={() =>
+            modal.open("confirm", {
+              title: "Renumber every trade by date?",
+              description: "Your oldest trade becomes #1 and the rest follow in date order. Any batches you've noted by number (like #1–20) may then hold different trades.",
+              confirmLabel: "Renumber",
+              onConfirm: async () => {
+                const res = await renumberTrades().catch(() => ({ error: "Couldn't reach the server.", count: 0 }));
+                if (res.error) toast.error(res.error);
+                else toast.success(res.count ? `${res.count} trade number${res.count === 1 ? "" : "s"} changed` : "Already in date order");
+              },
+            })
+          }
+          className="mt-3 h-9 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
+        >
+          Renumber by date
+        </button>
+      </div>
+    </>
+  );
+}
+
+/* ------------------------------ Category settings ------------------------------ */
+
+type Settings = { multi: boolean; section: FormSection; outcomeOnly: Outcome | null };
+
+function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { v: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <div>
+      <p className="mb-1.5 text-xs font-medium text-muted-foreground">{label}</p>
+      <div role="radiogroup" aria-label={label} className="flex rounded-lg bg-muted p-0.5">
+        {options.map((o) => (
+          <button key={o.v} type="button" role="radio" aria-checked={value === o.v} onClick={() => onChange(o.v)} className={cn(SEG, value === o.v ? "bg-card font-medium text-foreground shadow-card" : "text-muted-foreground hover:text-foreground")}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SettingsFields({ value, onChange }: { value: Settings; onChange: (patch: Partial<Settings>) => void }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Segmented
+        label="Choices per trade"
+        value={value.multi ? "multi" : "single"}
+        options={[
+          { v: "single", label: "One" },
+          { v: "multi", label: "Several" },
+        ]}
+        onChange={(v) => onChange({ multi: v === "multi" })}
+      />
+      <Segmented
+        label="Show for"
+        value={value.outcomeOnly ?? "all"}
+        options={[
+          { v: "all", label: "All" },
+          { v: "win", label: "Wins" },
+          { v: "loss", label: "Losses" },
+          { v: "be", label: "BE" },
+        ]}
+        onChange={(v) => onChange({ outcomeOnly: v === "all" ? null : (v as Outcome) })}
+      />
+      <div className="sm:col-span-2">
+        <Segmented label="Form section" value={value.section} options={SECTIONS.map((s) => ({ v: s, label: SECTION_META[s].short }))} onChange={(v) => onChange({ section: v })} />
+      </div>
+    </div>
+  );
+}
+
+function NewCategory({ onDone }: { onDone: (id?: string) => void }) {
+  const [name, setName] = useState("");
+  const [s, setS] = useState<Settings>({ multi: false, section: "analysis", outcomeOnly: null });
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      className="space-y-5"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        setBusy(true);
+        const res = await addCategory({ name, ...s }).catch(() => ({ error: "Couldn't reach the server.", id: undefined }));
+        setBusy(false);
+        if (res.error) return void toast.error(res.error);
+        toast.success(`${name.trim()} added. Now give it some options.`);
+        onDone(res.id);
+      }}
+    >
+      <button type="button" onClick={() => onDone()} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ChevronLeft className="size-4" /> All categories
+      </button>
+      <label className="block">
+        <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Name</span>
+        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="e.g. Market condition" className={modalField} />
+      </label>
+      <SettingsFields value={s} onChange={(p) => setS((x) => ({ ...x, ...p }))} />
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={() => onDone()} className="h-10 rounded-lg px-4 text-sm text-muted-foreground hover:bg-muted">
+          Cancel
+        </button>
+        <button type="submit" disabled={busy || !name.trim()} className="h-10 rounded-lg bg-gradient-brand px-4 text-sm font-medium text-primary-foreground disabled:opacity-50">
+          {busy ? "Adding…" : "Add category"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* ------------------------------- Category detail ------------------------------- */
+
+function CategoryDetail({ category: c, config, usage, onBack }: { category: TradeCategory; config: TradeConfig; usage: Record<string, number> | null; onBack: () => void }) {
+  const modal = useModal();
+  const [renaming, setRenaming] = useState(false);
+  const [name, setName] = useState(c.name);
+  const options = config.options.filter((o) => o.categoryId === c.id);
+  const active = options.filter((o) => !o.archived);
+  const archived = options.filter((o) => o.archived);
+  const uses = usage ? options.reduce((a, o) => a + (usage[o.id] ?? 0), 0) : null;
+
+  async function save(patch: Partial<Settings & { name: string; archived: boolean }>, ok?: string) {
+    return run(editCategory(c.id, patch), ok);
+  }
+
+  return (
+    <>
+      <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ChevronLeft className="size-4" /> All categories
+      </button>
+
+      {/* Name */}
+      {renaming ? (
+        <form
+          className="flex items-center gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!name.trim() || name.trim() === c.name) return setRenaming(false);
+            if (await save({ name })) setRenaming(false);
+          }}
+        >
+          <input autoFocus value={name} maxLength={40} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), setRenaming(false))} aria-label="Category name" className={modalField} />
+          <button type="submit" className={BTN} aria-label="Save name">
+            <Check className="size-4" />
+          </button>
+          <button type="button" onClick={() => (setName(c.name), setRenaming(false))} className={BTN} aria-label="Cancel">
+            <X className="size-4" />
+          </button>
+        </form>
+      ) : (
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 flex-1 truncate text-base font-semibold">{c.name}</p>
+          {c.archived && <Badge>Archived</Badge>}
+          <button type="button" onClick={() => setRenaming(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Pencil className="size-3.5" /> Rename
+          </button>
+        </div>
+      )}
+
+      <SettingsFields value={{ multi: c.multi, section: c.section, outcomeOnly: c.outcomeOnly }} onChange={(p) => save(p)} />
+      <p className="-mt-2 text-xs text-muted-foreground">
+        {c.multi ? "Trades can have several of these." : "One per trade. Trades saved with several before keep them until you edit them."}
+      </p>
+
+      {/* Options */}
+      <div className="space-y-3">
+        <p className="text-sm font-semibold">
+          Options <span className="font-normal text-muted-foreground">· {active.length}</span>
+        </p>
+        <AddOption categoryId={c.id} label={c.name} />
+        {active.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">No options yet. Add the ones you use.</p>
+        ) : (
+          <OptionList options={active} usage={usage} />
+        )}
+      </div>
+
+      {archived.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">Archived · out of the form, still shown on the trades that used them</p>
+          <ul className="divide-y divide-border rounded-xl border border-dashed border-border">
+            {archived.map((o) => (
+              <li key={o.id} className="flex items-center gap-2 px-3 py-2">
+                <span className="size-2.5 shrink-0 rounded-full opacity-60" style={{ background: optionColor(o.color) }} />
+                <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{o.value}</span>
+                <UsageCount n={usage?.[o.id]} />
+                <button type="button" onClick={() => run(editOption(o.id, { archived: false }), `${o.value} restored`)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium hover:bg-muted">
+                  <ArchiveRestore className="size-3.5" /> Restore
+                </button>
+                {usage && !usage[o.id] && (
+                  <button type="button" onClick={() => run(removeOption(o.id), `${o.value} deleted`)} className={cn(BTN, "hover:text-destructive")} aria-label={`Delete ${o.value}`}>
+                    <Trash2 className="size-4" />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Archive / delete the category */}
+      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+        {c.archived ? (
+          <button type="button" onClick={() => save({ archived: false }, `${c.name} restored`)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">
+            <ArchiveRestore className="size-4" /> Restore category
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() =>
+              modal.open("confirm", {
+                title: `Archive ${c.name}?`,
+                description: "It leaves the trade form and the filters for new trades. Past trades keep their values, and you can restore it any time.",
+                confirmLabel: "Archive",
+                onConfirm: async () => {
+                  if (await save({ archived: true }, `${c.name} archived`)) onBack();
+                },
+              })
+            }
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
+          >
+            <Archive className="size-4" /> Archive category
+          </button>
+        )}
+        {uses === 0 && (
+          <button
+            type="button"
+            onClick={() =>
+              modal.open("confirm", {
+                title: `Delete ${c.name}?`,
+                description: `No trade uses it, so nothing is lost. Its ${options.length} option${options.length === 1 ? "" : "s"} go too.`,
+                confirmLabel: "Delete",
+                destructive: true,
+                onConfirm: async () => {
+                  if (await run(removeCategory(c.id), `${c.name} deleted`)) onBack();
+                },
+              })
+            }
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-destructive hover:bg-destructive/10"
+          >
+            <Trash2 className="size-4" /> Delete
+          </button>
+        )}
+        {uses != null && uses > 0 && <p className="text-xs text-muted-foreground">Used {uses} time{uses === 1 ? "" : "s"} on trades, so it can be archived but not deleted.</p>}
+      </div>
+    </>
+  );
+}
+
+function UsageCount({ n }: { n: number | undefined }) {
+  if (n == null) return null;
+  return <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{n ? `${n} trade${n === 1 ? "" : "s"}` : "unused"}</span>;
+}
+
+/* ------------------------------------ Options ------------------------------------ */
+
+function ColorPicker({ value, onChange, label }: { value: string | null; onChange: (c: string | null) => void; label: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" className={BTN} aria-label={`Colour for ${label}`} title="Colour">
+          {value ? <span className="size-4 rounded-full ring-2 ring-card" style={{ background: optionColor(value) }} /> : <Palette className="size-4" />}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-56 rounded-xl p-3">
+        <p className="mb-2 text-xs font-medium text-muted-foreground">Colour</p>
+        <div className="grid grid-cols-6 gap-1.5">
+          <button
+            type="button"
+            onClick={() => (onChange(null), setOpen(false))}
+            className={cn("grid size-7 place-items-center rounded-full border border-border text-muted-foreground", !value && "ring-2 ring-foreground ring-offset-2 ring-offset-card")}
+            aria-label="No colour"
+            title="None"
+          >
+            <X className="size-3.5" />
+          </button>
+          {OPTION_COLOR_KEYS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => (onChange(k), setOpen(false))}
+              className={cn("size-7 rounded-full", value === k && "ring-2 ring-foreground ring-offset-2 ring-offset-card")}
+              style={{ background: OPTION_COLORS[k].value }}
+              aria-label={OPTION_COLORS[k].label}
+              title={OPTION_COLORS[k].label}
+            />
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function AddOption({ categoryId, label }: { categoryId: string; label: string }) {
+  const [text, setText] = useState("");
+  const [color, setColor] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      className="flex items-center gap-2"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!text.trim()) return;
+        setBusy(true);
+        const ok = await run(addOption(categoryId, text, color));
+        setBusy(false);
+        if (ok) {
+          setText("");
+          setColor(null);
+        }
+      }}
+    >
+      <input value={text} onChange={(e) => setText(e.target.value)} maxLength={60} placeholder={`Add to ${label.toLowerCase()}…`} aria-label={`New ${label} option`} className={modalField} />
+      <ColorPicker value={color} onChange={setColor} label="the new option" />
+      <button type="submit" disabled={busy || !text.trim()} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-foreground/[0.06] px-3 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50">
+        <Plus className="size-4" /> Add
+      </button>
+    </form>
+  );
+}
+
+function OptionList({ options, usage }: { options: TradeOption[]; usage: Record<string, number> | null }) {
+  const [order, setOrder] = useState<string[] | null>(null); // optimistic order
+  const items = order ? order.map((id) => options.find((o) => o.id === id)).filter((o): o is TradeOption => !!o) : options;
 
   async function move(i: number, dir: -1 | 1) {
     const ids = items.map((o) => o.id);
@@ -65,83 +520,64 @@ function OptionList({ field, list }: { field: OptionField; list: TradeOption[] }
   }
 
   return (
-    <div className="space-y-3">
-      <form
-        className="flex gap-2"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (text.trim() && (await run(addOption(field, text)))) setText("");
-        }}
-      >
-        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={60} placeholder={`Add a ${OPTION_FIELDS[field].label.toLowerCase()}…`} aria-label={`New ${OPTION_FIELDS[field].label}`} className={modalField} />
-        <button type="submit" disabled={busy || !text.trim()} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-foreground/[0.06] px-3 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50">
-          <Plus className="size-4" /> Add
-        </button>
-      </form>
-      {items.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">No options yet. Add the ones you use.</p>
-      ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border">
-          {items.map((o, i) => (
-            <OptionRow
-              key={o.id}
-              option={o}
-              first={i === 0}
-              last={i === items.length - 1}
-              onMove={(dir) => move(i, dir)}
-              onRename={(v) => run(editOption(o.id, v))}
-              onDelete={async () => {
-                setHidden((h) => [...h, o.id]);
-                if (!(await run(removeOption(o.id)))) setHidden((h) => h.filter((x) => x !== o.id));
-              }}
-            />
-          ))}
-        </ul>
-      )}
-      <p className="text-xs text-muted-foreground">Removing an option only takes it out of the form. Trades that used it keep it.</p>
-    </div>
+    <ul className="divide-y divide-border rounded-xl border border-border">
+      {items.map((o, i) => (
+        <OptionRow key={o.id} option={o} uses={usage?.[o.id]} known={!!usage} first={i === 0} last={i === items.length - 1} onMove={(d) => move(i, d)} />
+      ))}
+    </ul>
   );
 }
 
-function OptionRow({ option, first, last, onMove, onRename, onDelete }: { option: TradeOption; first: boolean; last: boolean; onMove: (d: -1 | 1) => void; onRename: (v: string) => Promise<boolean>; onDelete: () => void }) {
+function OptionRow({ option: o, uses, known, first, last, onMove }: { option: TradeOption; uses: number | undefined; known: boolean; first: boolean; last: boolean; onMove: (d: -1 | 1) => void }) {
   const [editing, setEditing] = useState(false);
-  const [v, setV] = useState(option.value);
-  const btn = "grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30";
-  return (
-    <li className="flex items-center gap-1 px-2 py-1.5">
-      {editing ? (
+  const [v, setV] = useState(o.value);
+  const used = (uses ?? 0) > 0;
+
+  if (editing)
+    return (
+      <li className="px-2 py-1.5">
         <form
-          className="flex flex-1 items-center gap-1"
+          className="flex items-center gap-1"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (!v.trim() || v.trim() === option.value) return setEditing(false);
-            if (await onRename(v)) setEditing(false);
+            if (!v.trim() || v.trim() === o.value) return setEditing(false);
+            if (await run(editOption(o.id, { value: v }), used ? `Renamed on ${uses} trade${uses === 1 ? "" : "s"}` : undefined)) setEditing(false);
           }}
         >
           <input autoFocus value={v} maxLength={60} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), setEditing(false))} aria-label="Option name" className={cn(modalField, "h-8")} />
-          <button type="submit" className={btn} aria-label="Save name">
+          <button type="submit" className={BTN} aria-label="Save name">
             <Check className="size-4" />
           </button>
-          <button type="button" onClick={() => (setV(option.value), setEditing(false))} className={btn} aria-label="Cancel">
+          <button type="button" onClick={() => (setV(o.value), setEditing(false))} className={BTN} aria-label="Cancel">
             <X className="size-4" />
           </button>
         </form>
+        {used && <p className="px-1 pt-1 text-2xs text-muted-foreground">The new name shows on all {uses} trades that use it.</p>}
+      </li>
+    );
+
+  return (
+    <li className="flex items-center gap-0.5 px-2 py-1.5">
+      <ColorPicker value={o.color} onChange={(color) => run(editOption(o.id, { color }))} label={o.value} />
+      <span className="min-w-0 flex-1 truncate px-1 text-sm">{o.value}</span>
+      <UsageCount n={known ? (uses ?? 0) : undefined} />
+      <button type="button" disabled={first} onClick={() => onMove(-1)} className={BTN} aria-label={`Move ${o.value} up`}>
+        <ArrowUp className="size-4" />
+      </button>
+      <button type="button" disabled={last} onClick={() => onMove(1)} className={BTN} aria-label={`Move ${o.value} down`}>
+        <ArrowDown className="size-4" />
+      </button>
+      <button type="button" onClick={() => setEditing(true)} className={BTN} aria-label={`Rename ${o.value}`}>
+        <Pencil className="size-4" />
+      </button>
+      {known && !used ? (
+        <button type="button" onClick={() => run(removeOption(o.id), `${o.value} deleted`)} className={cn(BTN, "hover:text-destructive")} aria-label={`Delete ${o.value}`} title="Delete (no trade uses it)">
+          <Trash2 className="size-4" />
+        </button>
       ) : (
-        <>
-          <span className="min-w-0 flex-1 truncate px-1 text-sm">{option.value}</span>
-          <button type="button" disabled={first} onClick={() => onMove(-1)} className={btn} aria-label={`Move ${option.value} up`}>
-            <ArrowUp className="size-4" />
-          </button>
-          <button type="button" disabled={last} onClick={() => onMove(1)} className={btn} aria-label={`Move ${option.value} down`}>
-            <ArrowDown className="size-4" />
-          </button>
-          <button type="button" onClick={() => setEditing(true)} className={btn} aria-label={`Rename ${option.value}`}>
-            <Pencil className="size-4" />
-          </button>
-          <button type="button" onClick={onDelete} className={cn(btn, "hover:text-destructive")} aria-label={`Remove ${option.value}`}>
-            <Trash2 className="size-4" />
-          </button>
-        </>
+        <button type="button" disabled={!known} onClick={() => run(editOption(o.id, { archived: true }), `${o.value} archived. Past trades keep it.`)} className={BTN} aria-label={`Archive ${o.value}`} title="Archive (trades use it)">
+          <Archive className="size-4" />
+        </button>
       )}
     </li>
   );

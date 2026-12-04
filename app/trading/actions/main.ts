@@ -1,19 +1,33 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { OPTION_FIELD_KEYS } from "@/constants/trading";
-import { deleteOption, deleteTrade, insertOption, insertTrade, renameOption, reorderOptions, updateTrade } from "@/app/trading/store/main";
-import type { OptionField, TradeInput } from "@/types/trading";
+import { OPTION_COLOR_KEYS } from "@/constants/trading";
+import * as store from "@/app/trading/store/main";
+import type { FormSection, Outcome, TradeInput } from "@/types/trading";
 
-type Result = { error?: string; id?: string };
+type Result = { error?: string; id?: string; count?: number; usage?: Record<string, number> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const SECTIONS: FormSection[] = ["info", "exec", "analysis"];
+const OUTCOMES: Outcome[] = ["win", "loss", "be"];
 
 const refresh = () => revalidatePath("/trading");
+const message = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
+
+/** Run a store call; turn a thrown error into { error } */
+async function run<T>(fn: () => Promise<T>, fallback: string, then?: (v: T) => Result): Promise<Result> {
+  try {
+    const v = await fn();
+    refresh();
+    return then ? then(v) : {};
+  } catch (err) {
+    return { error: message(err, fallback) };
+  }
+}
 
 const text = (v: unknown, max: number) => {
-  const s = typeof v === "string" ? v.trim().slice(0, max) : "";
+  const s = typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "";
   return s || null;
 };
 const decimal = (v: unknown) => {
@@ -36,7 +50,7 @@ function url(v: unknown, label: string): string | null {
 /** Validate and normalise a trade from the form. Throws a readable message. */
 function clean(t: TradeInput): TradeInput {
   if (!DATE.test(t.date ?? "") || Number.isNaN(Date.parse(t.date))) throw new Error("Pick the trade date.");
-  if (!["win", "loss", "be"].includes(t.outcome)) throw new Error("Choose W, L or BE.");
+  if (!OUTCOMES.includes(t.outcome)) throw new Error("Choose W, L or BE.");
   const resultR = decimal(t.resultR);
   if (resultR === null || Number.isNaN(resultR)) throw new Error("Enter the result in R (e.g. 2.5 or -1).");
   if (resultR < -100 || resultR > 1000) throw new Error("The result looks out of range.");
@@ -46,21 +60,16 @@ function clean(t: TradeInput): TradeInput {
   if (Number.isNaN(expectedR) || (expectedR !== null && (expectedR < 0 || expectedR > 1000))) throw new Error("Expected RR must be 0 or more.");
   const stopLoss = decimal(t.stopLoss);
   if (Number.isNaN(stopLoss) || (stopLoss !== null && stopLoss < 0)) throw new Error("Stop loss must be 0 or more.");
-  const confluences = [...new Set((Array.isArray(t.confluences) ? t.confluences : []).map((c) => text(c, 60)).filter((c): c is string => !!c))].slice(0, 20);
+  const optionIds = [...new Set(Array.isArray(t.optionIds) ? t.optionIds : [])];
+  if (optionIds.length > 100 || !optionIds.every((id) => typeof id === "string" && UUID.test(id))) throw new Error("Some choices couldn't be read. Reopen the form.");
   return {
     date: t.date,
-    session: text(t.session, 60),
-    dailyBias: text(t.dailyBias, 60),
     outcome: t.outcome,
-    entryType: text(t.entryType, 60),
     side: t.side === "long" || t.side === "short" ? t.side : null,
     stopLoss,
     resultR,
     expectedR,
-    target: text(t.target, 120),
-    setup: text(t.setup, 60),
-    confluences,
-    lossReason: t.outcome === "loss" ? text(t.lossReason, 120) : null,
+    optionIds,
     followedPlan: typeof t.followedPlan === "boolean" ? t.followedPlan : null,
     chart1m: url(t.chart1m, "The 1M chart"),
     chart15m: url(t.chart15m, "The 15M chart"),
@@ -76,75 +85,118 @@ export async function saveTrade(id: string | null, input: TradeInput): Promise<R
   try {
     trade = clean(input);
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Check the form." };
+    return { error: message(err, "Check the form.") };
   }
-  try {
-    if (id) await updateTrade(id, trade);
-    const newId = id ? id : await insertTrade(trade);
-    refresh();
-    return { id: newId };
-  } catch (err) {
-    return { error: err instanceof Error ? `Couldn't save: ${err.message}` : "Couldn't save." };
-  }
+  return run(() => store.saveTrade(id, trade), "Couldn't save.", (newId) => ({ id: newId }));
 }
 
 export async function removeTrade(id: string): Promise<Result> {
   if (!UUID.test(id)) return { error: "That trade can't be deleted." };
-  try {
-    await deleteTrade(id);
-    refresh();
-    return {};
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Couldn't delete." };
-  }
+  return run(() => store.deleteTrade(id), "Couldn't delete.");
 }
 
-/* ------------------------------ Dropdown options ------------------------------ */
+export async function renumberTrades(): Promise<Result> {
+  return run(() => store.renumberTrades(), "Couldn't renumber.", (count) => ({ count }));
+}
 
-export async function addOption(field: OptionField, value: string): Promise<Result> {
+/* --------------------------------- Categories --------------------------------- */
+
+type CategoryPatch = { name?: string; multi?: boolean; section?: FormSection; outcomeOnly?: Outcome | null; archived?: boolean };
+
+function cleanCategory(p: CategoryPatch): CategoryPatch {
+  const out: CategoryPatch = {};
+  if (p.name !== undefined) {
+    const name = text(p.name, 40);
+    if (!name) throw new Error("Give the category a name.");
+    out.name = name;
+  }
+  if (p.multi !== undefined) out.multi = !!p.multi;
+  if (p.section !== undefined) {
+    if (!SECTIONS.includes(p.section)) throw new Error("Unknown form section.");
+    out.section = p.section;
+  }
+  if (p.outcomeOnly !== undefined) {
+    if (p.outcomeOnly !== null && !OUTCOMES.includes(p.outcomeOnly)) throw new Error("Unknown outcome.");
+    out.outcomeOnly = p.outcomeOnly;
+  }
+  if (p.archived !== undefined) out.archived = !!p.archived;
+  return out;
+}
+
+export async function addCategory(input: { name: string; multi: boolean; section: FormSection; outcomeOnly: Outcome | null }): Promise<Result> {
+  let c: CategoryPatch;
+  try {
+    c = cleanCategory({ ...input, name: input.name ?? "" });
+  } catch (err) {
+    return { error: message(err, "Check the category.") };
+  }
+  return run(
+    () => store.insertCategory({ name: c.name!, multi: c.multi ?? false, section: c.section ?? "analysis", outcomeOnly: c.outcomeOnly ?? null }),
+    "Couldn't add the category.",
+    (id) => ({ id }),
+  );
+}
+
+export async function editCategory(id: string, patch: CategoryPatch): Promise<Result> {
+  if (!UUID.test(id)) return { error: "That category can't be edited." };
+  let p: CategoryPatch;
+  try {
+    p = cleanCategory(patch);
+  } catch (err) {
+    return { error: message(err, "Check the category.") };
+  }
+  return run(() => store.updateCategory(id, p), "Couldn't save the category.");
+}
+
+export async function removeCategory(id: string): Promise<Result> {
+  if (!UUID.test(id)) return { error: "That category can't be deleted." };
+  return run(() => store.deleteCategory(id), "Couldn't delete the category.");
+}
+
+export async function moveCategories(ids: string[]): Promise<Result> {
+  if (!Array.isArray(ids) || !ids.every((id) => UUID.test(id))) return { error: "Couldn't reorder." };
+  return run(() => store.reorderCategories(ids.slice(0, 100)), "Couldn't reorder.");
+}
+
+/* ---------------------------------- Options ---------------------------------- */
+
+const color = (v: unknown) => (typeof v === "string" && OPTION_COLOR_KEYS.includes(v) ? v : null);
+
+export async function addOption(categoryId: string, value: string, optionColor: string | null = null): Promise<Result> {
   const v = text(value, 60);
-  if (!OPTION_FIELD_KEYS.includes(field)) return { error: "Unknown list." };
+  if (!UUID.test(categoryId)) return { error: "Unknown category." };
   if (!v) return { error: "Type a name." };
-  try {
-    await insertOption(field, v);
-    refresh();
-    return {};
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Couldn't add." };
-  }
+  return run(() => store.insertOption(categoryId, v, color(optionColor)), "Couldn't add.", (id) => ({ id }));
 }
 
-export async function editOption(id: string, value: string): Promise<Result> {
-  const v = text(value, 60);
+export async function editOption(id: string, patch: { value?: string; color?: string | null; archived?: boolean }): Promise<Result> {
   if (!UUID.test(id)) return { error: "That option can't be edited." };
-  if (!v) return { error: "Type a name." };
-  try {
-    await renameOption(id, v);
-    refresh();
-    return {};
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Couldn't rename." };
+  const p: { value?: string; color?: string | null; archived?: boolean } = {};
+  if (patch.value !== undefined) {
+    const v = text(patch.value, 60);
+    if (!v) return { error: "Type a name." };
+    p.value = v;
   }
+  if (patch.color !== undefined) p.color = color(patch.color);
+  if (patch.archived !== undefined) p.archived = !!patch.archived;
+  return run(() => store.updateOption(id, p), "Couldn't save the option.");
 }
 
 export async function removeOption(id: string): Promise<Result> {
   if (!UUID.test(id)) return { error: "That option can't be deleted." };
-  try {
-    await deleteOption(id);
-    refresh();
-    return {};
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Couldn't delete." };
-  }
+  return run(() => store.deleteOption(id), "Couldn't delete.");
 }
 
 export async function moveOptions(ids: string[]): Promise<Result> {
-  if (!ids.every((id) => UUID.test(id))) return { error: "Couldn't reorder." };
+  if (!Array.isArray(ids) || !ids.every((id) => UUID.test(id))) return { error: "Couldn't reorder." };
+  return run(() => store.reorderOptions(ids.slice(0, 200)), "Couldn't reorder.");
+}
+
+/** How many trades use each option (for the manager: delete vs archive) */
+export async function optionUsage(): Promise<Result> {
   try {
-    await reorderOptions(ids.slice(0, 200));
-    refresh();
-    return {};
+    return { usage: await store.getOptionUsage() };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Couldn't reorder." };
+    return { error: message(err, "Couldn't load usage.") };
   }
 }

@@ -3,10 +3,32 @@
 import type { ReactNode } from "react";
 import { CandlestickChart, Copy, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { Modal, ModalBody, ModalButton, ModalFooter, ModalHeader } from "@/app/components/Modal";
-import { OUTCOME_META, SIDE_META, TRADING_COLOR, fmtR } from "@/constants/trading";
+import { OUTCOME_META, SIDE_META, TRADING_COLOR, fmtR, optionColor } from "@/constants/trading";
 import { toDate } from "@/app/calendar/data/main";
+import { cn } from "@/lib/utils";
 import { OutcomeBadge, RValue } from "./ui";
-import type { Trade } from "@/types/trading";
+import { keyedValue, tradeOptions } from "@/app/trading/data/filters";
+import type { Trade, TradeConfig } from "@/types/trading";
+
+/** Option names with their colour; archived ones are marked */
+function OptionTags({ opts, wrap }: { opts: TradeConfig["options"]; wrap?: boolean }) {
+  return (
+    <span className={cn("inline-flex gap-1.5", wrap ? "flex-wrap" : "flex-wrap justify-end")}>
+      {opts.map((o) => (
+        <span
+          key={o.id}
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium"
+          style={{ background: `color-mix(in oklab, ${optionColor(o.color)} 15%, transparent)` }}
+          title={o.archived ? "Archived option" : undefined}
+        >
+          {o.color && <span className="size-1.5 rounded-full" style={{ background: optionColor(o.color) }} />}
+          {o.value}
+          {o.archived && <span className="font-normal text-muted-foreground">(archived)</span>}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -47,6 +69,7 @@ function ResultVsExpected({ t }: { t: Trade }) {
 
 export function TradeView({
   trade: t,
+  config,
   open,
   onOpenChange,
   onEdit,
@@ -54,12 +77,21 @@ export function TradeView({
   onDelete,
 }: {
   trade: Trade | null;
+  config: TradeConfig;
   open: boolean;
   onOpenChange: (o: boolean) => void;
   onEdit: (t: Trade) => void;
   onDuplicate: (t: Trade) => void;
   onDelete: (t: Trade) => void;
 }) {
+  // Categories to show: active ones that apply to this outcome, plus any (even archived) the trade has values in
+  const cats = t
+    ? config.categories
+        .map((c) => ({ c, opts: tradeOptions(t, c.id, config) }))
+        .filter(({ c, opts }) => opts.length > 0 || (!c.archived && (!c.outcomeOnly || c.outcomeOnly === t.outcome)))
+    : [];
+  const single = cats.filter(({ c }) => !c.multi);
+  const multi = cats.filter(({ c }) => c.multi);
   const charts = t ? ([["1M", t.chart1m], ["15M", t.chart15m], ["4H", t.chart4h]] as const).filter(([, u]) => u) : [];
   return (
     <Modal open={open && !!t} onOpenChange={onOpenChange} size="md">
@@ -68,13 +100,13 @@ export function TradeView({
           <ModalHeader
             icon={<CandlestickChart />}
             color={OUTCOME_META[t.outcome].color}
-            eyebrow={toDate(t.date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+            eyebrow={`Trade #${t.seq} · ${toDate(t.date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`}
             title={
               <span className="flex items-center gap-2">
                 <RValue r={t.resultR} /> <OutcomeBadge outcome={t.outcome} />
               </span>
             }
-            subtitle={[t.side && SIDE_META[t.side].label, t.session, t.setup].filter(Boolean).join(" · ") || "Trade"}
+            subtitle={[t.side && SIDE_META[t.side].label, keyedValue(t, "session", config), keyedValue(t, "setup", config)].filter(Boolean).join(" · ") || "Trade"}
           />
           <ModalBody className="space-y-4">
             <ResultVsExpected t={t} />
@@ -97,31 +129,23 @@ export function TradeView({
             )}
 
             <dl className="divide-y divide-border rounded-xl border border-border px-4">
-              <Row label="Daily bias">{t.dailyBias}</Row>
               <Row label="Position">{t.side && SIDE_META[t.side].label}</Row>
-              <Row label="EP / EEP">{t.entryType}</Row>
               <Row label="Stop loss">{t.stopLoss != null ? `${t.stopLoss} pips` : null}</Row>
               <Row label="Expected RR">{t.expectedR != null ? `${t.expectedR}RR` : null}</Row>
-              <Row label="Targeted structure">{t.target}</Row>
-              <Row label="Direction">{t.setup}</Row>
               <Row label="Followed plan">{t.followedPlan == null ? null : t.followedPlan ? <span style={{ color: "var(--trade-win)" }}>Yes</span> : <span style={{ color: "var(--trade-loss)" }}>No</span>}</Row>
-              {t.outcome === "loss" && <Row label="Loss reason">{t.lossReason}</Row>}
+              {single.map(({ c, opts }) => (
+                <Row key={c.id} label={c.name}>
+                  {opts.length ? <OptionTags opts={opts} /> : null}
+                </Row>
+              ))}
             </dl>
 
-            <div>
-              <p className="mb-2 text-xs font-medium text-muted-foreground">Confluences</p>
-              {t.confluences.length ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {t.confluences.map((c) => (
-                    <span key={c} className="rounded-md px-2 py-1 text-xs font-medium" style={{ background: "color-mix(in oklab, var(--trade-accent) 14%, transparent)" }}>
-                      {c}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">None recorded</p>
-              )}
-            </div>
+            {multi.map(({ c, opts }) => (
+              <div key={c.id}>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">{c.name}</p>
+                {opts.length ? <OptionTags opts={opts} wrap /> : <p className="text-sm text-muted-foreground">None recorded</p>}
+              </div>
+            ))}
 
             <div>
               <p className="mb-2 text-xs font-medium text-muted-foreground">Notes</p>
