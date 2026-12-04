@@ -1,10 +1,16 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CandlestickChart, ChevronDown, ExternalLink, Settings2, Trash2 } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Modal, ModalBody, ModalButton, ModalField, ModalFooter, ModalHeader, fieldInvalid, modalField, modalTextarea, useAutoFocus } from "@/app/components/Modal";
+import { ModalBody, ModalButton, ModalField, ModalFooter, ModalHeader, fieldInvalid, modalField, modalTextarea, useAutoFocus } from "@/app/components/Modal";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useModal } from "@/providers/Modalprovider";
+import { today as todayISO } from "@/lib/mics/date";
+import { removeTrade } from "@/app/trading/actions/main";
+import { toast } from "sonner";
+import { useTradeConfig } from "./useTradeConfig";
 import { OUTCOME_META, OUTCOMES, SIDE_META, TRADING_COLOR, fmtR } from "@/constants/trading";
 import { saveTrade } from "@/app/trading/actions/main";
 import { EXPAND } from "@/lib/motion";
@@ -68,21 +74,68 @@ function Section({ title, summary, open, onToggle, children }: { title: string; 
   );
 }
 
-type Props = {
+export type TradeFormProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   trade?: Trade | null;
   /** Prefill for a new trade (date, and the session/bias already used that day) */
   defaults?: Partial<Trade>;
+  /** The caller's categories, if it has them; otherwise they're loaded */
+  config?: TradeConfig;
+  /** Delete handler (the trading page updates its list right away); a plain confirm + delete otherwise. `close` closes this form. */
+  onDelete?: (t: Trade, close: () => void) => void;
+};
+
+/**
+ * New / edit trade (content only: opened through the modal provider as "trade_form", so it stacks
+ * like every other drawer and works from anywhere, including the Create button).
+ */
+export function TradeForm({ onOpenChange, trade, defaults, config: initial, onDelete }: TradeFormProps) {
+  const { config, error } = useTradeConfig(initial);
+  const modal = useModal();
+  const today = todayISO();
+
+  // Without a handler from the page: confirm, delete, close
+  const close = () => onOpenChange(false);
+  const remove = onDelete ? (t: Trade) => onDelete(t, close) : (t: Trade) =>
+      modal.open("confirm", {
+        title: `Delete trade #${t.seq}?`,
+        description: "It will be removed and your stats recalculated. Other trades keep their numbers.",
+        confirmLabel: "Delete",
+        destructive: true,
+        onConfirm: async () => {
+          const res = await removeTrade(t.id).catch(() => ({ error: "Couldn't reach the server." }));
+          if (res.error) return void toast.error(`Couldn't delete: ${res.error}`);
+          toast.success("Trade deleted");
+          close();
+        },
+      });
+
+  if (!config)
+    return (
+      <>
+        <ModalHeader icon={<CandlestickChart />} color={TRADING_COLOR} title={trade ? "Edit trade" : "New trade"} subtitle={error ?? "Loading your trade properties…"} />
+        <ModalBody className="space-y-3" aria-busy>
+          {!error && [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 rounded-xl" />)}
+        </ModalBody>
+      </>
+    );
+  return <TradeFormBody onOpenChange={onOpenChange} trade={trade} defaults={defaults} config={config} onDelete={remove} onConfigure={() => modal.open("trade_options", {})} today={today} />;
+}
+
+type BodyProps = {
+  onOpenChange: (open: boolean) => void;
+  trade?: Trade | null;
+  defaults?: Partial<Trade>;
   config: TradeConfig;
-  onDelete?: (t: Trade) => void;
-  /** Open the category manager */
-  onConfigure?: () => void;
+  onDelete: (t: Trade) => void;
+  onConfigure: () => void;
   today: string;
 };
 
-/** New / edit trade, in four short sections */
-export function TradeForm({ open, onOpenChange, trade, defaults, config, onDelete, onConfigure, today }: Props) {
+/** The form itself, in four short sections */
+function TradeFormBody({ onOpenChange, trade, defaults, config, onDelete, onConfigure, today }: BodyProps) {
+  const { setDismissLocked } = useModal();
   const autoFocus = useAutoFocus();
   // Options of categories tied to an outcome (e.g. loss reason): not carried over when duplicating
   const outcomeBound = new Set(config.options.filter((o) => config.categories.find((c) => c.id === o.categoryId)?.outcomeOnly).map((o) => o.id));
@@ -99,6 +152,11 @@ export function TradeForm({ open, onOpenChange, trade, defaults, config, onDelet
   const [touched, setTouched] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // While saving, swiping / Esc / Back can't close the form
+  useEffect(() => {
+    setDismissLocked(pending);
+    return () => setDismissLocked(false);
+  }, [pending, setDismissLocked]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
   const optionsOf = (c: TradeCategory) => config.options.filter((o) => o.categoryId === c.id);
   const optionName = new Map(config.options.map((o) => [o.id, o.value]));
@@ -165,7 +223,7 @@ export function TradeForm({ open, onOpenChange, trade, defaults, config, onDelet
   const reviewSummary = [d.chart1m || d.chart15m || d.chart4h ? "Charts linked" : null, d.notes ? "Notes" : null].filter(Boolean).join(" · ") || "Chart links and notes";
 
   return (
-    <Modal open={open} onOpenChange={(o) => (o || !pending) && onOpenChange(o)} size="md">
+    <>
       <ModalHeader icon={<CandlestickChart />} color={TRADING_COLOR} title={trade ? "Edit trade" : "New trade"} subtitle="Only the result is required. Everything else helps the stats." />
       <ModalBody className="space-y-3">
         {/* Outcome + result first: the two things every trade has */}
@@ -228,11 +286,9 @@ export function TradeForm({ open, onOpenChange, trade, defaults, config, onDelet
               render={(v) => (v === "yes" ? "Yes" : "No")}
             />
           </Labeled>
-          {onConfigure && (
-            <button type="button" onClick={onConfigure} className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground">
-              <Settings2 className="size-3.5" /> Add or change categories
-            </button>
-          )}
+          <button type="button" onClick={onConfigure} className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground">
+            <Settings2 className="size-3.5" /> Add or change categories
+          </button>
         </Section>
 
         <Section title="Charts & review" summary={reviewSummary} open={openSec.review} onToggle={() => setOpenSec((s) => ({ ...s, review: !s.review }))}>
@@ -269,7 +325,7 @@ export function TradeForm({ open, onOpenChange, trade, defaults, config, onDelet
           {pending ? "Saving…" : trade ? "Save changes" : "Save trade"}
         </ModalButton>
       </ModalFooter>
-    </Modal>
+    </>
   );
 }
 

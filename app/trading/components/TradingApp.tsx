@@ -15,8 +15,6 @@ import { cn } from "@/lib/utils";
 import { Breakdowns, DailyReturns, EquityChart, MonthCompare, StatGrid, WeeklyReturns } from "./Dashboard";
 import { ActiveFilters, FilterRow, LifetimeStrip, PeriodBar, PropertyFilters, TradeRangeFilter, type ActiveTag } from "./Filters";
 import { History } from "./History";
-import { OptionsDrawer } from "./OptionsDrawer";
-import { TradeForm } from "./TradeForm";
 import { TradeView } from "./TradeView";
 import type { Trade, TradeConfig, TradeLite } from "@/types/trading";
 
@@ -57,9 +55,10 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, tod
   const [filters, setFilters] = useState<TradeFilters>({});
   const [range, setRange] = useState<NumberRange>(NO_RANGE);
   const [week, setWeek] = useState<WeekRow | null>(null);
-  const [form, setForm] = useState<{ key: number; trade: Trade | null; defaults?: Partial<Trade> } | null>(null);
+  // The form and the properties manager open through the app-wide modal system, so they stack
+  // over the trade detail (and each other) exactly like every other drawer in the app
+  const openForm = (trade: Trade | null, defaults?: Partial<Trade>) => modal.open("trade_form", { trade, defaults, config, onDelete: confirmDelete });
   const [viewId, setViewId] = useState<string | null>(null);
-  const [optionsOpen, setOptionsOpen] = useState(false);
   const viewing = loaded.find((t) => t.id === viewId) ?? null;
 
   const filterDims = useMemo(() => filterDimensions(config), [config]);
@@ -117,18 +116,18 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, tod
     const date = containsDay(period, today) || !to || to > today ? today : to;
     const last = [...loaded].reverse().find((t) => t.date === date);
     const carry = new Set(config.options.filter((o) => config.categories.some((c) => c.id === o.categoryId && (c.key === "session" || c.key === "daily_bias") && !c.archived) && !o.archived).map((o) => o.id));
-    setForm({ key: Date.now(), trade: null, defaults: { date, optionIds: last ? last.optionIds.filter((id) => carry.has(id)) : [] } });
+    openForm(null, { date, optionIds: last ? last.optionIds.filter((id) => carry.has(id)) : [] });
   }
 
-  function confirmDelete(t: Trade) {
+  function confirmDelete(t: Trade, closeForm?: () => void) {
     modal.open("confirm", {
       title: `Delete trade #${t.seq}?`,
       description: `The ${format(parseISO(t.date), "d MMM")} trade (${t.resultR > 0 ? "+" : ""}${t.resultR}R) will be removed and the stats recalculated. Other trades keep their numbers.`,
       confirmLabel: "Delete",
       destructive: true,
       onConfirm: () => {
+        closeForm?.();
         setViewId(null);
-        setForm(null);
         startDelete(async () => {
           removeLocal(t.id);
           const res = await removeTrade(t.id).catch(() => ({ error: "Couldn't reach the server." }));
@@ -148,7 +147,7 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, tod
         subtitle="Log every trade, review it, and let the numbers show what works."
         aside={
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setOptionsOpen(true)} className={ICON} aria-label="Configure trade properties" title="Configure trade properties">
+            <button type="button" onClick={() => modal.open("trade_options", { config })} className={ICON} aria-label="Configure trade properties" title="Configure trade properties">
               <Settings2 className="size-4" />
             </button>
             <button type="button" onClick={newTrade} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-brand px-4 text-sm font-medium text-primary-foreground shadow-glow hover:bg-gradient-brand-hover">
@@ -229,24 +228,10 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, tod
         config={config}
         open={!!viewing}
         onOpenChange={(o) => !o && setViewId(null)}
-        onEdit={(t) => setForm({ key: Date.now(), trade: t })}
-        onDuplicate={(t) => setForm({ key: Date.now(), trade: null, defaults: { ...t, date: today } })}
+        onEdit={(t) => openForm(t)}
+        onDuplicate={(t) => openForm(null, { ...t, date: today })}
         onDelete={confirmDelete}
       />
-      {form && (
-        <TradeForm
-          key={form.key}
-          open
-          onOpenChange={(o) => !o && setForm(null)}
-          trade={form.trade}
-          defaults={form.defaults}
-          config={config}
-          onDelete={confirmDelete}
-          onConfigure={() => setOptionsOpen(true)}
-          today={today}
-        />
-      )}
-      <OptionsDrawer open={optionsOpen} onOpenChange={setOptionsOpen} config={config} />
     </>
   );
 }

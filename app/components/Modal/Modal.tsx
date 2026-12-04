@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { ChevronLeft, X } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
@@ -87,28 +87,97 @@ export function useModalShell() {
 /* -------------------------------------------------------------------------- */
 /*  Nested drawers                                                            */
 /*                                                                            */
-/*  Every open drawer registers here in opening order. A drawer opened from   */
-/*  another one stacks on top; the ones underneath stay mounted (their form   */
-/*  values, selections and scroll position are kept) and step back visually. */
-/*  Closing the top drawer (✕/Back, Esc, tapping outside) reveals the one     */
-/*  below, never the whole stack.                                             */
+/*  Every open drawer, in every section, registers here in opening order. A   */
+/*  drawer opened from another one stacks on top; the ones underneath stay    */
+/*  mounted (form values, selections and scroll position are kept) and step   */
+/*  back so you can always see them:                                          */
+/*    phones   the sheet behind grows to full height and shrinks back, its    */
+/*             top edge showing above the new sheet (each level sits a little */
+/*             lower, like iOS)                                               */
+/*    desktop  the panel behind slides left far enough to show past the new   */
+/*             one, even when the new one is wider                            */
+/*  Closing the top drawer (✕/Back, Esc, tapping outside, or the browser's /  */
+/*  phone's Back) reveals the one below, never the whole stack.               */
 /* -------------------------------------------------------------------------- */
 
-let layers: string[] = [];
+type Layer = { id: string; close: () => void; width: number };
+let layers: Layer[] = [];
 const layerListeners = new Set<() => void>();
-const notifyLayers = () => layerListeners.forEach((l) => l());
+const notifyLayers = () => {
+  layerListeners.forEach((l) => l());
+  syncHistory();
+};
 
-function useDrawerLayer(active: boolean) {
+/* Back button: each open drawer owns one history entry. Back pops the top drawer only. */
+let pushed: string[] = []; // drawer ids that have a history entry, oldest first
+let ignorePops = 0; // pops we caused ourselves (closing a drawer from the UI)
+let syncQueued = false;
+
+function syncHistory() {
+  if (typeof window === "undefined" || syncQueued) return;
+  syncQueued = true;
+  queueMicrotask(() => {
+    syncQueued = false;
+    if (ignorePops > 0) return; // a history.go() is still on its way; we sync again when it lands
+    const open = layers.map((l) => l.id);
+    let keep = 0;
+    while (keep < pushed.length && open.includes(pushed[keep])) keep++;
+    const drop = pushed.length - keep;
+    if (drop > 0) {
+      const ours = window.history.state?.__drawer === pushed[pushed.length - 1];
+      pushed = pushed.slice(0, keep);
+      // Only rewind entries that are still on top (not if the drawer closed because we navigated away)
+      if (ours) {
+        ignorePops++;
+        window.history.go(-drop);
+        return;
+      }
+    }
+    for (const id of open) {
+      if (pushed.includes(id)) continue;
+      // Keep Next.js's own state on the entry so its router treats it as the same page
+      window.history.pushState({ ...window.history.state, __drawer: id }, "");
+      pushed.push(id);
+    }
+  });
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    if (ignorePops > 0) {
+      ignorePops--;
+      syncHistory();
+      return;
+    }
+    // Back (or forward) landed on another entry: close every drawer whose entry is now ahead of us
+    const here = window.history.state?.__drawer as string | undefined;
+    const at = here ? pushed.indexOf(here) : -1;
+    const gone = pushed.slice(at + 1).reverse();
+    pushed = pushed.slice(0, at + 1);
+    for (const id of gone) layers.find((l) => l.id === id)?.close();
+    // A drawer that refused to close (e.g. while saving) gets its entry back
+    syncHistory();
+  });
+}
+
+// Desktop widths, for working out how far a panel behind must slide to stay visible
+const NOMINAL_WIDTH: Record<ModalSize, number> = { sm: 420, md: 480, lg: 600, xl: 820 };
+
+function useDrawerLayer(active: boolean, close: () => void, size: ModalSize) {
   const id = useId();
+  const closeRef = useRef(close);
+  useEffect(() => {
+    closeRef.current = close;
+  });
   useEffect(() => {
     if (!active) return;
-    layers = [...layers, id];
+    layers = [...layers, { id, close: () => closeRef.current(), width: NOMINAL_WIDTH[size] }];
     notifyLayers();
     return () => {
-      layers = layers.filter((x) => x !== id);
+      layers = layers.filter((l) => l.id !== id);
       notifyLayers();
     };
-  }, [active, id]);
+  }, [active, id, size]);
   const stack = useSyncExternalStore(
     (l) => {
       layerListeners.add(l);
@@ -117,19 +186,63 @@ function useDrawerLayer(active: boolean) {
     () => layers,
     () => layers,
   );
-  const index = stack.indexOf(id);
-  return { index: Math.max(0, index), depth: index < 0 ? 0 : stack.length - 1 - index };
+  const index = stack.findIndex((l) => l.id === id);
+  const mine = stack[index];
+  const above = index < 0 ? [] : stack.slice(index + 1);
+  // How much wider the widest drawer on top is than this one (desktop)
+  const overhang = mine && above.length ? Math.max(0, ...above.map((l) => l.width - mine.width)) : 0;
+  return { index: Math.max(0, index), depth: above.length, overhang };
 }
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-// A drawer with others on top of it steps back: a little smaller, shifted and dimmed.
+const STEP_MS = 380;
+/** Phones: each nested sheet starts this much lower, so the edge of the one behind stays visible */
+const SHEET_STEP = "1.25rem";
+const sheetMax = (index: number) => `calc(100dvh - env(safe-area-inset-top) - 0.75rem - ${index} * ${SHEET_STEP})`;
+
+// A drawer with others on top of it steps back: shifted, a little smaller and dimmed.
 // Uses the separate `translate` / `scale` properties so it never fights vaul's own transform.
-function behindStyle(depth: number, right: boolean): CSSProperties {
-  const t = `translate 380ms ${EASE}, scale 380ms ${EASE}, filter 380ms ${EASE}`;
+function behindStyle(depth: number, right: boolean, overhang: number): CSSProperties {
+  const t = `translate ${STEP_MS}ms ${EASE}, scale ${STEP_MS}ms ${EASE}, filter ${STEP_MS}ms ${EASE}, height ${STEP_MS}ms ${EASE}`;
   if (!depth) return { transition: t };
-  return right
-    ? { translate: `${-24 * depth}px 0`, scale: `${1 - 0.03 * depth}`, filter: "brightness(0.94)", transition: t }
-    : { translate: `0 ${-10 * depth}px`, scale: `${1 - 0.05 * depth}`, transformOrigin: "50% 0", filter: "brightness(0.94)", transition: t };
+  if (right) {
+    const w = typeof window === "undefined" ? 0 : Math.min(overhang, window.innerWidth);
+    return { translate: `${-(w + 24 * depth)}px 0`, scale: `${1 - 0.03 * depth}`, filter: "brightness(0.94)", transition: t };
+  }
+  return { translate: `0 ${-10 * depth}px`, scale: `${1 - 0.05 * depth}`, transformOrigin: "50% 0", filter: "brightness(0.94)", transition: t };
+}
+
+/**
+ * Phones: a sheet that goes behind another grows to full height (so its top shows above the new
+ * sheet) and shrinks back to its own size when it's on top again. Height can't animate to or
+ * from "auto", so it's done with measured pixel heights.
+ */
+function stepSheet(node: HTMLDivElement, behind: boolean, index: number): (() => void) | undefined {
+  {
+    const reduce = document.documentElement.dataset.motion === "reduce";
+    const from = node.getBoundingClientRect().height;
+    if (behind) {
+      node.style.height = `${from}px`;
+      void node.offsetHeight; // commit the start height before changing it
+      node.style.height = sheetMax(index);
+      return;
+    }
+    if (!node.style.height) return;
+    // Back on top: animate to its natural height, then let it size itself again
+    node.style.height = "";
+    const natural = node.getBoundingClientRect().height;
+    if (reduce || Math.abs(natural - from) < 1) return;
+    node.style.height = `${from}px`;
+    void node.offsetHeight;
+    node.style.height = `${natural}px`;
+    const done = () => {
+      node.style.height = "";
+      node.removeEventListener("transitionend", done);
+    };
+    node.addEventListener("transitionend", done);
+    const t = window.setTimeout(done, STEP_MS + 100);
+    return () => window.clearTimeout(t);
+  }
 }
 
 export interface ModalProps {
@@ -154,7 +267,8 @@ export function Modal({
   const isMobile = useIsMobile();
   const close = () => onOpenChange(false);
   const isDrawer = variant === "drawer" || (variant === "dialog" && isMobile);
-  const layer = useDrawerLayer(open && isDrawer);
+  const layer = useDrawerLayer(open && isDrawer, close, size);
+  const contentRef = useRef<HTMLDivElement>(null);
   const surface: Surface =
     variant === "alert"
       ? "alert"
@@ -163,6 +277,14 @@ export function Modal({
         : variant === "dialog"
           ? "dialog"
           : "drawer-right";
+  const right = surface === "drawer-right";
+  const full = size === "lg" || size === "xl";
+  // Phones: content-sized sheets grow to full height while another sheet sits on top of them
+  const sheetSteps = open && surface === "drawer-bottom" && !full;
+  const behind = layer.depth > 0;
+  useLayoutEffect(() => {
+    if (sheetSteps && contentRef.current) return stepSheet(contentRef.current, behind, layer.index);
+  }, [sheetSteps, behind, layer.index]);
 
   const body = (
     <ModalContext.Provider value={{ surface, close }}>
@@ -201,7 +323,6 @@ export function Modal({
     );
   }
 
-  const right = surface === "drawer-right";
   return (
     <>
       {open && !right && <KeyboardInset />}
@@ -216,9 +337,14 @@ export function Modal({
         repositionInputs={false}
       >
         <DrawerContent
+          ref={contentRef}
           data-layer={layer.index}
           data-behind={layer.depth > 0 || undefined}
-          style={behindStyle(layer.depth, right)}
+          style={{
+            ...behindStyle(layer.depth, right, layer.overhang),
+            // Phones: each nested sheet starts a step lower than the one behind it
+            ...(!right && layer.index > 0 ? { maxHeight: sheetMax(layer.index), ...(full ? { height: sheetMax(layer.index) } : null) } : null),
+          }}
           // Nested drawers add only a light veil, so stacking doesn't keep darkening the page
           overlayClassName={layer.index > 0 ? "bg-black/5 supports-backdrop-filter:backdrop-blur-none" : undefined}
           onOpenAutoFocus={focusPanelOnTouch}
@@ -232,7 +358,7 @@ export function Modal({
             // Bottom (phones), like an iOS sheet: full width, rounded top, stops below the status bar.
             // Short forms size to their content; big forms (lg/xl) open full height.
             "data-[vaul-drawer-direction=bottom]:max-h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)] data-[vaul-drawer-direction=bottom]:rounded-t-[1.25rem] data-[vaul-drawer-direction=bottom]:border-x-0 data-[vaul-drawer-direction=bottom]:border-b-0",
-            (size === "lg" || size === "xl") && "data-[vaul-drawer-direction=bottom]:h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)]",
+            full && "data-[vaul-drawer-direction=bottom]:h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)]",
             // Right (desktop): floating panel with a small inset
             "data-[vaul-drawer-direction=right]:inset-y-2 data-[vaul-drawer-direction=right]:right-2 data-[vaul-drawer-direction=right]:w-[calc(100%-1rem)] data-[vaul-drawer-direction=right]:rounded-xl data-[vaul-drawer-direction=right]:border",
             DRAWER_WIDTH[size],

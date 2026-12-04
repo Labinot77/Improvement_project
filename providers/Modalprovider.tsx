@@ -25,6 +25,10 @@ import { LessonPreviewModal } from "@/app/lessons/components/Modal/Preview";
 import type { JournalEntry, JournalFormValues } from "@/types/journal";
 import { OccasionModal } from "@/app/calendar/components/Occasions";
 import type { Occasion } from "@/types/calendar";
+import { TradeForm, type TradeFormProps } from "@/app/trading/components/TradeForm";
+import { OptionsDrawer } from "@/app/trading/components/OptionsDrawer";
+import type { TradeConfig } from "@/types/trading";
+import { MoreMenu, QuickCreate } from "@/app/components/layout/MobileSheets";
 
 /* -------------------------------------------------------------------------- */
 /*  Modal names and the props each one takes                                  */
@@ -75,6 +79,11 @@ export type ModalProps = {
     onDelete: () => Promise<void>;
   };
   occasion_form: { occasion?: Occasion; date?: string };
+  trade_form: Omit<TradeFormProps, "open" | "onOpenChange">;
+  trade_options: { config?: TradeConfig };
+  // Phone bottom bar
+  quick_create: Record<string, never>;
+  more_menu: Record<string, never>;
 };
 
 export type ModalName = keyof ModalProps;
@@ -118,6 +127,14 @@ function renderModal(entry: Entry, base: any) {
       return <JournalPreviewModal {...base} {...entry.props} />;
     case "occasion_form":
       return <OccasionModal {...base} {...entry.props} />;
+    case "trade_form":
+      return <TradeForm {...base} {...entry.props} />;
+    case "trade_options":
+      return <OptionsDrawer {...base} {...entry.props} />;
+    case "quick_create":
+      return <QuickCreate {...base} />;
+    case "more_menu":
+      return <MoreMenu {...base} />;
 
     default: {
       // Compile error here means a name in ModalProps has no case above
@@ -148,7 +165,14 @@ const SIZE: Partial<Record<ModalName, ModalSize>> = {
   lesson_preview: "lg",
   journal_preview: "lg",
   journal_form: "xl",
+  trade_options: "lg",
+  quick_create: "sm",
+  more_menu: "sm",
 };
+
+// Launchers: when something opened from one of these saves and closes itself, the launcher
+// closes too (you're done). Backing out of it (✕, Back, Esc) returns to the launcher instead.
+const CLOSES_AFTER_CHILD: ModalName[] = ["quick_create"];
 
 /* -------------------------------------------------------------------------- */
 /*  Provider                                                                  */
@@ -202,10 +226,15 @@ export function ModalProvider({ children }: { children: ReactNode }) {
       {stack.map((entry, index) => {
         const isTop = index === stack.length - 1;
 
-        function remove() {
+        function remove(finished = false) {
           dismissLocked.current = false;
           (entry.props as { onClose?: () => void }).onClose?.();
-          setStack((s) => s.filter((e) => e.id !== entry.id));
+          setStack((s) => {
+            const i = s.findIndex((e) => e.id === entry.id);
+            const below = s[i - 1];
+            const launcherDone = finished && below && CLOSES_AFTER_CHILD.includes(below.name);
+            return s.filter((e) => e.id !== entry.id && !(launcherDone && e.id === below.id));
+          });
         }
 
         // User dismissals (Esc, overlay, close button): only the topmost modal, and not while it's saving
@@ -218,7 +247,7 @@ export function ModalProvider({ children }: { children: ReactNode }) {
         // even while the dismiss lock is still on. Previously this was ignored, so forms that
         // closed before unlocking (Log workout, Journal) saved but stayed open.
         function onOpenChange(open: boolean) {
-          if (!open) remove();
+          if (!open) remove(true);
         }
 
         return (

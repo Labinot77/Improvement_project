@@ -21,6 +21,10 @@ const CommandContext = createContext<() => void>(() => {});
 /** Opens the command palette (also ⌘K / Ctrl+K anywhere). */
 export const useCommandMenu = () => useContext(CommandContext);
 
+const OPEN_EVENT = "open-command-menu";
+/** Opens the palette from places rendered outside its context (e.g. the phone's More sheet) */
+export const openCommandMenu = () => window.dispatchEvent(new Event(OPEN_EVENT));
+
 // ⌘K palette: jump to a section, create something, or switch theme
 export function CommandMenu({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -36,8 +40,13 @@ export function CommandMenu({ children }: { children: ReactNode }) {
         setOpen((o) => !o);
       }
     };
+    const onOpen = () => setOpen(true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_EVENT, onOpen);
+    };
   }, []);
 
   // Close first so the palette's focus trap is gone before a sheet opens

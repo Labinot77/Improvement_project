@@ -318,6 +318,13 @@ body {
   * {
     @apply border-border outline-ring/50;
   }
+  /* Touch screens: scrolling in any direction, but no pinch or double-tap zoom (app-like).
+     Elements that handle their own gestures (drawers, sliders) keep doing so. */
+  @media (pointer: coarse) {
+    html {
+      touch-action: pan-x pan-y;
+    }
+  }
   /* Cursors: a hand on everything you can click, "not allowed" when it's disabled.
      Text fields keep the text cursor; drag handles and resizers set their own. */
   button,

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { OPTION_COLOR_KEYS } from "@/constants/trading";
 import * as store from "@/app/trading/store/main";
-import type { FormSection, Outcome, TradeInput } from "@/types/trading";
+import type { FormSection, Outcome, TradeConfig, TradeInput } from "@/types/trading";
 
 type Result = { error?: string; id?: string; count?: number; usage?: Record<string, number> };
 
@@ -198,5 +198,14 @@ export async function optionUsage(): Promise<Result> {
     return { usage: await store.getOptionUsage() };
   } catch (err) {
     return { error: message(err, "Couldn't load usage.") };
+  }
+}
+
+/** The user's categories and options, for forms opened outside the trading page (e.g. the Create button) */
+export async function loadTradeConfig(): Promise<Result & { config?: TradeConfig }> {
+  try {
+    return { config: await store.getConfig() };
+  } catch (err) {
+    return { error: message(err, "Couldn't load your trade properties.") };
   }
 }

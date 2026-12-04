@@ -11,7 +11,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { TabBar } from "./components/layout/TabBar";
-import { OfflineBanner, ServiceWorker } from "./components/layout/AppShell";
+import { NoZoom, OfflineBanner, ServiceWorker } from "./components/layout/AppShell";
 import { PullToRefresh } from "./components/layout/PullToRefresh";
 import { MOTION_SCRIPT } from "@/lib/motionPref";
 
@@ -45,6 +45,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Feels like an app: no pinch or double-tap zoom (iOS Safari ignores these; NoZoom and
+  // the touch-action rule in globals.css cover it). Text stays at readable sizes instead.
+  maximumScale: 1,
+  userScalable: false,
   // Full screen including the notch / Dynamic Island / home indicator areas; components pad with env(safe-area-inset-*)
   viewportFit: "cover",
   // The on-screen keyboard overlays the page instead of resizing it (bottom drawers stay put)
@@ -81,7 +85,8 @@ export default async function RootLayout({
               <CommandMenu>
                 <SidebarProvider defaultOpen={defaultOpen}>
                   <AppSidebar />
-                  <SidebarInset className="min-h-dvh bg-transparent max-md:pb-[calc(3.25rem+env(safe-area-inset-bottom))]">
+                  {/* Phones: no top bar, so content starts below the status bar and ends above the bottom bar */}
+                  <SidebarInset className="min-h-dvh bg-transparent max-md:pb-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:pt-[env(safe-area-inset-top)]">
                     <AppTopbar />
                     <OfflineBanner />
                     <PullToRefresh />
@@ -93,8 +98,9 @@ export default async function RootLayout({
             </ModalProvider>
           </TooltipProvider>
           {/* Phones: toasts sit just above the tab bar */}
-          <Toaster position="bottom-right" mobileOffset={{ bottom: "calc(4rem + env(safe-area-inset-bottom))", left: "12px", right: "12px" }} />
+          <Toaster position="bottom-right" mobileOffset={{ bottom: "calc(5rem + env(safe-area-inset-bottom))", left: "12px", right: "12px" }} />
           <ServiceWorker />
+          <NoZoom />
         </ThemeProvider>
       </body>
     </html>

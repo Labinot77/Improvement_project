@@ -29,13 +29,10 @@ const THEMES = [
   { value: "system", label: "System", icon: Monitor },
 ] as const;
 
-/** Avatar button in the top bar: profile, settings, theme and sign in/out. */
-export function AccountMenu() {
+/** Who's signed in, plus sign-out. Shared by the desktop avatar menu and the phone's More sheet. */
+export function useAccount() {
   const { user, isLoggedIn } = getUser();
-  const { open } = useModal();
-  const { theme, switchTo } = useThemeSwitch();
   const [signingOut, setSigningOut] = useState(false);
-
   const name: string = user?.user_metadata?.user_name ?? user?.email?.split("@")[0] ?? "Guest";
   const avatar: string | undefined = user?.user_metadata?.avatar_url;
 
@@ -49,6 +46,25 @@ export function AccountMenu() {
     }
     window.location.reload();
   }
+  return { user, isLoggedIn, name, avatar, email: user?.email as string | undefined, signOut, signingOut };
+}
+
+/** The signed-in user's avatar (initials, or a person icon when signed out) */
+export function AccountAvatar({ className }: { className?: string }) {
+  const { isLoggedIn, name, avatar } = useAccount();
+  return (
+    <Avatar className={className ?? "size-8 border border-border"}>
+      {avatar && <AvatarImage src={avatar} alt="" />}
+      <AvatarFallback className="bg-muted text-2xs">{isLoggedIn ? name.slice(0, 2).toUpperCase() : <User className="size-4 text-muted-foreground" />}</AvatarFallback>
+    </Avatar>
+  );
+}
+
+/** Avatar button in the desktop top bar: profile, settings, theme and sign in/out. */
+export function AccountMenu() {
+  const { user, isLoggedIn, name, signOut, signingOut } = useAccount();
+  const { open } = useModal();
+  const { theme, switchTo } = useThemeSwitch();
 
   return (
     <DropdownMenu modal={false}>
@@ -58,10 +74,7 @@ export function AccountMenu() {
           aria-label="Account menu"
           className="rounded-full outline-none ring-offset-2 ring-offset-background transition hover:ring-2 hover:ring-border focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          <Avatar className="size-8 border border-border">
-            {avatar && <AvatarImage src={avatar} alt="" />}
-            <AvatarFallback className="bg-muted text-2xs">{isLoggedIn ? name.slice(0, 2).toUpperCase() : <User className="size-4 text-muted-foreground" />}</AvatarFallback>
-          </Avatar>
+          <AccountAvatar />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56 rounded-xl border-border bg-popover p-1 shadow-pop">

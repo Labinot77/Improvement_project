@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Dumbbell, ListChecks, Moon, Pencil, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { BookOpen, CandlestickChart, Dumbbell, ListChecks, Moon, Pencil, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { useModal } from "@/providers/Modalprovider";
 import { today } from "@/lib/mics/date";
 import { keepScroll } from "@/lib/keepScroll";
@@ -18,6 +18,7 @@ export function useQuickAdd(): QuickAction[] {
 
   return [
     { href: "/progress", label: "Task", icon: ListChecks, color: "var(--primary)", run: () => open("progress_create", {}) },
+    { href: "/trading", label: "Trade", icon: CandlestickChart, color: "var(--trade-accent)", run: () => open("trade_form", { defaults: { date: today() } }) },
     { href: "/activity", label: "Workout", icon: Dumbbell, color: "var(--primary)", run: () => open("workout_form", {}) },
     { href: "/sleep", label: "Night", icon: Moon, color: "var(--primary)", run: () => open("sleep_form", {}) },
     {

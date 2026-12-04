@@ -93,7 +93,7 @@ export function PullToRefresh() {
     <div
       ref={indicator}
       aria-hidden
-      className="pointer-events-none fixed left-1/2 top-[calc(3.5rem+env(safe-area-inset-top))] z-20 grid size-9 place-items-center rounded-full border border-border bg-card text-muted-foreground opacity-0 shadow-pop md:hidden"
+      className="pointer-events-none fixed left-1/2 top-[calc(0.5rem+env(safe-area-inset-top))] z-20 grid size-9 place-items-center rounded-full border border-border bg-card text-muted-foreground opacity-0 shadow-pop md:hidden"
       style={{ transform: "translate3d(-50%, -44px, 0)" }}
     >
       <RefreshCw ref={icon} className={`size-4 ${pending ? "animate-spin" : ""}`} />

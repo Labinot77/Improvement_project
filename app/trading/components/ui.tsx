@@ -5,6 +5,7 @@ import { Check, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { OUTCOME_META, fmtR, optionColor } from "@/constants/trading";
 import { addOption } from "@/app/trading/actions/main";
+import { notifyTradeConfigChanged } from "./useTradeConfig";
 import { cn } from "@/lib/utils";
 import type { Outcome, TradeCategory, TradeOption } from "@/types/trading";
 
@@ -128,6 +129,7 @@ export function OptionChips({
     setBusy(false);
     if (res.error || !res.id) return void toast.error(res.error ?? "Couldn't add it.");
     const id = res.id;
+    notifyTradeConfigChanged();
     setExtra((e) => [...e, { id, categoryId: category.id, value: v, color: null, position: 9999, archived: false }]);
     onChange(category.multi ? [...value, id] : [id]);
     setText("");

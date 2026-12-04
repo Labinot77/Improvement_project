@@ -4,7 +4,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Hash, ListFilter, Palette, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Modal, ModalBody, ModalHeader, modalField } from "@/app/components/Modal";
+import { ModalBody, ModalHeader, modalField } from "@/app/components/Modal";
+import { Skeleton } from "@/components/ui/skeleton";
+import { notifyTradeConfigChanged, useTradeConfig } from "./useTradeConfig";
 import { useModal } from "@/providers/Modalprovider";
 import { OPTION_COLORS, OPTION_COLOR_KEYS, OUTCOME_META, OUTCOME_PLURAL, SECTIONS, SECTION_META, TRADING_COLOR, optionColor } from "@/constants/trading";
 import { addCategory, addOption, editCategory, editOption, moveCategories, moveOptions, optionUsage, removeCategory, removeOption, renumberTrades } from "@/app/trading/actions/main";
@@ -24,19 +26,23 @@ const SEG = "h-8 flex-1 rounded-md px-2 text-sm transition-colors";
 async function run(p: Promise<Result>, ok?: string) {
   const res = await p.catch(() => ({ error: "Couldn't reach the server." }));
   if (res.error) toast.error(res.error);
-  else if (ok) toast.success(ok);
+  else {
+    if (ok) toast.success(ok);
+    notifyTradeConfigChanged(); // open trade forms pick up the change too
+  }
   return !res.error;
 }
 
-export function OptionsDrawer({ open, onOpenChange, config }: { open: boolean; onOpenChange: (o: boolean) => void; config: TradeConfig }) {
+/** Trade properties manager (content only: opened through the modal provider as "trade_options") */
+export function OptionsDrawer({ config: initial }: { open?: boolean; onOpenChange?: (o: boolean) => void; config?: TradeConfig }) {
+  const { config, error } = useTradeConfig(initial);
   const [selected, setSelected] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [usage, setUsage] = useState<Record<string, number> | null>(null);
-  const category = config.categories.find((c) => c.id === selected) ?? null;
+  const category = config?.categories.find((c) => c.id === selected) ?? null;
 
   // How many trades use each option: decides "delete" vs "archive". Refreshed whenever the config changes.
   useEffect(() => {
-    if (!open) return;
     let live = true;
     optionUsage()
       .then((r) => live && !r.error && setUsage(r.usage ?? {}))
@@ -44,18 +50,10 @@ export function OptionsDrawer({ open, onOpenChange, config }: { open: boolean; o
     return () => {
       live = false;
     };
-  }, [open, config]);
-
-  function close(o: boolean) {
-    onOpenChange(o);
-    if (!o) {
-      setSelected(null);
-      setCreating(false);
-    }
-  }
+  }, [config]);
 
   return (
-    <Modal open={open} onOpenChange={close} size="lg">
+    <>
       <ModalHeader
         icon={<ListFilter />}
         color={TRADING_COLOR}
@@ -64,7 +62,9 @@ export function OptionsDrawer({ open, onOpenChange, config }: { open: boolean; o
         subtitle={category ? "Options in this category. Renaming one relabels every trade that uses it." : "The categories in your trade form. Add your own as your strategy changes."}
       />
       <ModalBody className="space-y-5">
-        {category ? (
+        {!config ? (
+          error ? <p className="text-sm text-destructive">{error}</p> : [0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14 rounded-xl" />)
+        ) : category ? (
           <CategoryDetail key={category.id} category={category} config={config} usage={usage} onBack={() => setSelected(null)} />
         ) : creating ? (
           <NewCategory onDone={(id) => (setCreating(false), id && setSelected(id))} />
@@ -72,7 +72,7 @@ export function OptionsDrawer({ open, onOpenChange, config }: { open: boolean; o
           <CategoryList config={config} usage={usage} onOpen={setSelected} onNew={() => setCreating(true)} />
         )}
       </ModalBody>
-    </Modal>
+    </>
   );
 }
 

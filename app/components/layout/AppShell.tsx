@@ -44,7 +44,7 @@ export function OfflineBanner() {
           animate={{ height: "auto", opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
           transition={SPRING}
-          className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 overflow-hidden"
+          className="sticky top-[env(safe-area-inset-top)] z-10 overflow-hidden md:top-14"
         >
           <p className="flex items-center justify-center gap-2 border-b border-border bg-muted px-4 py-2 text-center text-xs text-muted-foreground">
             <WifiOff className="size-3.5 shrink-0" />
@@ -63,6 +63,30 @@ export function ServiceWorker() {
     navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
       // Not critical: the app works the same without it
     });
+  }, []);
+  return null;
+}
+
+/**
+ * iOS Safari ignores the viewport's zoom settings, so pinch gestures are stopped here
+ * (Safari's gesture events, and any two-finger move). One-finger scrolling, taps, sliders
+ * and drawer swipes are untouched. Does nothing on devices without touch.
+ */
+export function NoZoom() {
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
+    const stop = (e: Event) => e.preventDefault();
+    const pinch = (e: TouchEvent) => {
+      if (e.touches.length > 1) e.preventDefault();
+    };
+    document.addEventListener("gesturestart", stop);
+    document.addEventListener("gesturechange", stop);
+    document.addEventListener("touchmove", pinch, { passive: false });
+    return () => {
+      document.removeEventListener("gesturestart", stop);
+      document.removeEventListener("gesturechange", stop);
+      document.removeEventListener("touchmove", pinch);
+    };
   }, []);
   return null;
 }
