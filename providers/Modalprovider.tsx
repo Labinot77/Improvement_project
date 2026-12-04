@@ -23,6 +23,8 @@ import type { Recipe, RecipeFormValues, RecipeImageChange } from "@/types/Recipi
 import type { LessonFormValues } from "@/app/lessons/components/Form_modal";
 import { LessonPreviewModal } from "@/app/lessons/components/Modal/Preview";
 import type { JournalEntry, JournalFormValues } from "@/types/journal";
+import { OccasionModal } from "@/app/calendar/components/Occasions";
+import type { Occasion } from "@/types/calendar";
 
 /* -------------------------------------------------------------------------- */
 /*  Modal names and the props each one takes                                  */
@@ -72,6 +74,7 @@ export type ModalProps = {
     onSave: (values: JournalFormValues) => Promise<void>;
     onDelete: () => Promise<void>;
   };
+  occasion_form: { occasion?: Occasion; date?: string };
 };
 
 export type ModalName = keyof ModalProps;
@@ -113,6 +116,8 @@ function renderModal(entry: Entry, base: any) {
       return <JournalForm {...base} {...entry.props} />;
     case "journal_preview":
       return <JournalPreviewModal {...base} {...entry.props} />;
+    case "occasion_form":
+      return <OccasionModal {...base} {...entry.props} />;
 
     default: {
       // Compile error here means a name in ModalProps has no case above

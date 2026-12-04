@@ -21,8 +21,7 @@ import {
   modalSelect,
   modalSelectContent,
   modalTextarea,
-  fieldInvalid,
-} from "@/app/components/Modal";
+  fieldInvalid, useAutoFocus } from "@/app/components/Modal";
 import { cn } from "@/lib/utils";
 import { keepScroll } from "@/lib/keepScroll";
 import { today } from "@/lib/mics/date";
@@ -57,6 +56,8 @@ const PRIORITIES = [
 
 /** New / edit task drawer, shared by To-do, the overview and the calendar. */
 export function TaskModal({ onOpenChange, date, task, start: startAt }: Props) {
+  // Focus the first field only with a mouse / trackpad (touch: no surprise keyboard)
+  const autoFocus = useAutoFocus();
   const editing = !!task;
   const base = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : today();
 
@@ -139,7 +140,7 @@ export function TaskModal({ onOpenChange, date, task, start: startAt }: Props) {
         <ModalField label="Task" htmlFor="task-title" error={touched ? titleError : null}>
           <input
             id="task-title"
-            autoFocus={!editing}
+            autoFocus={autoFocus && !editing}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onBlur={() => title && setTouched(true)}

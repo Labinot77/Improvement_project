@@ -146,6 +146,8 @@ body {
   --cal-sleep: #7a6aa3; /* muted purple */
   --cal-journal: #b07a2a; /* warm amber */
   --cal-lesson: #3d8a83; /* teal */
+  --cal-habit: #4d6a2c; /* deep moss: must-dos */
+  --cal-occasion: #b4506f; /* rose: dates to remember */
 
   --radius: 0.625rem; /* lg 10px · xl 14px */
 
@@ -219,6 +221,8 @@ body {
   --cal-sleep: #b6a6e6;
   --cal-journal: #e8b86a;
   --cal-lesson: #6fd1c4;
+  --cal-habit: #d4ef8a;
+  --cal-occasion: #f29ab6;
 
   --sidebar: #141913;
   --sidebar-foreground: #f1f4ed;

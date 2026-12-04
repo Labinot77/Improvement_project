@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { HOUR_PX, KIND_META, SNAP_MINS } from "@/constants/calendar";
-import { fromMinutes, toDate, toMinutes } from "@/app/calendar/data/main";
+import { fromMinutes, habitProgress, toDate, toMinutes } from "@/app/calendar/data/main";
 import { useCreate } from "./useCreate";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ import type { CalendarItem, CalendarKind } from "@/types/calendar";
 import { useCalendar } from "./useCalendarStore";
 import { DRAG_TYPE, ItemChip } from "./ItemChip";
 import { DayMenu } from "./DayMenu";
+import { HabitBadge } from "./HabitBadge";
 
 type Props = {
   days: string[];
@@ -72,7 +73,8 @@ export function TimelineView({ days, today, visible, matches, onOpenDay, onGoToD
     return () => clearInterval(t);
   }, []);
 
-  const all = (d: string) => (byDate.get(d) ?? []).filter((i) => (days.length === 1 || !i.habit) && visible.has(i.kind) && matches(i));
+  // Non-negotiables: a progress badge in each day header (Day view also lists them in the all-day row)
+  const all = (d: string) => (byDate.get(d) ?? []).filter((i) => (days.length === 1 || i.kind !== "habit") && visible.has(i.kind) && matches(i));
   const find = (key: string) => {
     for (const list of byDate.values()) {
       const it = list.find((i) => i.key === key);
@@ -140,6 +142,7 @@ export function TimelineView({ days, today, visible, matches, onOpenDay, onGoToD
             >
               <span className="text-xs text-muted-foreground">{toDate(d).toLocaleDateString("en-GB", { weekday: single ? "long" : "short" })}</span>
               <span className={cn("grid size-7 place-items-center rounded-full tabular-nums", isToday && "bg-gradient-brand font-semibold text-primary-foreground")}>{toDate(d).getDate()}</span>
+              {visible.has("habit") && <HabitBadge {...habitProgress(byDate.get(d))} date={d} today={today} future={single} className="self-center max-sm:hidden" />}
             </button>
           );
         })}
@@ -166,7 +169,7 @@ export function TimelineView({ days, today, visible, matches, onOpenDay, onGoToD
                 )}
               >
                 {items.slice(0, limit).map((it) => (
-                  <ItemChip key={it.key} item={it} past={d < today && it.kind !== "task"} className={single ? "border border-border" : undefined} />
+                  <ItemChip key={it.key} item={it} past={d < today && it.kind !== "task" && it.kind !== "habit" && it.kind !== "occasion"} className={single && it.kind !== "occasion" ? "border border-border" : undefined} showMeta={single} />
                 ))}
                 {items.length > limit && <span className="px-1.5 text-2xs text-muted-foreground">+ {items.length - limit} more</span>}
               </div>

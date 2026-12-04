@@ -20,7 +20,7 @@ import {
   modalField,
   modalSelect,
   modalSelectContent,
-  modalTextarea, fieldInvalid } from "@/app/components/Modal";
+  modalTextarea, fieldInvalid, useAutoFocus } from "@/app/components/Modal";
 import { cn } from "@/lib/utils";
 import { useModal } from "@/providers/Modalprovider";
 
@@ -42,6 +42,8 @@ interface Props {
 
 // Body + footer of the lesson modal (the header lives in Modal/Edit.tsx)
 export function LessonFormModal({ initial, selectedDate, onSave }: Props) {
+  // Focus the first field only with a mouse / trackpad (touch: no surprise keyboard)
+  const autoFocus = useAutoFocus();
   const { setDismissLocked } = useModal();
   const [title, setTitle] = useState(initial?.title ?? "");
   const [body, setBody] = useState(initial?.body ?? "");
@@ -81,7 +83,7 @@ export function LessonFormModal({ initial, selectedDate, onSave }: Props) {
           <ModalField label="Lesson" htmlFor="lesson-title" error={touched ? titleError : null}>
             <Input
               id="lesson-title"
-              autoFocus
+              autoFocus={autoFocus}
               placeholder="What did you learn?"
               value={title}
               onChange={(e) => setTitle(e.target.value)}

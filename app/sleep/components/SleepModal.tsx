@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { subDays } from "date-fns";
 import { Moon, Sun, Trash2 } from "lucide-react";
-import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalTextarea } from "@/app/components/Modal";
+import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalTextarea, useAutoFocus } from "@/app/components/Modal";
 import { useModal } from "@/providers/Modalprovider";
 import { DEFAULT_WAKE, SLEEP_COLOR, TARGET_BEDTIME, TARGET_HOURS } from "@/constants/sleep/main";
 import { formatDate, today } from "@/lib/mics/date";
@@ -26,6 +26,8 @@ const yesterday = () => formatDate(subDays(new Date(), 1));
 
 // Log or edit one night: pick the night, set two times, save
 export function SleepModal({ onOpenChange, date: initialDate, entry, defaults }: Props) {
+  // Focus the first field only with a mouse / trackpad (touch: no surprise keyboard)
+  const autoFocus = useAutoFocus();
   const { setDismissLocked } = useModal();
   const [date, setDate] = useState(entry?.date ?? initialDate ?? today());
   const [bedtime, setBedtime] = useState(entry?.bedtime ?? defaults?.bedtime ?? TARGET_BEDTIME);
@@ -92,7 +94,7 @@ export function SleepModal({ onOpenChange, date: initialDate, entry, defaults }:
 
         {showNotes ? (
           <textarea
-            autoFocus={!entry?.notes}
+            autoFocus={autoFocus && !entry?.notes}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Anything worth remembering? Woke up a lot, late coffee…"

@@ -50,6 +50,33 @@ const ModalContext = createContext<{
   close: () => void;
 } | null>(null);
 
+/**
+ * Whether a form in this modal may focus its first field when it opens.
+ * Only with a mouse / trackpad: on touch screens focusing a field opens the
+ * on-screen keyboard, so fields wait until you tap them.
+ */
+export function useAutoFocus() {
+  const ctx = useContext(ModalContext);
+  const fine = useSyncExternalStore(
+    (l) => {
+      const mq = window.matchMedia("(pointer: fine)");
+      mq.addEventListener("change", l);
+      return () => mq.removeEventListener("change", l);
+    },
+    () => window.matchMedia("(pointer: fine)").matches,
+    () => false,
+  );
+  return fine && ctx?.surface !== "drawer-bottom";
+}
+
+// Touch screens: when a drawer opens, focus the panel itself (screen readers start there)
+// instead of the first control, so the keyboard never opens on its own
+function focusPanelOnTouch(e: Event) {
+  if (window.matchMedia("(pointer: fine)").matches) return;
+  e.preventDefault();
+  (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
+}
+
 /** Which primitive the modal is rendered with, plus a close() helper. */
 export function useModalShell() {
   const ctx = useContext(ModalContext);
@@ -194,6 +221,8 @@ export function Modal({
           style={behindStyle(layer.depth, right)}
           // Nested drawers add only a light veil, so stacking doesn't keep darkening the page
           overlayClassName={layer.index > 0 ? "bg-black/5 supports-backdrop-filter:backdrop-blur-none" : undefined}
+          onOpenAutoFocus={focusPanelOnTouch}
+          tabIndex={-1}
           onPointerDownOutside={keepOpenForPopups}
           onInteractOutside={keepOpenForPopups}
           onFocusOutside={keepOpenForPopups}

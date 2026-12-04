@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { addMonths } from "date-fns";
 import {
   BookOpen,
+  Cake,
   ChevronLeft,
   ChevronRight,
   Dumbbell,
@@ -37,6 +38,8 @@ import { DayDrawer } from "./DayDrawer";
 import { Legend, SidePanel } from "./SidePanel";
 import { SearchDialog } from "./SearchDialog";
 import { DayPeek } from "./DayPeek";
+import { OccasionsDrawer, OccasionsTile } from "./Occasions";
+import { useModal } from "@/providers/Modalprovider";
 
 const BTN =
   "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium transition-colors hover:bg-muted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
@@ -115,6 +118,8 @@ function CalendarInner({ data, initialView, initialDate, today }: { data: Calend
   const [openDay, setOpenDay] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [occasionsOpen, setOccasionsOpen] = useState(false);
+  const modal = useModal();
   const [loading, startTransition] = useTransition();
 
   const [hiddenPref, setHiddenPref] = usePref("calendar:hidden", "");
@@ -296,6 +301,10 @@ function CalendarInner({ data, initialView, initialDate, today }: { data: Calend
                   <DropdownMenuItem onSelect={() => create.lesson(date)} className="gap-2.5 rounded-lg py-2">
                     <BookOpen className="size-4 text-muted-foreground" /> Lesson
                   </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => modal.open("occasion_form", { date })} className="gap-2.5 rounded-lg py-2">
+                    <Cake className="size-4 text-muted-foreground" /> Birthday or occasion
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -332,13 +341,19 @@ function CalendarInner({ data, initialView, initialDate, today }: { data: Calend
             {view === "agenda" && <AgendaView date={date} today={today} visible={visible} matches={matches} onOpenDay={openDayAt} />}
           </motion.div>
         </AnimatePresence>
+
+        {/* Phones / tablets: the side panel isn't shown, so birthdays & occasions get their own tile here */}
+        <div className="xl:hidden">
+          <OccasionsTile occasions={data.occasions} today={today} onManage={() => setOccasionsOpen(true)} />
+        </div>
       </div>
 
       <div className="max-xl:hidden xl:sticky xl:top-20">
-        <SidePanel date={date} today={today} visible={visible} onToggle={toggleKind} onOnly={onlyKind} onPick={(d) => go(d)} onOpenDay={openDayAt} />
+        <SidePanel date={date} today={today} visible={visible} onToggle={toggleKind} onOnly={onlyKind} onPick={(d) => go(d)} onOpenDay={openDayAt} onManageOccasions={() => setOccasionsOpen(true)} />
       </div>
 
       <DayDrawer date={openDay} today={today} onDate={(d) => openDayAt(d)} onClose={() => setOpenDay(null)} onGoToDay={goToDay} />
+      <OccasionsDrawer open={occasionsOpen} onOpenChange={setOccasionsOpen} occasions={data.occasions} today={today} />
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} onPick={openDayAt} />
     </div>
   );

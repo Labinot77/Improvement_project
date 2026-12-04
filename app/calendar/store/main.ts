@@ -7,7 +7,7 @@ import { ACTIVITY_COLUMNS, toActivity } from "@/app/activity/store/main";
 import { toSleepEntry } from "@/app/sleep/store/main";
 import { toEntry } from "@/app/journal/store/main";
 import { toLesson } from "@/app/lessons/store/main";
-import type { CalendarData } from "@/types/calendar";
+import type { CalendarData, Occasion, OccasionInput } from "@/types/calendar";
 import type { TodoTask } from "@/types/Progress/progress";
 import type { RoutineChecks } from "@/types/Routine/routine";
 
@@ -36,6 +36,8 @@ type TaskDayRow = {
     | null;
 };
 
+const OCCASION_COLUMNS = "id, title, description, kind, month, day, year, yearly";
+
 const empty = (from: string, to: string, error: string | null): CalendarData => ({
   from,
   to,
@@ -44,6 +46,7 @@ const empty = (from: string, to: string, error: string | null): CalendarData => 
   sleep: [],
   journal: [],
   lessons: [],
+  occasions: [],
   routine: { items: [], checks: {} },
   error,
 });
@@ -55,7 +58,7 @@ export async function getCalendarData(from: string, to: string): Promise<Calenda
   const supabase = await createClient();
 
   // Tasks that start before the range but run into it (multi-day) are fetched separately
-  const [tasks, spanning, activities, sleep, journal, lessons, routineItems, routineChecks] = await Promise.all([
+  const [tasks, spanning, activities, sleep, journal, lessons, occasions, routineItems, routineChecks] = await Promise.all([
     supabase.from("days").select(`date, tasks(${TASK_COLUMNS})`).eq("user_id", user.id).gte("date", from).lte("date", to),
     supabase
       .from("days")
@@ -67,11 +70,13 @@ export async function getCalendarData(from: string, to: string): Promise<Calenda
     supabase.from("sleep_entries").select("id, date, bedtime, wake_time, duration_hours, notes, created_at").eq("user_id", user.id).gte("date", from).lte("date", to),
     supabase.from("journal_entries").select("*").eq("user_id", user.id).gte("date", from).lte("date", to).order("created_at"),
     supabase.from("lessons").select("id, title, body, category, impact, date, created_at").eq("user_id", user.id).gte("date", from).lte("date", to).order("created_at"),
+    // Occasions are few and repeat yearly: load them all, the calendar places them per year
+    supabase.from("occasions").select(OCCASION_COLUMNS).eq("user_id", user.id).order("month").order("day"),
     supabase.from("routine_items").select("id, weekday, title, position").eq("user_id", user.id).order("weekday").order("position"),
     supabase.from("routine_checks").select("item_id, date").eq("user_id", user.id).gte("date", from).lte("date", to),
   ]);
 
-  const failed = [tasks, spanning, activities, sleep, journal, lessons, routineItems, routineChecks].find((r) => r.error);
+  const failed = [tasks, spanning, activities, sleep, journal, lessons, occasions, routineItems, routineChecks].find((r) => r.error);
   if (failed?.error) return empty(from, to, failed.error.message);
 
   const taskList: TodoTask[] = ([...(spanning.data ?? []), ...(tasks.data ?? [])] as TaskDayRow[]).flatMap((d) =>
@@ -99,6 +104,7 @@ export async function getCalendarData(from: string, to: string): Promise<Calenda
     sleep: ((sleep.data ?? []) as Parameters<typeof toSleepEntry>[0][]).map(toSleepEntry),
     journal: ((journal.data ?? []) as Parameters<typeof toEntry>[0][]).map(toEntry),
     lessons: ((lessons.data ?? []) as Parameters<typeof toLesson>[0][]).map(toLesson),
+    occasions: (occasions.data ?? []) as Occasion[],
     routine: { items: (routineItems.data ?? []) as CalendarData["routine"]["items"], checks },
     error: null,
   };
@@ -157,5 +163,26 @@ async function client() {
 export async function setActivityDate(id: string, date: string) {
   const { user, supabase } = await client();
   const { error } = await supabase.from("activities").update({ date }).eq("id", id).eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+}
+
+/* -------------------------------- Occasions -------------------------------- */
+
+export async function insertOccasion(o: OccasionInput) {
+  const { user, supabase } = await client();
+  const { error } = await supabase.from("occasions").insert({ user_id: user.id, ...o });
+  if (error) throw new Error(error.message);
+}
+
+export async function updateOccasion(id: string, o: OccasionInput) {
+  const { user, supabase } = await client();
+  const { data, error } = await supabase.from("occasions").update(o).eq("id", id).eq("user_id", user.id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("That occasion no longer exists");
+}
+
+export async function deleteOccasion(id: string) {
+  const { user, supabase } = await client();
+  const { error } = await supabase.from("occasions").delete().eq("id", id).eq("user_id", user.id);
   if (error) throw new Error(error.message);
 }

@@ -1,7 +1,7 @@
 import { addDays, endOfMonth, endOfWeek, format, startOfMonth, startOfWeek } from "date-fns";
 import { ACTIVITY_META } from "@/constants/fitness";
 import { formatDuration } from "@/app/sleep/data/main";
-import type { CalendarData, CalendarItem, CalendarKind } from "@/types/calendar";
+import type { CalendarData, CalendarItem, CalendarKind, Occasion } from "@/types/calendar";
 
 /*
  * Pure date + presentation helpers for the calendar (used on server and client).
@@ -40,9 +40,37 @@ export function rangeFor(date: string) {
   return { from: week[0] < grid[0] ? week[0] : grid[0], to: week[6] > grid[grid.length - 1] ? week[6] : grid[grid.length - 1] };
 }
 
+/* -------------------------------- Occasions -------------------------------- */
+
+const isLeap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+
+/** The date an occasion falls on in `year` (null if a one-off from another year). Feb 29 -> Feb 28 in non-leap years. */
+export function occasionDate(o: Occasion, year: number): string | null {
+  if (!o.yearly && o.year !== year) return null;
+  const day = o.month === 2 && o.day === 29 && !isLeap(year) ? 28 : o.day;
+  return `${year}-${String(o.month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** "Turns 30" / "10 years" when the year is known; nothing otherwise */
+export function occasionNote(o: Occasion, year: number) {
+  if (!o.year || !o.yearly || year <= o.year) return undefined;
+  const n = year - o.year;
+  return o.kind === "birthday" ? `Turns ${n}` : `${n} year${n > 1 ? "s" : ""}`;
+}
+
+/** Next date (on/after `from`) the occasion happens, or null for a past one-off */
+export function nextOccurrence(o: Occasion, from: string) {
+  const y = toDate(from).getFullYear();
+  for (const year of [y, y + 1]) {
+    const d = occasionDate(o, year);
+    if (d && d >= from) return d;
+  }
+  return null;
+}
+
 /* ------------------------------ Items per day ------------------------------ */
 
-const KIND_ORDER: CalendarKind[] = ["task", "activity", "sleep", "journal", "lesson"];
+const KIND_ORDER: CalendarKind[] = ["occasion", "habit", "task", "activity", "sleep", "journal", "lesson"];
 const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : undefined);
 const firstLine = (s: string) => s.split("\n").find((l) => l.trim())?.trim() ?? "";
 
@@ -82,7 +110,7 @@ export function itemsByDate(data: CalendarData): Map<string, CalendarItem[]> {
     const wd = weekdayOf(d);
     for (const r of data.routine.items)
       if (r.weekday === wd)
-        push({ key: `habit:${r.id}:${d}`, kind: "task", id: r.id, date: d, title: r.title, done: (data.routine.checks[r.id] ?? []).includes(d), habit: true, repeats: true });
+        push({ key: `habit:${r.id}:${d}`, kind: "habit", id: r.id, date: d, title: r.title, done: (data.routine.checks[r.id] ?? []).includes(d), habit: true, repeats: true });
   }
 
   for (const a of data.activities)
@@ -105,9 +133,19 @@ export function itemsByDate(data: CalendarData): Map<string, CalendarItem[]> {
 
   for (const l of data.lessons) push({ key: `lesson:${l.id}`, kind: "lesson", id: l.id, date: l.date, title: l.title, meta: l.category });
 
+  // Birthdays & occasions: one row, shown on its date in every year of the range
+  const years = [...new Set(days.map((d) => toDate(d).getFullYear()))];
+  for (const o of data.occasions)
+    for (const y of years) {
+      const d = occasionDate(o, y);
+      if (d && d >= data.from && d <= data.to)
+        push({ key: `occasion:${o.id}:${y}`, kind: "occasion", id: o.id, date: d, title: o.title, occasion: o.kind, meta: occasionNote(o, y), repeats: o.yearly });
+    }
+
   // Timed first (by time), then by category, habits after one-off tasks
   for (const list of map.values())
     list.sort((a, b) => {
+      if (a.kind === "occasion" || b.kind === "occasion") return Number(b.kind === "occasion") - Number(a.kind === "occasion");
       if (a.start && b.start) return a.start.localeCompare(b.start);
       if (a.start) return -1;
       if (b.start) return 1;
@@ -127,3 +165,9 @@ export const fromMinutes = (mins: number) => {
 
 /** "Thursday, December 3" */
 export const longDate = (d: string) => toDate(d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+
+/** Non-negotiables on a day: how many are ticked */
+export function habitProgress(items: CalendarItem[] | undefined) {
+  const habits = (items ?? []).filter((i) => i.kind === "habit");
+  return { done: habits.filter((h) => h.done).length, total: habits.length };
+}

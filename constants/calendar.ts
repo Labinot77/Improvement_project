@@ -1,8 +1,10 @@
-import type { CalendarKind } from "@/types/calendar";
+import type { CalendarKind, OccasionKind } from "@/types/calendar";
 
 // Category look: colours are theme tokens (globals.css --cal-*), tuned for both themes
 export const KIND_META: Record<CalendarKind, { label: string; plural: string; color: string }> = {
   task: { label: "To-do", plural: "Tasks", color: "var(--cal-task)" },
+  habit: { label: "Non-negotiables", plural: "Non-negotiables", color: "var(--cal-habit)" },
+  occasion: { label: "Birthdays & occasions", plural: "Occasions", color: "var(--cal-occasion)" },
   activity: { label: "Physical Activity", plural: "Workouts", color: "var(--cal-activity)" },
   sleep: { label: "Sleep", plural: "Sleep", color: "var(--cal-sleep)" },
   journal: { label: "Journal", plural: "Journal entries", color: "var(--cal-journal)" },
@@ -28,3 +30,11 @@ export const VIEWS: { id: CalendarView; label: string; key: string }[] = [
 /** Timeline: one hour in px (week/day views) and drag snapping in minutes */
 export const HOUR_PX = 48;
 export const SNAP_MINS = 15;
+
+export const OCCASION_META: Record<OccasionKind, { label: string; icon: string }> = {
+  birthday: { label: "Birthday", icon: "🎂" },
+  anniversary: { label: "Anniversary", icon: "💍" },
+  holiday: { label: "Holiday", icon: "🎉" },
+  other: { label: "Special day", icon: "⭐" },
+};
+export const OCCASION_KINDS = Object.keys(OCCASION_META) as OccasionKind[];

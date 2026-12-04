@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { KIND_META } from "@/constants/calendar";
+import { KIND_META, OCCASION_META } from "@/constants/calendar";
 import { cn } from "@/lib/utils";
 import type { CalendarItem } from "@/types/calendar";
 
@@ -14,8 +14,23 @@ export function startDrag(e: React.DragEvent, item: CalendarItem) {
 }
 
 /** One entry inside a day: a coloured dot, optional time, title. Done / past entries are quieter. */
-export function ItemChip({ item, past, className }: { item: CalendarItem; past?: boolean; className?: string }) {
+export function ItemChip({ item, past, className, showMeta }: { item: CalendarItem; past?: boolean; className?: string; showMeta?: boolean }) {
   const color = KIND_META[item.kind].color;
+  // Birthdays & occasions: a rose banner with its icon, so they never read as tasks
+  if (item.kind === "occasion")
+    return (
+      <div
+        title={`${OCCASION_META[item.occasion ?? "other"].label}: ${item.title}${item.meta ? ` · ${item.meta}` : ""}`}
+        className={cn("flex min-w-0 items-center gap-1 rounded-md px-1.5 py-[3px] text-xs font-medium leading-tight", past && "opacity-60", className)}
+        style={{ background: `color-mix(in oklab, ${color} 16%, transparent)`, boxShadow: `inset 2px 0 0 ${color}` }}
+      >
+        <span className="shrink-0 text-[11px] leading-none" aria-hidden>
+          {OCCASION_META[item.occasion ?? "other"].icon}
+        </span>
+        <span className="min-w-0 truncate">{item.title}</span>
+        {showMeta && item.meta && <span className="shrink-0 text-2xs font-normal text-muted-foreground">{item.meta}</span>}
+      </div>
+    );
   const draggable = !!item.movable;
   return (
     <div

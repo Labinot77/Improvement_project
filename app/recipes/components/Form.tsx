@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ImagePlus, Plus, Trash2, UtensilsCrossed, X } from "lucide-react";
 import { MEAL_META } from "@/constants/recipes";
-import { FieldMessage, ModalBody, ModalButton, ModalFooter, ModalHeader, fieldInvalid, modalField, modalLabel, modalSelect, modalSelectContent, modalTextarea } from "@/app/components/Modal";
+import { FieldMessage, ModalBody, ModalButton, ModalFooter, ModalHeader, fieldInvalid, modalField, modalLabel, modalSelect, modalSelectContent, modalTextarea, useAutoFocus } from "@/app/components/Modal";
 import { cn } from "@/lib/utils";
 import { useModal } from "@/providers/Modalprovider";
 import { DIFFICULTIES, MEAL_TYPES, dayKey } from "@/app/recipes/data/main";
@@ -41,6 +41,8 @@ const field = modalField;
 const label = modalLabel;
 
 export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
+  // Focus the first field only with a mouse / trackpad (touch: no surprise keyboard)
+  const autoFocus = useAutoFocus();
   const { setDismissLocked } = useModal();
   const editing = Boolean(recipe);
 
@@ -186,7 +188,7 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
         <div>
           <label htmlFor="r-title" className={label}>Recipe name</label>
           <input id="r-title" value={title} onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Sheet-pan harissa chicken" autoFocus aria-invalid={touched && !!fieldErrors.title}
+            placeholder="e.g. Sheet-pan harissa chicken" autoFocus={autoFocus} aria-invalid={touched && !!fieldErrors.title}
             className={cn(field, touched && fieldErrors.title && fieldInvalid)} />
           <FieldMessage error={touched && fieldErrors.title} />
         </div>

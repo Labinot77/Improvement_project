@@ -11,6 +11,7 @@ import { EXPAND } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { CalendarItem, CalendarKind } from "@/types/calendar";
 import { useCalendar } from "./useCalendarStore";
+import { OccasionsTile } from "./Occasions";
 
 const CARD = "rounded-xl border border-border bg-card shadow-card";
 
@@ -84,12 +85,13 @@ type Props = {
   onOnly: (k: CalendarKind | null) => void;
   onPick: (date: string) => void;
   onOpenDay: (date: string) => void;
+  onManageOccasions: () => void;
 };
 
 /** Desktop side panel: jump to a date, today's focus, what's coming up, and the category legend. */
-export function SidePanel({ date, today, visible, onToggle, onOnly, onPick, onOpenDay }: Props) {
-  const { byDate } = useCalendar();
-  const todayItems = (byDate.get(today) ?? []).filter((i) => visible.has(i.kind) && !i.habit);
+export function SidePanel({ date, today, visible, onToggle, onOnly, onPick, onOpenDay, onManageOccasions }: Props) {
+  const { byDate, data } = useCalendar();
+  const todayItems = (byDate.get(today) ?? []).filter((i) => visible.has(i.kind) && i.kind !== "habit" && i.kind !== "occasion");
   // Focus: today's open tasks, high priority and timed ones first
   const focus = todayItems
     .filter((i) => i.kind === "task" && !i.done)
@@ -144,6 +146,8 @@ export function SidePanel({ date, today, visible, onToggle, onOnly, onPick, onOp
           <p className="mt-1.5 text-sm text-muted-foreground">No tasks in the next 7 days.</p>
         )}
       </section>
+
+      <OccasionsTile occasions={data.occasions} today={today} onManage={onManageOccasions} />
 
       <div className={cn(CARD, "p-4")}>
         <Legend visible={visible} onToggle={onToggle} onOnly={onOnly} />

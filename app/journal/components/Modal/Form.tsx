@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PenLine, Shuffle } from "lucide-react";
-import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalLabel, FieldMessage } from "@/app/components/Modal";
+import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalLabel, FieldMessage, useAutoFocus } from "@/app/components/Modal";
 import { useModal } from "@/providers/Modalprovider";
 import { MOODS, formatDay, promptForDate, todayISO, wordCount } from "@/constants/journal";
 import type { JournalEntry, JournalFormValues, Mood } from "@/types/journal";
@@ -19,6 +19,8 @@ const LABEL = modalLabel;
 
 // Modal: write or edit an entry. Side panel for date/mood/prompt, big writing area
 export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props) {
+  // Focus the first field only with a mouse / trackpad (touch: no surprise keyboard)
+  const autoFocus = useAutoFocus();
   const { setDismissLocked } = useModal();
 
   const [date, setDate] = useState(entry?.date ?? defaultDate ?? todayISO());
@@ -117,7 +119,7 @@ export function JournalForm({ onOpenChange, entry, defaultDate, onSave }: Props)
           </div>
 
           <textarea
-            autoFocus
+            autoFocus={autoFocus}
             value={content}
             onChange={(e) => {
               setContent(e.target.value);

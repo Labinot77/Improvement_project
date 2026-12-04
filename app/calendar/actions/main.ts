@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { searchCalendar, setActivityDate, type SearchHit } from "@/app/calendar/store/main";
+import { deleteOccasion, insertOccasion, searchCalendar, setActivityDate, updateOccasion, type SearchHit } from "@/app/calendar/store/main";
+import type { OccasionInput, OccasionKind } from "@/types/calendar";
 import { getTaskSpan, updateTask } from "@/app/progress/store/main";
 import { shift } from "@/app/calendar/data/main";
 
@@ -61,4 +62,52 @@ export async function moveActivity(id: string, to: string): Promise<Result> {
 export async function search(q: string): Promise<SearchHit[]> {
   if (typeof q !== "string") return [];
   return searchCalendar(q);
+}
+
+/* ------------------------- Birthdays & occasions ------------------------- */
+
+const OCCASION_KINDS: OccasionKind[] = ["birthday", "anniversary", "holiday", "other"];
+const daysIn = (month: number) => (month === 2 ? 29 : [4, 6, 9, 11].includes(month) ? 30 : 31);
+
+/** Create (id null) or edit an occasion. Returns { error } for the form. */
+export async function saveOccasion(id: string | null, input: OccasionInput): Promise<Result> {
+  const title = input.title?.trim().slice(0, 120);
+  if (!title) return { error: "Give it a name." };
+  const month = Math.trunc(Number(input.month));
+  const day = Math.trunc(Number(input.day));
+  if (!(month >= 1 && month <= 12) || !(day >= 1 && day <= daysIn(month))) return { error: "Pick a valid date." };
+  const year = input.year == null ? null : Math.trunc(Number(input.year));
+  if (year !== null && !(year >= 1900 && year <= 2200)) return { error: "Pick a year between 1900 and 2200." };
+  if (year !== null && month === 2 && day === 29 && !((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0)) return { error: `${year} has no 29 February.` };
+  const yearly = input.yearly !== false;
+  if (!yearly && year === null) return { error: "A one-time occasion needs a year." };
+  const clean: OccasionInput = {
+    title,
+    description: (input.description ?? "").trim().slice(0, 1000),
+    kind: OCCASION_KINDS.includes(input.kind) ? input.kind : "other",
+    month,
+    day,
+    year,
+    yearly,
+  };
+  if (id !== null && !UUID.test(id)) return { error: "That occasion can't be edited." };
+  try {
+    if (id) await updateOccasion(id, clean);
+    else await insertOccasion(clean);
+    refresh();
+    return {};
+  } catch (err) {
+    return { error: err instanceof Error ? `Couldn't save: ${err.message}` : "Couldn't save." };
+  }
+}
+
+export async function removeOccasion(id: string): Promise<Result> {
+  if (!UUID.test(id)) return { error: "That occasion can't be deleted." };
+  try {
+    await deleteOccasion(id);
+    refresh();
+    return {};
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Couldn't delete." };
+  }
 }

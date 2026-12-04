@@ -6,7 +6,24 @@ import type { Lesson } from "@/types/lessons";
 import type { RoutineChecks, RoutineItem } from "@/types/Routine/routine";
 
 /** Calendar categories (filters, colours, legend) */
-export type CalendarKind = "task" | "activity" | "sleep" | "journal" | "lesson";
+/** Calendar categories: tasks, weekly non-negotiables, birthdays & occasions, and the other sections */
+export type CalendarKind = "task" | "habit" | "occasion" | "activity" | "sleep" | "journal" | "lesson";
+
+export type OccasionKind = "birthday" | "anniversary" | "holiday" | "other";
+
+/** A date to remember (occasions table). Yearly ones repeat every year from one row. */
+export interface Occasion {
+  id: string;
+  title: string;
+  description: string;
+  kind: OccasionKind;
+  month: number; // 1-12
+  day: number; // 1-31 (Feb 29 shows on Feb 28 in non-leap years)
+  year: number | null; // known year (birth year, wedding year…), optional for yearly ones
+  yearly: boolean;
+}
+
+export type OccasionInput = Omit<Occasion, "id">;
 
 /** Everything the calendar shows for a date range, straight from each section's own tables */
 export interface CalendarData {
@@ -17,6 +34,7 @@ export interface CalendarData {
   sleep: SleepEntry[];
   journal: JournalEntry[];
   lessons: Lesson[];
+  occasions: Occasion[];
   routine: { items: RoutineItem[]; checks: RoutineChecks }; // weekly non-negotiables (repeat by weekday)
   error: string | null;
 }
@@ -41,6 +59,8 @@ export interface CalendarItem {
   movable?: boolean;
   /** Weekly habit (repeats every week) */
   repeats?: boolean;
+  /** Occasion type + "Turns 30" / "5 years" when the year is known */
+  occasion?: OccasionKind;
   /** Multi-day task: which part of the span this day is */
   span?: "start" | "middle" | "end";
   /** Weekly non-negotiable from To-do */

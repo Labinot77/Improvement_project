@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { KIND_META, KINDS } from "@/constants/calendar";
-import { monthGrid, toDate } from "@/app/calendar/data/main";
+import { habitProgress, monthGrid, toDate } from "@/app/calendar/data/main";
 import { cn } from "@/lib/utils";
 import type { CalendarItem, CalendarKind } from "@/types/calendar";
 import { useCalendar } from "./useCalendarStore";
 import { DRAG_TYPE, ItemChip } from "./ItemChip";
 import { DayMenu } from "./DayMenu";
+import { HabitBadge, HabitDot } from "./HabitBadge";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -32,8 +33,9 @@ export function MonthView({ date, today, visible, compact, matches, onOpenDay, o
   const [over, setOver] = useState<string | null>(null);
   const perDay = compact ? 2 : 4;
 
-  // Weekly non-negotiables repeat every week; they live in the day drawer and Day view, not the grid
-  const itemsFor = (d: string) => (byDate.get(d) ?? []).filter((i) => !i.habit && visible.has(i.kind) && matches(i));
+  // Weekly non-negotiables repeat every week: a progress badge per day instead of a chip each
+  const itemsFor = (d: string) => (byDate.get(d) ?? []).filter((i) => i.kind !== "habit" && visible.has(i.kind) && matches(i));
+  const showHabits = visible.has("habit");
 
   function drop(e: React.DragEvent, d: string) {
     e.preventDefault();
@@ -64,7 +66,8 @@ export function MonthView({ date, today, visible, compact, matches, onOpenDay, o
           const past = d < today;
           const loaded = d >= data.from && d <= data.to;
           const kinds = KINDS.filter((k) => items.some((it) => it.kind === k));
-          const label = `${toDate(d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}: ${items.length ? `${items.length} item${items.length > 1 ? "s" : ""}` : "nothing"}`;
+          const habits = showHabits && loaded ? habitProgress(byDate.get(d)) : { done: 0, total: 0 };
+          const label = `${toDate(d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}: ${items.length ? `${items.length} item${items.length > 1 ? "s" : ""}` : "nothing"}${habits.total ? `, non-negotiables ${habits.done} of ${habits.total} done` : ""}`;
 
           return (
             <DayMenu key={d} date={d} onOpenDay={() => onOpenDay(d)} onGoToDay={() => onGoToDay(d)}>
@@ -98,19 +101,21 @@ export function MonthView({ date, today, visible, compact, matches, onOpenDay, o
                 >
                   {toDate(d).getDate()}
                 </span>
+                <HabitBadge {...habits} date={d} today={today} className="absolute right-1.5 top-2 max-md:hidden" />
 
                 {/* Phones: dots per category */}
                 <span className="flex flex-wrap justify-center gap-[3px] md:hidden" aria-hidden>
                   {kinds.slice(0, 4).map((k) => (
                     <span key={k} className="size-1.5 rounded-full" style={{ background: KIND_META[k].color }} />
                   ))}
+                  <HabitDot {...habits} date={d} today={today} />
                 </span>
 
                 {/* Desktop: entries */}
                 {loaded && (
                   <div className="flex min-w-0 flex-col gap-px max-md:hidden">
                     {items.slice(0, perDay).map((it) => (
-                      <ItemChip key={it.key} item={it} past={past && it.kind !== "task"} />
+                      <ItemChip key={it.key} item={it} past={past && it.kind !== "task" && it.kind !== "occasion"} />
                     ))}
                     {items.length > perDay && (
                       <span className="px-1.5 text-2xs font-medium text-muted-foreground group-hover:text-foreground">+ {items.length - perDay} more</span>

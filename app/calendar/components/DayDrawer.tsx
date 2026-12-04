@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, useTransition, type ReactNode } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { differenceInCalendarDays } from "date-fns";
 import {
@@ -18,19 +19,23 @@ import {
   Pencil,
   Plus,
   Repeat,
+  ShieldCheck,
   Trash2,
 } from "lucide-react";
+import { toast } from "sonner";
+import { addRoutineItem } from "@/app/progress/actions/routine";
 import { Modal, ModalBody, ModalHeader } from "@/app/components/Modal";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useModal } from "@/providers/Modalprovider";
 import { useJournalModals } from "@/app/journal/components/useJournalModals";
-import { KIND_META, PRIORITY_META } from "@/constants/calendar";
+import { KIND_META, OCCASION_META, PRIORITY_META } from "@/constants/calendar";
 import { ACTIVITY_META, INTENSITY_META } from "@/constants/fitness";
 import { TARGET_HOURS } from "@/constants/sleep/main";
 import { formatDuration } from "@/app/sleep/data/main";
-import { longDate, shift, toDate, weekdayOf } from "@/app/calendar/data/main";
+import { longDate, occasionNote, shift, toDate, weekdayOf } from "@/app/calendar/data/main";
 import { EXPAND, LIST_ITEM } from "@/lib/motion";
+import { modalField, useAutoFocus } from "@/app/components/Modal";
 import { cn } from "@/lib/utils";
 import type { CalendarKind } from "@/types/calendar";
 import { useCalendar } from "./useCalendarStore";
@@ -74,11 +79,17 @@ function Section({
   addLabel,
   onAdd,
   empty,
+  tag,
+  alwaysFull,
   children,
 }: {
   kind: CalendarKind;
   icon: ReactNode;
   title: string;
+  /** Small label next to the title ("Must do" / "Flexible") */
+  tag?: ReactNode;
+  /** Render the full card even when empty (e.g. while adding inline) */
+  alwaysFull?: boolean;
   count: number;
   addLabel: string;
   onAdd: () => void;
@@ -88,7 +99,7 @@ function Section({
   const [open, setOpen] = useState(true);
   const color = KIND_META[kind].color;
 
-  if (!count)
+  if (!count && !alwaysFull)
     return (
       <div className="flex items-center gap-3 rounded-xl border border-dashed border-border px-3 py-2">
         <span className="grid size-7 shrink-0 place-items-center rounded-lg [&_svg]:size-4" style={{ color, background: `color-mix(in oklab, ${color} 14%, transparent)` }}>
@@ -109,6 +120,7 @@ function Section({
             {icon}
           </span>
           <span className="text-md font-semibold">{title}</span>
+          {tag}
           <span className="text-sm tabular-nums text-muted-foreground">{count}</span>
           <ChevronDown className={cn("ml-auto size-4 text-muted-foreground transition-transform", !open && "-rotate-90")} />
         </button>
@@ -159,17 +171,19 @@ function DayContent({ date, today, onDate, onGoToDay, onClose }: { date: string;
   const tasks = data.tasks
     .filter((t) => t.date === date || (!!t.endDate && t.date < date && t.endDate >= date))
     .sort((a, b) => (a.allDay === false ? (a.startTime ?? "") : "") .localeCompare(b.allDay === false ? (b.startTime ?? "") : "") || (a.priority ?? 9) - (b.priority ?? 9));
-  const habits = data.routine.items.filter((r) => r.weekday === weekdayOf(date));
+  const habits = data.routine.items.filter((r) => r.weekday === weekdayOf(date)).sort((a, b) => a.position - b.position);
+  const occasions = (store.byDate.get(date) ?? []).filter((i) => i.kind === "occasion");
   const isHabitDone = (id: string) => (data.routine.checks[id] ?? []).includes(date);
   const activities = data.activities.filter((a) => a.date === date);
   const sleep = data.sleep.find((s) => s.date === date) ?? null;
   const entries = data.journal.filter((j) => j.date === date);
   const lessons = data.lessons.filter((l) => l.date === date);
 
-  const doneCount = tasks.filter((t) => t.completed).length + habits.filter((h) => isHabitDone(h.id)).length;
-  const taskCount = tasks.length + habits.length;
+  const doneCount = tasks.filter((t) => t.completed).length;
+  const taskCount = tasks.length;
+  const habitsDone = habits.filter((h) => isHabitDone(h.id)).length;
+  const weekday = toDate(date).toLocaleDateString("en-GB", { weekday: "long" });
   const activeMins = activities.reduce((s, a) => s + a.durationMins, 0);
-  const habitsLocked = date > shift(today, 1); // ticks can't be set for days further ahead
 
   return (
     <>
@@ -178,7 +192,7 @@ function DayContent({ date, today, onDate, onGoToDay, onClose }: { date: string;
         color="var(--primary)"
         eyebrow={relative(date, today)}
         title={longDate(date)}
-        subtitle={`${taskCount ? `${doneCount} of ${taskCount} done` : "No to-dos"}${activities.length ? ` · ${activities.length} workout${activities.length > 1 ? "s" : ""}` : ""}${sleep ? ` · slept ${formatDuration(sleep.durationHours)}` : ""}`}
+        subtitle={`${habits.length ? `Must-dos ${habitsDone}/${habits.length} · ` : ""}${taskCount ? `${doneCount} of ${taskCount} tasks done` : "No tasks"}${activities.length ? ` · ${activities.length} workout${activities.length > 1 ? "s" : ""}` : ""}${sleep ? ` · slept ${formatDuration(sleep.durationHours)}` : ""}`}
       />
 
       <ModalBody className="space-y-4">
@@ -207,18 +221,51 @@ function DayContent({ date, today, onDate, onGoToDay, onClose }: { date: string;
           </button>
         </div>
 
+        {/* Birthdays & occasions on this date */}
+        {occasions.length > 0 && (
+          <ul className="space-y-1.5">
+            {occasions.map((o) => {
+              const occ = data.occasions.find((x) => x.id === o.id);
+              return (
+                <li key={o.key}>
+                  <button
+                    type="button"
+                    onClick={() => occ && open("occasion_form", { occasion: occ })}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-[filter] hover:brightness-105"
+                    style={{ background: `color-mix(in oklab, ${KIND_META.occasion.color} 15%, transparent)`, boxShadow: `inset 3px 0 0 ${KIND_META.occasion.color}` }}
+                  >
+                    <span className="text-xl" aria-hidden>
+                      {OCCASION_META[o.occasion ?? "other"].icon}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{o.title}</span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {[OCCASION_META[o.occasion ?? "other"].label, occ && occasionNote(occ, toDate(date).getFullYear()), occ?.description].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                    <Pencil className="size-3.5 shrink-0 text-muted-foreground" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
         {/* A. Summary */}
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-          <Stat label="To-dos" value={taskCount ? `${doneCount}/${taskCount}` : "—"} color={KIND_META.task.color} />
-          <Stat label="Timed" value={tasks.filter((t) => t.allDay === false).length || "—"} color={KIND_META.task.color} />
+          <Stat label="Must-do" value={habits.length ? `${habitsDone}/${habits.length}` : "—"} color={KIND_META.habit.color} />
+          <Stat label="Tasks" value={taskCount ? `${doneCount}/${taskCount}` : "—"} color={KIND_META.task.color} />
           <Stat label="Active" value={activeMins ? `${activeMins}m` : "—"} color={KIND_META.activity.color} />
           <Stat label="Sleep" value={sleep ? formatDuration(sleep.durationHours) : "—"} color={KIND_META.sleep.color} />
           <Stat label="Journal" value={entries.length || "—"} color={KIND_META.journal.color} />
           <Stat label="Lessons" value={lessons.length || "—"} color={KIND_META.lesson.color} />
         </div>
 
-        {/* B. To-do */}
-        <Section kind="task" icon={<ListChecks />} title="Tasks" count={taskCount} addLabel="Task" onAdd={() => create.task(date)} empty="No tasks for this day">
+        {/* B. Non-negotiables: the mandatory ones for this weekday */}
+        <Habits date={date} today={today} weekday={weekday} habits={habits} isDone={isHabitDone} onToggle={(id, v) => store.toggleHabit(id, date, v)} />
+
+        {/* C. Tasks (optional, one-off) */}
+        <Section kind="task" icon={<ListChecks />} title="Tasks" tag={<Tag>Flexible</Tag>} count={taskCount} addLabel="Task" onAdd={() => create.task(date)} empty="No tasks for this day">
           <ul>
             <AnimatePresence initial={false}>
               {tasks.map((t) => (
@@ -257,25 +304,6 @@ function DayContent({ date, today, onDate, onGoToDay, onClose }: { date: string;
                         open("confirm", { title: "Delete task?", description: `“${t.title}” will be removed from your to-dos.`, confirmLabel: "Delete", onConfirm: () => store.deleteTask(t.id, t.title) })
                       }
                     />
-                  </div>
-                </motion.li>
-              ))}
-              {habits.map((h) => (
-                <motion.li key={`habit:${h.id}`} layout {...LIST_ITEM}>
-                  <div className={ROW}>
-                    <Checkbox
-                      checked={isHabitDone(h.id)}
-                      disabled={habitsLocked}
-                      onCheckedChange={(v) => store.toggleHabit(h.id, date, v === true)}
-                      aria-label={`Mark “${h.title}” ${isHabitDone(h.id) ? "not done" : "done"}`}
-                      className="mt-0.5"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <span className={cn("block text-sm font-medium", isHabitDone(h.id) && "text-muted-foreground line-through")}>{h.title}</span>
-                      <span className="mt-0.5 inline-flex items-center gap-1 text-2xs text-muted-foreground">
-                        <Repeat className="size-3" /> Weekly non-negotiable
-                      </span>
-                    </div>
                   </div>
                 </motion.li>
               ))}
@@ -403,5 +431,144 @@ function RowMenu({ label, onEdit, onDelete, extra }: { label: string; onEdit: ()
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+function Tag({ children, color }: { children: ReactNode; color?: string }) {
+  return (
+    <span
+      className={cn("rounded-full px-1.5 py-px text-2xs font-medium", !color && "bg-muted text-muted-foreground")}
+      style={color ? { background: `color-mix(in oklab, ${color} 18%, transparent)`, color } : undefined}
+    >
+      {children}
+    </span>
+  );
+}
+
+/**
+ * The weekday's non-negotiables: the must-dos, with progress and ticks.
+ * Ticks are the same records as on the To-do page (routine_checks), so they show there at once.
+ * Ticking is allowed up to tomorrow, like everywhere else.
+ */
+function Habits({
+  date,
+  today,
+  weekday,
+  habits,
+  isDone,
+  onToggle,
+}: {
+  date: string;
+  today: string;
+  weekday: string;
+  habits: { id: string; title: string }[];
+  isDone: (id: string) => boolean;
+  onToggle: (id: string, done: boolean) => void;
+}) {
+  const autoFocus = useAutoFocus();
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState("");
+  const [saving, startSaving] = useTransition();
+  const locked = date > shift(today, 1);
+  const done = habits.filter((h) => isDone(h.id)).length;
+  const color = KIND_META.habit.color;
+
+  function add() {
+    const t = title.trim();
+    if (!t) return;
+    startSaving(async () => {
+      try {
+        const res = await addRoutineItem(t, [weekdayOf(date)]);
+        if (res?.error) return void toast.error(res.error);
+        setTitle("");
+        setAdding(false);
+        toast.success(`Added to every ${weekday}`);
+      } catch {
+        toast.error("Couldn't add it. Try again.");
+      }
+    });
+  }
+
+  return (
+    <Section
+      kind="habit"
+      icon={<ShieldCheck />}
+      title="Non-negotiables"
+      tag={<Tag color={color}>Must do</Tag>}
+      count={habits.length}
+      alwaysFull={adding}
+      addLabel="Non-negotiable"
+      onAdd={() => setAdding(true)}
+      empty={`No non-negotiables on ${weekday}s`}
+    >
+      {habits.length > 0 && (
+        <div className="px-2 pb-1.5 pt-0.5">
+          <div className="flex items-center justify-between text-2xs text-muted-foreground">
+            <span>{locked ? `Every ${weekday} · can be ticked from the day before` : `Every ${weekday}`}</span>
+            <span className="tabular-nums">
+              {done}/{habits.length} done
+            </span>
+          </div>
+          <div className="mt-1 h-1 overflow-hidden rounded-full bg-foreground/[0.06]">
+            <div className="h-full rounded-full transition-all duration-500" style={{ width: `${(done / habits.length) * 100}%`, background: color }} />
+          </div>
+        </div>
+      )}
+      <ul>
+        <AnimatePresence initial={false}>
+          {habits.map((h) => (
+            <motion.li key={h.id} layout {...LIST_ITEM}>
+              <label className={cn(ROW, locked ? "cursor-not-allowed" : "cursor-pointer")}>
+                <Checkbox
+                  checked={isDone(h.id)}
+                  disabled={locked}
+                  onCheckedChange={(v) => onToggle(h.id, v === true)}
+                  aria-label={`Mark “${h.title}” ${isDone(h.id) ? "not done" : "done"}`}
+                  className="mt-0.5 data-[state=checked]:text-background"
+                  style={isDone(h.id) ? { background: color, borderColor: color } : undefined}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className={cn("block text-sm font-medium", isDone(h.id) && "text-muted-foreground line-through")}>{h.title}</span>
+                  <span className="mt-0.5 inline-flex items-center gap-1 text-2xs text-muted-foreground">
+                    <Repeat className="size-3" /> Weekly
+                  </span>
+                </span>
+              </label>
+            </motion.li>
+          ))}
+        </AnimatePresence>
+      </ul>
+      <AnimatePresence initial={false}>
+        {adding && (
+          <motion.form
+            {...EXPAND}
+            className="overflow-hidden"
+            onSubmit={(e) => {
+              e.preventDefault();
+              add();
+            }}
+          >
+            <div className="flex items-center gap-2 px-2 pb-1 pt-1.5">
+              <input
+                autoFocus={autoFocus}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), setAdding(false))}
+                maxLength={120}
+                placeholder={`Must do every ${weekday}…`}
+                aria-label="New non-negotiable"
+                className={cn(modalField, "h-9")}
+              />
+              <button type="submit" disabled={saving || !title.trim()} className="h-9 shrink-0 rounded-lg px-3 text-sm font-medium text-background disabled:opacity-50" style={{ background: color }}>
+                {saving ? "Adding…" : "Add"}
+              </button>
+            </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
+      <Link href="/progress" className="mx-2 mt-1 inline-flex items-center gap-0.5 text-xs font-medium text-brand hover:underline">
+        Manage in To-do <ChevronRight className="size-3.5" />
+      </Link>
+    </Section>
   );
 }
