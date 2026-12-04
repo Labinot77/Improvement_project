@@ -85,8 +85,9 @@ export default async function RootLayout({
               <CommandMenu>
                 <SidebarProvider defaultOpen={defaultOpen}>
                   <AppSidebar />
-                  {/* Phones: no top bar, so content starts below the status bar and ends above the bottom bar */}
-                  <SidebarInset className="min-h-dvh bg-transparent max-md:pb-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:pt-[env(safe-area-inset-top)]">
+                  {/* min-w-0: wide content (tables) scrolls inside its own box instead of widening the page.
+                      Phones: no top bar, so content starts below the status bar and ends above the bottom bar */}
+                  <SidebarInset className="min-h-dvh min-w-0 bg-transparent max-md:pb-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:pt-[env(safe-area-inset-top)]">
                     <AppTopbar />
                     <OfflineBanner />
                     <PullToRefresh />

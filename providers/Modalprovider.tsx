@@ -26,7 +26,7 @@ import type { JournalEntry, JournalFormValues } from "@/types/journal";
 import { OccasionModal } from "@/app/calendar/components/Occasions";
 import type { Occasion } from "@/types/calendar";
 import { TradeForm, type TradeFormProps } from "@/app/trading/components/TradeForm";
-import { OptionsDrawer } from "@/app/trading/components/OptionsDrawer";
+import { CategoryDrawer, NewCategoryDrawer, OptionsDrawer } from "@/app/trading/components/OptionsDrawer";
 import type { TradeConfig } from "@/types/trading";
 import { MoreMenu, QuickCreate } from "@/app/components/layout/MobileSheets";
 
@@ -81,6 +81,8 @@ export type ModalProps = {
   occasion_form: { occasion?: Occasion; date?: string };
   trade_form: Omit<TradeFormProps, "open" | "onOpenChange">;
   trade_options: { config?: TradeConfig };
+  trade_category: { categoryId: string; config?: TradeConfig };
+  trade_category_new: Record<string, never>;
   // Phone bottom bar
   quick_create: Record<string, never>;
   more_menu: Record<string, never>;
@@ -131,6 +133,10 @@ function renderModal(entry: Entry, base: any) {
       return <TradeForm {...base} {...entry.props} />;
     case "trade_options":
       return <OptionsDrawer {...base} {...entry.props} />;
+    case "trade_category":
+      return <CategoryDrawer {...base} {...entry.props} />;
+    case "trade_category_new":
+      return <NewCategoryDrawer {...base} />;
     case "quick_create":
       return <QuickCreate {...base} />;
     case "more_menu":
@@ -166,6 +172,7 @@ const SIZE: Partial<Record<ModalName, ModalSize>> = {
   journal_preview: "lg",
   journal_form: "xl",
   trade_options: "lg",
+  trade_category: "lg",
   quick_create: "sm",
   more_menu: "sm",
 };

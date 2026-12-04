@@ -108,53 +108,55 @@ const notifyLayers = () => {
   syncHistory();
 };
 
-/* Back button: each open drawer owns one history entry. Back pops the top drawer only. */
-let pushed: string[] = []; // drawer ids that have a history entry, oldest first
-let ignorePops = 0; // pops we caused ourselves (closing a drawer from the UI)
+/*
+ * Back button. Each history entry records how many drawers were open on it (`__depth`).
+ *   Opening a drawer pushes an entry one level deeper.
+ *   Closing one from the UI (✕, Back chevron, Esc, saving, a link inside it) only re-labels the
+ *   current entry with the new depth. It never calls history.go(), so it can't race a page
+ *   navigation that the same tap started (e.g. a link in the More sheet).
+ *   Pressing Back closes the drawers above the depth of the entry it lands on. Entries that
+ *   would change nothing (same page, no drawer to close: left behind by UI closes) are skipped.
+ */
+let lastHref = typeof window === "undefined" ? "" : window.location.href;
 let syncQueued = false;
+const depthOf = (state: unknown) => Number((state as { __drawers?: number } | null)?.__drawers ?? 0);
 
 function syncHistory() {
   if (typeof window === "undefined" || syncQueued) return;
   syncQueued = true;
   queueMicrotask(() => {
     syncQueued = false;
-    if (ignorePops > 0) return; // a history.go() is still on its way; we sync again when it lands
-    const open = layers.map((l) => l.id);
-    let keep = 0;
-    while (keep < pushed.length && open.includes(pushed[keep])) keep++;
-    const drop = pushed.length - keep;
-    if (drop > 0) {
-      const ours = window.history.state?.__drawer === pushed[pushed.length - 1];
-      pushed = pushed.slice(0, keep);
-      // Only rewind entries that are still on top (not if the drawer closed because we navigated away)
-      if (ours) {
-        ignorePops++;
-        window.history.go(-drop);
-        return;
-      }
-    }
-    for (const id of open) {
-      if (pushed.includes(id)) continue;
-      // Keep Next.js's own state on the entry so its router treats it as the same page
-      window.history.pushState({ ...window.history.state, __drawer: id }, "");
-      pushed.push(id);
-    }
+    const open = layers.length;
+    const here = depthOf(window.history.state);
+    // Keep Next.js's own state on every entry so its router treats them as the same page
+    if (open < here) window.history.replaceState({ ...window.history.state, __drawers: open }, "");
+    for (let d = here + 1; d <= open; d++) window.history.pushState({ ...window.history.state, __drawers: d }, "");
   });
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("popstate", () => {
-    if (ignorePops > 0) {
-      ignorePops--;
-      syncHistory();
+  // Remember the URL after every push/replace (Next.js's included), to tell a Back within
+  // this page from a Back to another page
+  for (const k of ["pushState", "replaceState"] as const) {
+    const original = window.history[k];
+    window.history[k] = function (this: History, ...args: Parameters<History["pushState"]>) {
+      const r = original.apply(this, args);
+      lastHref = window.location.href;
+      return r;
+    };
+  }
+  window.addEventListener("popstate", (e) => {
+    const samePage = window.location.href === lastHref;
+    lastHref = window.location.href;
+    if (!samePage) return; // a real page change: the router handles it
+    const depth = depthOf(e.state);
+    if (depth >= layers.length) {
+      // Nothing to close here: an entry left over from a drawer closed on screen. Keep going back.
+      window.history.back();
       return;
     }
-    // Back (or forward) landed on another entry: close every drawer whose entry is now ahead of us
-    const here = window.history.state?.__drawer as string | undefined;
-    const at = here ? pushed.indexOf(here) : -1;
-    const gone = pushed.slice(at + 1).reverse();
-    pushed = pushed.slice(0, at + 1);
-    for (const id of gone) layers.find((l) => l.id === id)?.close();
+    // Close the drawers above this entry, top first
+    for (const l of layers.slice(depth).reverse()) l.close();
     // A drawer that refused to close (e.g. while saving) gets its entry back
     syncHistory();
   });

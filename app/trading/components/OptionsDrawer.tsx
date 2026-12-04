@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Hash, ListFilter, Palette, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Check, ChevronRight, Hash, ListFilter, Palette, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ModalBody, ModalHeader, modalField } from "@/app/components/Modal";
@@ -33,15 +33,9 @@ async function run(p: Promise<Result>, ok?: string) {
   return !res.error;
 }
 
-/** Trade properties manager (content only: opened through the modal provider as "trade_options") */
-export function OptionsDrawer({ config: initial }: { open?: boolean; onOpenChange?: (o: boolean) => void; config?: TradeConfig }) {
-  const { config, error } = useTradeConfig(initial);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+/** How many trades use each option (decides "delete" vs "archive"). Reloads when the config changes. */
+function useOptionUsage(config: TradeConfig | null) {
   const [usage, setUsage] = useState<Record<string, number> | null>(null);
-  const category = config?.categories.find((c) => c.id === selected) ?? null;
-
-  // How many trades use each option: decides "delete" vs "archive". Refreshed whenever the config changes.
   useEffect(() => {
     let live = true;
     optionUsage()
@@ -51,26 +45,75 @@ export function OptionsDrawer({ config: initial }: { open?: boolean; onOpenChang
       live = false;
     };
   }, [config]);
+  return usage;
+}
 
+function Loading({ error }: { error: string | null }) {
+  return error ? <p className="text-sm text-destructive">{error}</p> : <>{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</>;
+}
+
+type DrawerProps = { open?: boolean; onOpenChange: (o: boolean) => void; config?: TradeConfig };
+
+/*
+ * Trade properties is three drawers from the modal provider, stacked like everything else:
+ *   trade_options       the category list (this one)
+ *   trade_category      one category: settings and options (opens on top of the list)
+ *   trade_category_new  a new category (opens on top; becomes its category drawer once saved)
+ * The list stays open underneath, keeping its scroll position, and every drawer reloads its
+ * categories when any of them changes something (useTradeConfig).
+ */
+export function OptionsDrawer({ config: initial }: DrawerProps) {
+  const { config, error } = useTradeConfig(initial);
+  const usage = useOptionUsage(config);
+  const { open } = useModal();
   return (
     <>
-      <ModalHeader
-        icon={<ListFilter />}
-        color={TRADING_COLOR}
-        eyebrow={category ? "Trade properties" : undefined}
-        title={category ? category.name : creating ? "New category" : "Trade properties"}
-        subtitle={category ? "Options in this category. Renaming one relabels every trade that uses it." : "The categories in your trade form. Add your own as your strategy changes."}
-      />
+      <ModalHeader icon={<ListFilter />} color={TRADING_COLOR} title="Trade properties" subtitle="The categories in your trade form. Add your own as your strategy changes." />
       <ModalBody className="space-y-5">
         {!config ? (
-          error ? <p className="text-sm text-destructive">{error}</p> : [0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14 rounded-xl" />)
-        ) : category ? (
-          <CategoryDetail key={category.id} category={category} config={config} usage={usage} onBack={() => setSelected(null)} />
-        ) : creating ? (
-          <NewCategory onDone={(id) => (setCreating(false), id && setSelected(id))} />
+          <Loading error={error} />
         ) : (
-          <CategoryList config={config} usage={usage} onOpen={setSelected} onNew={() => setCreating(true)} />
+          <CategoryList config={config} usage={usage} onOpen={(id) => open("trade_category", { categoryId: id, config })} onNew={() => open("trade_category_new", {})} />
         )}
+      </ModalBody>
+    </>
+  );
+}
+
+/** One category: its settings and options */
+export function CategoryDrawer({ categoryId, config: initial, onOpenChange }: DrawerProps & { categoryId: string }) {
+  const { config, error } = useTradeConfig(initial);
+  const usage = useOptionUsage(config);
+  const category = config?.categories.find((c) => c.id === categoryId) ?? null;
+  return (
+    <>
+      <ModalHeader icon={<ListFilter />} color={TRADING_COLOR} eyebrow="Trade properties" title={category?.name ?? "Category"} subtitle="Options in this category. Renaming one relabels every trade that uses it." />
+      <ModalBody className="space-y-5">
+        {!config ? (
+          <Loading error={error} />
+        ) : category ? (
+          <CategoryDetail category={category} config={config} usage={usage} onBack={() => onOpenChange(false)} />
+        ) : (
+          <p className="text-sm text-muted-foreground">This category no longer exists.</p>
+        )}
+      </ModalBody>
+    </>
+  );
+}
+
+/** Create a category; once saved, its own drawer replaces this one so you can add options */
+export function NewCategoryDrawer({ onOpenChange }: DrawerProps) {
+  const { open } = useModal();
+  return (
+    <>
+      <ModalHeader icon={<Plus />} color={TRADING_COLOR} eyebrow="Trade properties" title="New category" subtitle="Name it and choose how it works. You'll add its options next." />
+      <ModalBody className="space-y-5">
+        <NewCategory
+          onDone={(id) => {
+            onOpenChange(false);
+            if (id) open("trade_category", { categoryId: id });
+          }}
+        />
       </ModalBody>
     </>
   );
@@ -270,13 +313,11 @@ function NewCategory({ onDone }: { onDone: (id?: string) => void }) {
         const res = await addCategory({ name, ...s }).catch(() => ({ error: "Couldn't reach the server.", id: undefined }));
         setBusy(false);
         if (res.error) return void toast.error(res.error);
+        notifyTradeConfigChanged();
         toast.success(`${name.trim()} added. Now give it some options.`);
         onDone(res.id);
       }}
     >
-      <button type="button" onClick={() => onDone()} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ChevronLeft className="size-4" /> All categories
-      </button>
       <label className="block">
         <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Name</span>
         <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="e.g. Market condition" className={modalField} />
@@ -311,10 +352,6 @@ function CategoryDetail({ category: c, config, usage, onBack }: { category: Trad
 
   return (
     <>
-      <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ChevronLeft className="size-4" /> All categories
-      </button>
-
       {/* Name */}
       {renaming ? (
         <form
@@ -334,11 +371,11 @@ function CategoryDetail({ category: c, config, usage, onBack }: { category: Trad
           </button>
         </form>
       ) : (
-        <div className="flex items-center gap-2">
-          <p className="min-w-0 flex-1 truncate text-base font-semibold">{c.name}</p>
+        // The name is in the drawer header; here just its status and the rename action
+        <div className="-mt-2 flex items-center gap-2">
           {c.archived && <Badge>Archived</Badge>}
-          <button type="button" onClick={() => setRenaming(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
-            <Pencil className="size-3.5" /> Rename
+          <button type="button" onClick={() => setRenaming(true)} className="-ml-2.5 inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Pencil className="size-3.5" /> Rename category
           </button>
         </div>
       )}
