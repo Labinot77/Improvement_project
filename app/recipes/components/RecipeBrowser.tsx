@@ -16,6 +16,7 @@ import {
   type Filter,
   type Sort,
 } from "@/app/recipes/data/main";
+import { replaceQuery } from "@/lib/urlState";
 import { FilterTabs } from "./FilterTabs";
 import { RecipeCard } from "./Card";
 import { useRecipeModals } from "./UseRecipeModal";
@@ -28,15 +29,8 @@ export interface BrowseState {
 }
 
 // Mirror the state in the URL (no server round trip) so refresh and Back keep your place
-function writeUrl({ filter, q, sort, page }: BrowseState) {
-  const params = new URLSearchParams();
-  if (filter !== "All recipes") params.set("filter", filter);
-  if (q.trim()) params.set("q", q.trim());
-  if (sort !== "Newest") params.set("sort", sort);
-  if (page > 1) params.set("page", String(page));
-  const qs = params.toString();
-  window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
-}
+const writeUrl = ({ filter, q, sort, page }: BrowseState) =>
+  replaceQuery({ filter: filter !== "All recipes" ? filter : null, q: q.trim(), sort: sort !== "Newest" ? sort : null, page: page > 1 ? page : null });
 
 // Searchable, sortable, paginated recipe grid. Everything filters instantly on the client.
 export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial: BrowseState }) {
@@ -150,8 +144,8 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
 
         {/* Grid */}
         {results.length > 0 ? (
-          <motion.ul layout className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 xl:gap-5">
-            <AnimatePresence mode="popLayout" initial={false}>
+          <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 xl:gap-5">
+            <AnimatePresence initial={false}>
               {items.map((r) => (
                 <RecipeCard
                   key={r.id}
@@ -162,7 +156,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
                 />
               ))}
             </AnimatePresence>
-          </motion.ul>
+          </ul>
         ) : (
           <motion.div
             initial={{ opacity: 0, y: 8 }}

@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { ALL_CATEGORIES } from "@/app/lessons/constants/Main";
-import { deleteLesson, writeLesson } from "@/app/lessons/store/main";
+import { deleteLesson, getLessons, writeLesson } from "@/app/lessons/store/main";
+import type { Lesson } from "@/types/lessons";
 import type { LessonFormValues } from "@/app/lessons/components/Form_modal";
 
 const IMPACTS = ["low", "medium", "high"];
@@ -31,4 +32,14 @@ export async function saveLesson(id: string | undefined, v: LessonFormValues) {
 export async function removeLesson(id: string) {
   await deleteLesson(id);
   refresh();
+}
+
+/** The next batch of lessons, for collections longer than what's loaded up front */
+export async function loadMoreLessons(offset: number): Promise<{ lessons?: Lesson[]; error?: string }> {
+  if (!Number.isInteger(offset) || offset < 0) return { error: "Bad offset." };
+  try {
+    return { lessons: (await getLessons(offset)).lessons };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Couldn't load more lessons." };
+  }
 }

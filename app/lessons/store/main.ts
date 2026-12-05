@@ -29,32 +29,24 @@ export function toLesson(r: Row): Lesson {
   };
 }
 
-export const PAGE_SIZE = 8;
+/** Lessons loaded up front. Category, search and paging then happen in the browser. */
+export const LIST_LIMIT = 1000;
+const COLS = "id, title, body, category, impact, date, created_at";
 
-// Strip characters that would break a PostgREST `or` filter
-const cleanQuery = (q: string) => q.replace(/[,()%*\\]/g, " ").trim().slice(0, 80);
-
-// One page of lessons for a category + search, with the total count
-export async function getLessonsPage(opts: { category: string; q: string; page: number }) {
+/** Lessons newest first, `LIST_LIMIT` at a time from `offset`, and how many there are in all */
+export async function getLessons(offset = 0): Promise<{ lessons: Lesson[]; total: number }> {
   const user = await getUser();
-  if (!user) return { lessons: [] as Lesson[], total: 0, error: "Not signed in" };
-
+  if (!user) throw new Error("Not signed in");
   const supabase = await createClient();
-  const from = (opts.page - 1) * PAGE_SIZE;
-  let query = supabase
+  const { data, count, error } = await supabase
     .from("lessons")
-    .select("id, title, body, category, impact, date, created_at", { count: "exact" })
+    .select(COLS, { count: "exact" })
     .eq("user_id", user.id)
     .order("date", { ascending: false })
     .order("created_at", { ascending: false })
-    .range(from, from + PAGE_SIZE - 1);
-  if (opts.category !== "All") query = query.eq("category", opts.category);
-  const q = cleanQuery(opts.q);
-  if (q) query = query.or(`title.ilike.%${q}%,body.ilike.%${q}%`);
-
-  const { data, count, error } = await query;
-  if (error) return { lessons: [] as Lesson[], total: 0, error: error.message };
-  return { lessons: (data as Row[]).map(toLesson), total: count ?? 0, error: null };
+    .range(offset, offset + LIST_LIMIT - 1);
+  if (error) throw new Error(error.message);
+  return { lessons: (data as Row[]).map(toLesson), total: count ?? data.length };
 }
 
 // Totals for the header: lesson count and distinct categories

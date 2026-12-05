@@ -4,7 +4,7 @@ import { tint } from "@/lib/color";
 
 import { forwardRef } from "react";
 import { motion } from "motion/react";
-import { SPRING } from "@/lib/motion";
+import { FADE, SPRING } from "@/lib/motion";
 import { Clock, Moon, Pencil, Trash2 } from "lucide-react";
 import type { Recipe } from "@/types/Recipies/main";
 import { DIFFICULTY_META, MEAL_META } from "@/constants/recipes";
@@ -29,11 +29,13 @@ export const RecipeCard = forwardRef<HTMLLIElement, Props>(function RecipeCard({
   return (
     <motion.li
       ref={ref}
-      layout
-      initial={{ opacity: 0, y: 16, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
-      transition={SPRING}
+      // Filter changes swap cards with a quick fade (no rise), so results feel instant;
+      // cards that stay just slide to their new place
+      layout="position"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.08 } }}
+      transition={{ opacity: FADE, layout: SPRING }}
       whileHover={{ y: -4 }}
       whileTap={{ scale: 0.98 }}
       className="group relative overflow-hidden rounded-xl border border-border bg-card transition-colors duration-300 hover:border-foreground/15 hover:shadow-md hover:shadow-black/[0.06] dark:hover:shadow-black/30"

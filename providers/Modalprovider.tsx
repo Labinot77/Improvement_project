@@ -43,8 +43,10 @@ export type ModalProps = {
     onSave: (id: string | undefined, values: LessonFormValues) => void | Promise<void>;
   };
   lesson_preview: {
-    // Add Edit and delete on it.
     lesson: Lesson;
+    // Optional: the Lessons list passes its own so its view updates right away
+    onSave?: (id: string, values: LessonFormValues) => Promise<void>;
+    onDelete?: () => void | Promise<void>;
   };
   confirm: {
     onConfirm: () => void | Promise<void>;

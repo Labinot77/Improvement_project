@@ -20,6 +20,26 @@ export const FILTERS: { key: JournalFilter; label: string }[] = [
 
 export const isFilter = (v?: string): v is JournalFilter => FILTERS.some((f) => f.key === v);
 
+/** Does an entry belong in a filter? `today` is YYYY-MM-DD (the viewer's day). */
+export function matchesJournalFilter(e: { date: string; mood: Mood }, filter: JournalFilter, today: string) {
+  switch (filter) {
+    case "all":
+      return true;
+    case "week": {
+      const d = new Date(`${today}T12:00:00`);
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // Monday
+      const monday = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return e.date >= monday && e.date <= today;
+    }
+    case "month":
+      return e.date.slice(0, 7) === today.slice(0, 7) && e.date <= today;
+    case "good":
+      return e.mood === "great" || e.mood === "good";
+    case "tough":
+      return e.mood === "low" || e.mood === "rough";
+  }
+}
+
 export const PROMPTS = [
   "What went well today, and why?",
   "What drained your energy today?",

@@ -1,18 +1,61 @@
 "use client";
 
-import { BookOpen } from "lucide-react";
+import { BookOpen, Pencil, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { useModal } from "@/providers/Modalprovider";
+import { removeLesson, saveLesson } from "@/app/lessons/actions/main";
 import { ModalBody, ModalButton, ModalFooter, ModalHeader } from "@/app/components/Modal";
 import { CATEGORY_META, IMPACT_META } from "@/app/lessons/constants/Main";
-import { LESSON_COLOR } from "../Form_modal";
+import { LESSON_COLOR, type LessonFormValues } from "../Form_modal";
 import type { Lesson } from "@/types/lessons";
 
 interface Props {
   lesson: Lesson;
   onOpenChange: (open: boolean) => void;
+  /** Save an edit (the Lessons list passes its own, which keeps its view in step) */
+  onSave?: (id: string, values: LessonFormValues) => Promise<void>;
+  /** Delete (the Lessons list passes its own, which hides the card right away) */
+  onDelete?: () => void | Promise<void>;
 }
 
-// Read-only view of a lesson. Content only: the provider wraps it in <Modal>
-export function LessonPreviewModal({ lesson, onOpenChange }: Props) {
+// A lesson in full, with Edit and Delete. Content only: the provider wraps it in <Modal>.
+// Opened from Lessons, the overview and the calendar; without handlers it saves / deletes directly.
+export function LessonPreviewModal({ lesson, onOpenChange, onSave, onDelete }: Props) {
+  const { open } = useModal();
+
+  // Edit opens the form on top; after saving, this drawer closes too (it would show the old text)
+  function edit() {
+    open("lesson", {
+      lesson,
+      onSave: async (id: string | undefined, values: LessonFormValues) => {
+        await (onSave ? onSave(id ?? lesson.id, values) : saveLesson(id ?? lesson.id, values));
+        onOpenChange(false);
+      },
+    });
+  }
+
+  function remove() {
+    open("confirm", {
+      title: "Delete lesson",
+      description: `Are you sure you want to delete "${lesson.title}"? This can't be undone.`,
+      itemName: `"${lesson.title}"`,
+      confirmLabel: "Delete",
+      destructive: true,
+      onConfirm: async () => {
+        if (onDelete) await onDelete();
+        else {
+          try {
+            await removeLesson(lesson.id);
+            toast.success("Lesson deleted");
+          } catch (err) {
+            return void toast.error(err instanceof Error ? err.message : "Couldn't delete the lesson.");
+          }
+        }
+        onOpenChange(false);
+      },
+    });
+  }
+
   const category = CATEGORY_META[lesson.category];
   const impact = IMPACT_META[lesson.impact];
   const day = new Date(`${lesson.date}T12:00:00`).toLocaleDateString("en-US", {
@@ -49,9 +92,15 @@ export function LessonPreviewModal({ lesson, onOpenChange }: Props) {
         </div>
       </ModalBody>
 
-      <ModalFooter>
-        <ModalButton variant="secondary" onClick={() => onOpenChange(false)}>
-          Close
+      <ModalFooter
+        start={
+          <ModalButton variant="danger" onClick={remove}>
+            <Trash2 /> Delete
+          </ModalButton>
+        }
+      >
+        <ModalButton accent={LESSON_COLOR} onClick={edit}>
+          <Pencil /> Edit
         </ModalButton>
       </ModalFooter>
     </>

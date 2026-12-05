@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { MOODS } from "@/constants/journal";
-import { removeEntry, upsertEntry } from "../store/main";
-import type { JournalFormValues } from "@/types/journal";
+import { getEntriesBefore, removeEntry, upsertEntry } from "../store/main";
+import type { JournalEntry, JournalFormValues } from "@/types/journal";
 
 type Result = { error?: string };
 
@@ -32,4 +32,13 @@ export async function deleteEntry(id: string): Promise<Result> {
   revalidatePath("/journal");
   revalidatePath("/calendar");
   return {};
+}
+/** Older entries, for journals longer than what's loaded up front */
+export async function loadOlderEntries(before: string): Promise<Result & { entries?: JournalEntry[] }> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(before)) return { error: "Bad date." };
+  try {
+    return { entries: await getEntriesBefore(before) };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Couldn't load older entries." };
+  }
 }

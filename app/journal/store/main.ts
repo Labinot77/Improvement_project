@@ -2,7 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/mics/date";
-import type { JournalEntry, JournalFilter, JournalFormValues, Mood } from "@/types/journal";
+import type { JournalEntry, JournalFormValues, Mood } from "@/types/journal";
 
 type Row = {
   id: string;
@@ -25,38 +25,27 @@ export const toEntry = (r: Row): JournalEntry => ({
   updatedAt: r.updated_at,
 });
 
-export const PAGE_SIZE = 9;
+/** Entries loaded up front. Filtering, search and paging then happen in the browser. */
+export const LIST_LIMIT = 1000;
 
-// Strip characters that would break a PostgREST `or` filter
-const cleanQuery = (q: string) => q.replace(/[,()%*\\]/g, " ").trim().slice(0, 80);
-
-// Monday of this week / 1st of this month as YYYY-MM-DD
-function since(filter: JournalFilter) {
-  const d = new Date();
-  if (filter === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  else d.setDate(1);
-  return formatDate(d);
-}
-
-// One page of entries matching the filter and search, plus the total count
-export async function getEntriesPage(opts: { filter: JournalFilter; q: string; page: number }) {
+/** Newest entries (up to LIST_LIMIT) and how many there are in all */
+export async function getEntries(): Promise<{ entries: JournalEntry[]; total: number }> {
   const supabase = await createClient();
-  const from = (opts.page - 1) * PAGE_SIZE;
-  let query = supabase
+  const { data, count, error } = await supabase
     .from("journal_entries")
     .select("*", { count: "exact" })
     .order("date", { ascending: false })
-    .range(from, from + PAGE_SIZE - 1);
-
-  if (opts.filter === "week" || opts.filter === "month") query = query.gte("date", since(opts.filter));
-  if (opts.filter === "good") query = query.in("mood", ["great", "good"]);
-  if (opts.filter === "tough") query = query.in("mood", ["low", "rough"]);
-  const q = cleanQuery(opts.q);
-  if (q) query = query.or(`content.ilike.%${q}%,prompt.ilike.%${q}%`);
-
-  const { data, count, error } = await query;
+    .limit(LIST_LIMIT);
   if (error) throw new Error(error.message);
-  return { entries: (data as Row[]).map(toEntry), total: count ?? 0 };
+  return { entries: (data as Row[]).map(toEntry), total: count ?? data.length };
+}
+
+/** The next batch of entries older than `before` (YYYY-MM-DD), for very long journals */
+export async function getEntriesBefore(before: string): Promise<JournalEntry[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("journal_entries").select("*").lt("date", before).order("date", { ascending: false }).limit(LIST_LIMIT);
+  if (error) throw new Error(error.message);
+  return (data as Row[]).map(toEntry);
 }
 
 // Light summary of recent entries (date + mood) for streaks and charts

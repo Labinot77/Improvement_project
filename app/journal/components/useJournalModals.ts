@@ -28,12 +28,19 @@ export function useJournalModals() {
       onSave: save(opts?.entry?.id ?? null),
     });
 
-  const openPreview = (entry: JournalEntry) =>
+  /** `onChanged` runs after the entry is saved or deleted (for lists holding extra, older entries) */
+  const openPreview = (entry: JournalEntry, opts?: { onChanged?: () => void }) =>
     open("journal_preview", {
       entry,
       // Editing from the preview: the preview closes itself after saving (see Preview.edit)
-      onSave: (values: JournalFormValues) => save(entry.id)(values),
-      onDelete: () => remove(entry.id),
+      onSave: async (values: JournalFormValues) => {
+        await save(entry.id)(values);
+        opts?.onChanged?.();
+      },
+      onDelete: async () => {
+        await remove(entry.id);
+        opts?.onChanged?.();
+      },
     });
 
   return { openForm, openPreview };

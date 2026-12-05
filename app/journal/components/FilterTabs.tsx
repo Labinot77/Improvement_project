@@ -1,48 +1,26 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { SPRING } from "@/lib/motion";
-import { FILTERS, isFilter } from "@/constants/journal";
+import { FILTERS } from "@/constants/journal";
 import type { JournalFilter } from "@/types/journal";
 
-// Filter pills that keep the current search and reset the page
-export function FilterTabs() {
-  const params = useSearchParams();
-  const raw = params.get("filter") ?? undefined;
-  const active: JournalFilter = isFilter(raw) ? raw : "all";
-
-  // URL for a filter, preserving ?q
-  function href(key: JournalFilter) {
-    const next = new URLSearchParams(params.toString());
-    next.delete("page");
-    if (key === "all") next.delete("filter");
-    else next.set("filter", key);
-    const qs = next.toString();
-    return qs ? `/journal?${qs}` : "/journal";
-  }
-
+// Filter pills. Filtering happens in the browser, so a tap updates the list immediately.
+export function FilterTabs({ active, onChange }: { active: JournalFilter; onChange: (f: JournalFilter) => void }) {
   return (
-    <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+    <div role="tablist" aria-label="Filter entries" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
       {FILTERS.map((f) => (
-        <Link
+        <button
           key={f.key}
-          href={href(f.key)}
-          scroll={false}
-          className={`relative shrink-0 rounded-lg px-3.5 py-2 text-sm transition-colors ${
-            active === f.key ? "text-brand" : "text-muted-foreground hover:text-foreground"
-          }`}
+          type="button"
+          role="tab"
+          aria-selected={active === f.key}
+          onClick={() => onChange(f.key)}
+          className={`relative shrink-0 rounded-lg px-3.5 py-2 text-sm transition-colors ${active === f.key ? "text-brand" : "text-muted-foreground hover:text-foreground"}`}
         >
-          {active === f.key && (
-            <motion.span
-              layoutId="journal-filter-pill"
-              className="absolute inset-0 rounded-lg bg-primary/15 ring-1 ring-primary/30"
-              transition={SPRING}
-            />
-          )}
+          {active === f.key && <motion.span layoutId="journal-filter-pill" className="absolute inset-0 rounded-lg bg-primary/15 ring-1 ring-primary/30" transition={SPRING} />}
           <span className="relative">{f.label}</span>
-        </Link>
+        </button>
       ))}
     </div>
   );
