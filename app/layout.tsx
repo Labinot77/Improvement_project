@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "./launch.css";
 import { ModalProvider } from "../providers/Modalprovider";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import AppSidebar from "./components/layout/Sidebar";
@@ -13,7 +14,10 @@ import { Toaster } from "@/components/ui/sonner";
 import { TabBar } from "./components/layout/TabBar";
 import { NoZoom, OfflineBanner, ServiceWorker } from "./components/layout/AppShell";
 import { PullToRefresh } from "./components/layout/PullToRefresh";
-import { MOTION_SCRIPT } from "@/lib/motionPref";
+import { MOTION_SCRIPT } from "@/lib/motionScript";
+import { LAUNCH_SCRIPT } from "@/lib/launch";
+import { LAUNCH_IMAGES } from "@/lib/launchImages";
+import { LaunchScreen } from "./components/layout/LaunchScreen";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -34,6 +38,8 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "black-translucent",
     title: "Tracker",
+    // What iOS shows while the installed app starts: the launch screen's first frame (scripts/generate-launch-images.py)
+    startupImage: LAUNCH_IMAGES,
   },
   icons: {
     icon: [{ url: "/favicon.ico" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
@@ -75,11 +81,12 @@ export default async function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
-        {/* Motion setting, applied before the first paint */}
-        <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
+        {/* Motion setting and launch screen, decided before the first paint */}
+        <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT + LAUNCH_SCRIPT }} />
       </head>
       <body className="min-h-dvh bg-background text-foreground">
         <ThemeProvider>
+          <LaunchScreen />
           <TooltipProvider>
             <ModalProvider>
               <CommandMenu>

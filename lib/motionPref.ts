@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { MOTION_KEY, MOTION_QUERY as QUERY } from "./motionScript";
 
 /*
  * How much motion the app uses, chosen in Settings and stored in this browser.
@@ -12,8 +13,7 @@ import { useSyncExternalStore } from "react";
  */
 export type MotionPref = "auto" | "reduced" | "full";
 
-export const MOTION_KEY = "motion";
-const QUERY = "(prefers-reduced-motion: reduce)";
+export { MOTION_KEY };
 const EVENT = "motion-pref-change";
 
 export function readMotionPref(): MotionPref {
@@ -72,6 +72,3 @@ export function useMotionPref(): MotionPref {
 export function useReducedMotionPref(): boolean {
   return useSyncExternalStore(subscribe, () => isReduced(readMotionPref()), () => false);
 }
-
-/** Inline script for <head>: sets data-motion before the first paint (no flash of animation) */
-export const MOTION_SCRIPT = `try{var p=localStorage.getItem("${MOTION_KEY}");document.documentElement.dataset.motion=p==="reduced"||(p!=="full"&&matchMedia("${QUERY}").matches)?"reduce":"full"}catch(e){}`;

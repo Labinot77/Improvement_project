@@ -25,5 +25,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Static app files (icons, service worker, offline page, manifest) skip the session refresh
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icons/|sw.js|offline.html|manifest.webmanifest).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icons/|splash/|sw.js|offline.html|manifest.webmanifest).*)'],
 }
