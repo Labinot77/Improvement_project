@@ -23,24 +23,36 @@ type Result = { error?: string };
 const BTN = "grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30";
 const SEG = "h-8 flex-1 rounded-md px-2 text-sm transition-colors";
 
-async function run(p: Promise<Result>, ok?: string) {
+// Run a change; on failure say what went wrong, on success let every open form reload
+async function run(p: Promise<Result>) {
   const res = await p.catch(() => ({ error: "Couldn't reach the server." }));
   if (res.error) toast.error(res.error);
-  else {
-    if (ok) toast.success(ok);
-    notifyTradeConfigChanged(); // open trade forms pick up the change too
-  }
+  else notifyTradeConfigChanged();
   return !res.error;
 }
 
-/** How many trades use each option (decides "delete" vs "archive"). Reloads when the config changes. */
+/*
+ * How many trades use each option (decides "delete" vs "archive"). Fetched once per version of
+ * the categories and shared by the stacked drawers, so the list and a category page don't both ask.
+ */
+let usageFor: TradeConfig | null = null;
+let usageRequest: Promise<Record<string, number> | null> | null = null;
+
+function fetchUsage(config: TradeConfig | null) {
+  if (!usageRequest || usageFor !== config) {
+    usageFor = config;
+    usageRequest = optionUsage()
+      .then((r) => (r.error ? null : (r.usage ?? {})))
+      .catch(() => null);
+  }
+  return usageRequest;
+}
+
 function useOptionUsage(config: TradeConfig | null) {
   const [usage, setUsage] = useState<Record<string, number> | null>(null);
   useEffect(() => {
     let live = true;
-    optionUsage()
-      .then((r) => live && !r.error && setUsage(r.usage ?? {}))
-      .catch(() => {});
+    fetchUsage(config).then((u) => live && u && setUsage(u));
     return () => {
       live = false;
     };
@@ -52,18 +64,18 @@ function Loading({ error }: { error: string | null }) {
   return error ? <p className="text-sm text-destructive">{error}</p> : <>{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</>;
 }
 
-type DrawerProps = { open?: boolean; onOpenChange: (o: boolean) => void; config?: TradeConfig };
+type DrawerProps = { open?: boolean; onOpenChange: (o: boolean) => void };
 
 /*
  * Trade properties is three drawers from the modal provider, stacked like everything else:
  *   trade_options       the category list (this one)
  *   trade_category      one category: settings and options (opens on top of the list)
  *   trade_category_new  a new category (opens on top; becomes its category drawer once saved)
- * The list stays open underneath, keeping its scroll position, and every drawer reloads its
- * categories when any of them changes something (useTradeConfig).
+ * The list stays open underneath, keeping its scroll position. All three read the shared
+ * categories (useTradeConfig), which reload for everyone when any of them changes something.
  */
-export function OptionsDrawer({ config: initial }: DrawerProps) {
-  const { config, error } = useTradeConfig(initial);
+export function OptionsDrawer() {
+  const { config, error } = useTradeConfig();
   const usage = useOptionUsage(config);
   const { open } = useModal();
   return (
@@ -73,7 +85,7 @@ export function OptionsDrawer({ config: initial }: DrawerProps) {
         {!config ? (
           <Loading error={error} />
         ) : (
-          <CategoryList config={config} usage={usage} onOpen={(id) => open("trade_category", { categoryId: id, config })} onNew={() => open("trade_category_new", {})} />
+          <CategoryList config={config} usage={usage} onOpen={(id) => open("trade_category", { categoryId: id })} onNew={() => open("trade_category_new", {})} />
         )}
       </ModalBody>
     </>
@@ -81,8 +93,8 @@ export function OptionsDrawer({ config: initial }: DrawerProps) {
 }
 
 /** One category: its settings and options */
-export function CategoryDrawer({ categoryId, config: initial, onOpenChange }: DrawerProps & { categoryId: string }) {
-  const { config, error } = useTradeConfig(initial);
+export function CategoryDrawer({ categoryId, onOpenChange }: DrawerProps & { categoryId: string }) {
+  const { config, error } = useTradeConfig();
   const usage = useOptionUsage(config);
   const category = config?.categories.find((c) => c.id === categoryId) ?? null;
   return (
@@ -117,7 +129,6 @@ export function NewCategoryDrawer({ onOpenChange }: DrawerProps) {
     setBusy(false);
     if (res.error || !res.id) return void toast.error(res.error ?? "Couldn't add the category.");
     notifyTradeConfigChanged();
-    toast.success(`${name.trim()} added. Now give it some options.`);
     onOpenChange(false);
     open("trade_category", { categoryId: res.id });
   }
@@ -238,7 +249,7 @@ function CategoryList({ config, usage, onOpen, onNew }: { config: TradeConfig; u
                 <button type="button" onClick={() => onOpen(c.id)} className="min-w-0 flex-1 truncate text-left text-sm text-muted-foreground hover:text-foreground">
                   {c.name}
                 </button>
-                <button type="button" onClick={() => run(editCategory(c.id, { archived: false }), `${c.name} restored`)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium hover:bg-muted">
+                <button type="button" onClick={() => run(editCategory(c.id, { archived: false }))} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium hover:bg-muted">
                   <ArchiveRestore className="size-3.5" /> Restore
                 </button>
               </li>
@@ -265,7 +276,6 @@ function CategoryList({ config, usage, onOpen, onNew }: { config: TradeConfig; u
               onConfirm: async () => {
                 const res = await renumberTrades().catch(() => ({ error: "Couldn't reach the server.", count: 0 }));
                 if (res.error) toast.error(res.error);
-                else toast.success(res.count ? `${res.count} trade number${res.count === 1 ? "" : "s"} changed` : "Already in date order");
               },
             })
           }
@@ -338,9 +348,7 @@ function CategoryDetail({ category: c, config, usage, onBack }: { category: Trad
   const archived = options.filter((o) => o.archived);
   const uses = usage ? options.reduce((a, o) => a + (usage[o.id] ?? 0), 0) : null;
 
-  async function save(patch: Partial<Settings & { name: string; archived: boolean }>, ok?: string) {
-    return run(editCategory(c.id, patch), ok);
-  }
+  const save = (patch: Partial<Settings & { name: string; archived: boolean }>) => run(editCategory(c.id, patch));
 
   return (
     <>
@@ -399,11 +407,11 @@ function CategoryDetail({ category: c, config, usage, onBack }: { category: Trad
                 <span className="size-2.5 shrink-0 rounded-full opacity-60" style={{ background: optionColor(o.color) }} />
                 <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{o.value}</span>
                 <UsageCount n={usage?.[o.id]} />
-                <button type="button" onClick={() => run(editOption(o.id, { archived: false }), `${o.value} restored`)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium hover:bg-muted">
+                <button type="button" onClick={() => run(editOption(o.id, { archived: false }))} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium hover:bg-muted">
                   <ArchiveRestore className="size-3.5" /> Restore
                 </button>
                 {usage && !usage[o.id] && (
-                  <button type="button" onClick={() => run(removeOption(o.id), `${o.value} deleted`)} className={cn(BTN, "hover:text-destructive")} aria-label={`Delete ${o.value}`}>
+                  <button type="button" onClick={() => run(removeOption(o.id))} className={cn(BTN, "hover:text-destructive")} aria-label={`Delete ${o.value}`}>
                     <Trash2 className="size-4" />
                   </button>
                 )}
@@ -416,7 +424,7 @@ function CategoryDetail({ category: c, config, usage, onBack }: { category: Trad
       {/* Archive / delete the category */}
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
         {c.archived ? (
-          <button type="button" onClick={() => save({ archived: false }, `${c.name} restored`)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">
+          <button type="button" onClick={() => save({ archived: false })} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">
             <ArchiveRestore className="size-4" /> Restore category
           </button>
         ) : (
@@ -428,7 +436,7 @@ function CategoryDetail({ category: c, config, usage, onBack }: { category: Trad
                 description: "It leaves the trade form and the filters for new trades. Past trades keep their values, and you can restore it any time.",
                 confirmLabel: "Archive",
                 onConfirm: async () => {
-                  if (await save({ archived: true }, `${c.name} archived`)) onBack();
+                  if (await save({ archived: true })) onBack();
                 },
               })
             }
@@ -447,7 +455,7 @@ function CategoryDetail({ category: c, config, usage, onBack }: { category: Trad
                 confirmLabel: "Delete",
                 destructive: true,
                 onConfirm: async () => {
-                  if (await run(removeCategory(c.id), `${c.name} deleted`)) onBack();
+                  if (await run(removeCategory(c.id))) onBack();
                 },
               })
             }
@@ -570,7 +578,7 @@ function OptionRow({ option: o, uses, known, first, last, onMove }: { option: Tr
           onSubmit={async (e) => {
             e.preventDefault();
             if (!v.trim() || v.trim() === o.value) return setEditing(false);
-            if (await run(editOption(o.id, { value: v }), used ? `Renamed on ${uses} trade${uses === 1 ? "" : "s"}` : undefined)) setEditing(false);
+            if (await run(editOption(o.id, { value: v }))) setEditing(false);
           }}
         >
           <input autoFocus value={v} maxLength={60} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), setEditing(false))} aria-label="Option name" className={cn(modalField, "h-8")} />
@@ -600,11 +608,11 @@ function OptionRow({ option: o, uses, known, first, last, onMove }: { option: Tr
         <Pencil className="size-4" />
       </button>
       {known && !used ? (
-        <button type="button" onClick={() => run(removeOption(o.id), `${o.value} deleted`)} className={cn(BTN, "hover:text-destructive")} aria-label={`Delete ${o.value}`} title="Delete (no trade uses it)">
+        <button type="button" onClick={() => run(removeOption(o.id))} className={cn(BTN, "hover:text-destructive")} aria-label={`Delete ${o.value}`} title="Delete (no trade uses it)">
           <Trash2 className="size-4" />
         </button>
       ) : (
-        <button type="button" disabled={!known} onClick={() => run(editOption(o.id, { archived: true }), `${o.value} archived. Past trades keep it.`)} className={BTN} aria-label={`Archive ${o.value}`} title="Archive (trades use it)">
+        <button type="button" disabled={!known} onClick={() => run(editOption(o.id, { archived: true }))} className={BTN} aria-label={`Archive ${o.value}`} title="Archive (trades use it)">
           <Archive className="size-4" />
         </button>
       )}

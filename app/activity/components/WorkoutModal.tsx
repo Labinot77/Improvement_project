@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Dumbbell, Pencil, Plus, Trash2, X } from "lucide-react";
-import { toast } from "@/lib/toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -165,7 +164,6 @@ export function WorkoutModal({ onOpenChange, date: initialDate, template, activi
         }
         // Saved: the refreshed page (history, week, overview) arrives with the response
         onOpenChange(false);
-        toast.success(editing ? "Workout updated" : "Workout saved", { description: name || type });
       } catch {
         setError("Couldn't reach the server. Your workout is still here, so try again.");
       } finally {

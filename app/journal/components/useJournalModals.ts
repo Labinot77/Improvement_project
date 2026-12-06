@@ -4,7 +4,6 @@ import { useModal } from "@/providers/Modalprovider";
 import { deleteEntry, saveEntry } from "@/app/journal/actions/main";
 import { keepScroll } from "@/lib/keepScroll";
 import type { JournalEntry, JournalFormValues } from "@/types/journal";
-import { toast } from "@/lib/toast";
 
 // Open the journal form / preview modals wired to the server actions
 export function useJournalModals() {
@@ -13,7 +12,6 @@ export function useJournalModals() {
   const save = (id: string | null) => async (values: JournalFormValues) => {
     const res = await keepScroll(() => saveEntry(id, values));
     if (res.error) throw new Error(res.error);
-    toast.success(id ? "Entry updated" : "Entry saved");
   };
 
   const remove = async (id: string) => {

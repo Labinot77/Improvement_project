@@ -1,7 +1,6 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import { toast } from "@/lib/toast";
 import { removeTask, setTaskCompleted } from "@/app/progress/actions/main";
 import { keepScroll } from "@/lib/keepScroll";
 import { syncFailed } from "@/lib/syncError";
@@ -19,41 +18,26 @@ export function useOptimisticTasks(tasks: TodoTask[]) {
       : state.map((t) => (t.id === action.id ? { ...t, completed: !t.completed } : t)),
   );
 
-  // Set completion; finishing a task gets a small toast with Undo
-  function setDone(t: TodoTask, completed: boolean, announce: boolean) {
-    let toastId: string | number | undefined;
-    if (announce && completed) {
-      const left = items.filter((x) => !x.completed && x.id !== t.id && x.date === t.date).length;
-      toastId = toast.success(left === 0 ? "All done. Nice work." : "Task completed", {
-        description: t.title,
-        action: { label: "Undo", onClick: () => setDone({ ...t, completed: true }, false, false) },
-      });
-    }
+  // Flip completion (shown at once; rolled back with a Retry toast if the server says no)
+  function toggle(t: TodoTask) {
+    const completed = !t.completed;
     startTransition(async () => {
       apply({ type: "toggle", id: t.id });
       try {
         await keepScroll(() => setTaskCompleted(t.id, completed));
       } catch (err) {
-        if (toastId !== undefined) toast.dismiss(toastId);
-        syncFailed(completed ? "complete the task" : "reopen the task", () => setDone(t, completed, announce), err);
+        syncFailed(completed ? "complete the task" : "reopen the task", () => toggle(t), err);
       }
     });
   }
 
-  // Flip completion
-  function toggle(t: TodoTask) {
-    setDone(t, !t.completed, true);
-  }
-
   // Delete task
   function remove(t: TodoTask) {
-    const toastId = toast("Task deleted", { description: t.title });
     startTransition(async () => {
       apply({ type: "remove", id: t.id });
       try {
         await keepScroll(() => removeTask(t.id));
       } catch (err) {
-        toast.dismiss(toastId);
         syncFailed("delete the task", () => remove(t), err);
       }
     });

@@ -3,7 +3,6 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, Dumbbell, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
-import { toast } from "@/lib/toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useModal } from "@/providers/Modalprovider";
 import { ACTIVITY_META, CARDIO_META, INTENSITY_META } from "@/constants/fitness";
@@ -77,7 +76,6 @@ export function WorkoutLog({ activities, last, known }: Props) {
       remove(a.id);
       try {
         await keepScroll(() => removeActivity(a.id));
-        toast.success("Workout deleted", { description: a.workoutName ?? a.type });
       } catch (err) {
         syncFailed("delete the workout", () => deleteNow(a), err);
       }

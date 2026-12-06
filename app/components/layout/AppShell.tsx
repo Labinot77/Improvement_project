@@ -4,7 +4,6 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { WifiOff } from "lucide-react";
-import { toast } from "@/lib/toast";
 import { SPRING } from "@/lib/motion";
 
 function subscribe(cb: () => void) {
@@ -30,7 +29,6 @@ export function OfflineBanner() {
       wasOffline.current = true;
     } else if (wasOffline.current) {
       wasOffline.current = false;
-      toast.success("Back online", { description: "Your data is up to date again." });
       router.refresh();
     }
   }, [online, router]);

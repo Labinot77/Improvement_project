@@ -80,8 +80,6 @@ export type TradeFormProps = {
   trade?: Trade | null;
   /** Prefill for a new trade (date, and the session/bias already used that day) */
   defaults?: Partial<Trade>;
-  /** The caller's categories, if it has them; otherwise they're loaded */
-  config?: TradeConfig;
   /** Delete handler (the trading page updates its list right away); a plain confirm + delete otherwise. `close` closes this form. */
   onDelete?: (t: Trade, close: () => void) => void;
 };
@@ -90,8 +88,8 @@ export type TradeFormProps = {
  * New / edit trade (content only: opened through the modal provider as "trade_form", so it stacks
  * like every other drawer and works from anywhere, including the Create button).
  */
-export function TradeForm({ onOpenChange, trade, defaults, config: initial, onDelete }: TradeFormProps) {
-  const { config, error } = useTradeConfig(initial);
+export function TradeForm({ onOpenChange, trade, defaults, onDelete }: TradeFormProps) {
+  const { config, error } = useTradeConfig(); // shared: no request when the Trading page already loaded it
   const modal = useModal();
   const today = todayISO();
 
@@ -106,7 +104,6 @@ export function TradeForm({ onOpenChange, trade, defaults, config: initial, onDe
         onConfirm: async () => {
           const res = await removeTrade(t.id).catch(() => ({ error: "Couldn't reach the server." }));
           if (res.error) return void toast.error(`Couldn't delete: ${res.error}`);
-          toast.success("Trade deleted");
           close();
         },
       });

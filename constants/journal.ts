@@ -1,4 +1,4 @@
-import type { JournalEntry, JournalFilter, Mood } from "@/types/journal";
+import type { JournalFilter, Mood } from "@/types/journal";
 
 export const MOODS: { value: Mood; label: string; emoji: string; chip: string }[] = [
   { value: "great", label: "Great", emoji: "😄", chip: "bg-primary/20 text-brand" },

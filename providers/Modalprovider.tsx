@@ -27,7 +27,6 @@ import { OccasionModal } from "@/app/calendar/components/Occasions";
 import type { Occasion } from "@/types/calendar";
 import { TradeForm, type TradeFormProps } from "@/app/trading/components/TradeForm";
 import { CategoryDrawer, NewCategoryDrawer, OptionsDrawer } from "@/app/trading/components/OptionsDrawer";
-import type { TradeConfig } from "@/types/trading";
 import { MoreMenu, QuickCreate } from "@/app/components/layout/MobileSheets";
 
 /* -------------------------------------------------------------------------- */
@@ -82,8 +81,8 @@ export type ModalProps = {
   };
   occasion_form: { occasion?: Occasion; date?: string };
   trade_form: Omit<TradeFormProps, "open" | "onOpenChange">;
-  trade_options: { config?: TradeConfig };
-  trade_category: { categoryId: string; config?: TradeConfig };
+  trade_options: Record<string, never>;
+  trade_category: { categoryId: string };
   trade_category_new: Record<string, never>;
   // Phone bottom bar
   quick_create: Record<string, never>;

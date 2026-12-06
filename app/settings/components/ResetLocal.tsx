@@ -20,7 +20,6 @@ export function ResetLocal() {
     }
     switchTo("system");
     setDone(true);
-    toast.success("This browser's preferences were reset");
   }
 
   return (

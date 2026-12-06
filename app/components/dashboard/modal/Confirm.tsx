@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "@/lib/toast";
 import { Trash2, type LucideIcon } from "lucide-react";
 import { AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -28,8 +27,6 @@ interface Props {
   confirmIcon?: LucideIcon;
   /** Label while onConfirm is pending. Defaults to `${confirmLabel}…`. */
   loadingLabel?: string;
-  /** Toast shown after it succeeds. Defaults to "<itemName> deleted" for deletes. */
-  successMessage?: string;
 }
 
 /**
@@ -50,7 +47,6 @@ export function ConfirmModal({
   destructive: destructiveProp,
   confirmIcon,
   loadingLabel,
-  successMessage,
 }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,8 +59,6 @@ export function ConfirmModal({
     try {
       await onConfirm();
       onOpenChange(false);
-      const done = successMessage ?? (destructive && itemName ? `“${itemName}” deleted` : null);
-      if (done) toast.success(done);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
     } finally {

@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { Pencil, Plus } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { EXPAND } from "@/lib/motion";
-import { toast } from "@/lib/toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -120,7 +119,6 @@ export function TaskModal({ onOpenChange, date, task, start: startAt }: Props) {
       try {
         await keepScroll(() => (task ? editTask(task.id, fields) : createTask(fields)));
         onOpenChange(false);
-        toast.success(editing ? "Task updated" : "Task added", { description: clean });
       } catch {
         setError("Couldn't save the task. Your changes are still here, so try again.");
       }

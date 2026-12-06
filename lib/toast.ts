@@ -1,18 +1,13 @@
-import { toast as sonner, type ExternalToast } from "sonner";
+import { toast as sonner } from "sonner";
 
 /*
- * The app's toasts. Import `toast` from here, not from "sonner", so this rule applies everywhere:
- *   phones   routine confirmations ("Saved", "Deleted"…) are skipped. The screen already shows the
- *            change, and a toast would only cover the page. Errors, warnings and toasts with an
- *            action (like Undo) still show.
- *   larger   everything shows, top-centre (see the Toaster in app/layout.tsx).
+ * The app's toasts: only for things that went wrong. Saves, updates and deletes that succeed
+ * show no toast (the screen already shows the change). There is deliberately no `success`
+ * here, so one can't be added back by accident. Import from here, not from "sonner".
+ * Failures from optimistic updates go through syncFailed() (lib/syncError.ts), which adds Retry.
  */
-
-const isPhone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
-
-function success(message: Parameters<typeof sonner.success>[0], data?: ExternalToast) {
-  if (isPhone() && !data?.action) return "";
-  return sonner.success(message, data);
-}
-
-export const toast: typeof sonner = Object.assign((...args: Parameters<typeof sonner>) => sonner(...args), sonner, { success });
+export const toast = {
+  error: sonner.error,
+  warning: sonner.warning,
+  dismiss: sonner.dismiss,
+};

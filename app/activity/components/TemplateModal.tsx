@@ -9,7 +9,6 @@ import { useModal } from "@/providers/Modalprovider";
 import { ACTIVITY_COLOR, COMMON_EXERCISES } from "@/constants/fitness";
 import { removeTemplate, saveTemplate } from "@/app/activity/actions/main";
 import type { WorkoutTemplate } from "@/types/fitness";
-import { toast } from "@/lib/toast";
 
 type Row = { key: number; name: string; sets: string; reps: string };
 type Props = { onOpenChange: (open: boolean) => void; template?: WorkoutTemplate };
@@ -44,7 +43,6 @@ export function TemplateModal({ onOpenChange, template }: Props) {
         const res = await keepScroll(fn);
         if (res && res.error) return setError(res.error);
         onOpenChange(false);
-        toast.success("Program updated");
       } catch {
         setError("Something went wrong. Try again.");
       } finally {

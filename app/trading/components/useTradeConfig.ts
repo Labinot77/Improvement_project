@@ -1,42 +1,74 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { loadTradeConfig } from "@/app/trading/actions/main";
 import type { TradeConfig } from "@/types/trading";
 
 /*
- * Trade forms and the Trade properties manager can open from anywhere (the Create button, the
- * trading page, each other). They share the user's categories through this hook: it starts from
- * what the caller already has (if anything), loads it otherwise, and reloads whenever any of them
- * changes a category or option.
+ * The user's trade categories and options, shared by everything that needs them: the trade
+ * form (from the Trading page's New trade button or the global Create action), and the Trade
+ * properties drawers.
+ *
+ *   The Trading page puts the data it already loaded here (useShareTradeConfig), so a form opened
+ *   while you're on it, by either entry point, opens straight away with no request.
+ *   Opened anywhere else with nothing loaded yet, it's fetched once; a fetch already under way
+ *   is reused rather than started again.
+ *   Any change to a category or option (notifyTradeConfigChanged) loads it again for everyone,
+ *   so nothing keeps showing the old list.
  */
 
-const CHANGED = "trade-config-changed";
+type State = { config: TradeConfig | null; error: string | null };
 
-/** Tell every open trade form / manager that categories or options changed */
-export function notifyTradeConfigChanged() {
-  window.dispatchEvent(new Event(CHANGED));
+let state: State = { config: null, error: null };
+let inFlight: Promise<void> | null = null;
+let version = 0; // ignores a slower, older response that lands after a newer one
+const listeners = new Set<() => void>();
+
+function set(next: State) {
+  state = next;
+  listeners.forEach((l) => l());
 }
 
-export function useTradeConfig(initial?: TradeConfig): { config: TradeConfig | null; error: string | null } {
-  const [config, setConfig] = useState<TradeConfig | null>(initial ?? null);
-  const [error, setError] = useState<string | null>(null);
+function load() {
+  const mine = ++version;
+  inFlight = loadTradeConfig()
+    .then((r) => {
+      if (mine === version) set({ config: r.config ?? state.config, error: r.error ?? null });
+    })
+    .catch(() => {
+      if (mine === version) set({ ...state, error: "Couldn't load your trade properties." });
+    })
+    .finally(() => {
+      if (mine === version) inFlight = null;
+    });
+  return inFlight;
+}
+
+/** Categories or options changed: load them again for every open form and drawer */
+export function notifyTradeConfigChanged() {
+  void load();
+}
+
+/** The Trading page shares the config it rendered with, so forms opened there need no request */
+export function useShareTradeConfig(config: TradeConfig) {
   useEffect(() => {
-    let live = true;
-    const load = () =>
-      loadTradeConfig()
-        .then((r) => {
-          if (!live) return;
-          if (r.config) setConfig(r.config);
-          setError(r.error ?? null);
-        })
-        .catch(() => live && setError("Couldn't reach the server."));
-    if (!initial) load();
-    window.addEventListener(CHANGED, load);
-    return () => {
-      live = false;
-      window.removeEventListener(CHANGED, load);
-    };
-  }, [initial]);
-  return { config, error };
+    version++; // fresher than any request still under way
+    inFlight = null;
+    set({ config, error: null });
+  }, [config]);
+}
+
+export function useTradeConfig(): State {
+  const current = useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => state,
+    () => state,
+  );
+  useEffect(() => {
+    if (!state.config && !inFlight) void load();
+  }, []);
+  return current;
 }

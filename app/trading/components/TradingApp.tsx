@@ -11,6 +11,7 @@ import { daysOfWeek, monthsBetween, tradeStats, weeksOfMonth, type WeekRow } fro
 import { NO_RANGE, applyFilters, breakdownDimensions, filterDimensions, inRange, rangeActive, rangeLabel, seqSpan, type NumberRange, type TradeFilters } from "@/app/trading/data/filters";
 import { containsDay, mondayOf, periodDates, periodLabel, periodQuery, type Period } from "@/app/trading/data/period";
 import { removeTrade } from "@/app/trading/actions/main";
+import { useShareTradeConfig } from "./useTradeConfig";
 import { cn } from "@/lib/utils";
 import { Breakdowns, DailyReturns, EquityChart, MonthCompare, StatGrid, WeeklyReturns } from "./Dashboard";
 import { ActiveFilters, FilterRow, LifetimeStrip, PeriodBar, PropertyFilters, TradeRangeFilter, type ActiveTag } from "./Filters";
@@ -57,7 +58,10 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, tod
   const [week, setWeek] = useState<WeekRow | null>(null);
   // The form and the properties manager open through the app-wide modal system, so they stack
   // over the trade detail (and each other) exactly like every other drawer in the app
-  const openForm = (trade: Trade | null, defaults?: Partial<Trade>) => modal.open("trade_form", { trade, defaults, config, onDelete: confirmDelete });
+  const openForm = (trade: Trade | null, defaults?: Partial<Trade>) => modal.open("trade_form", { trade, defaults, onDelete: confirmDelete });
+  // Share the categories this page loaded, so the form (from here or the global Create) and the
+  // Trade properties drawers open straight away without fetching them again
+  useShareTradeConfig(config);
   const [viewId, setViewId] = useState<string | null>(null);
   const viewing = loaded.find((t) => t.id === viewId) ?? null;
 
@@ -132,7 +136,6 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, tod
           removeLocal(t.id);
           const res = await removeTrade(t.id).catch(() => ({ error: "Couldn't reach the server." }));
           if (res.error) toast.error(`Couldn't delete: ${res.error}`);
-          else toast.success("Trade deleted");
         });
       },
     });
@@ -147,7 +150,7 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, tod
         subtitle="Log every trade, review it, and let the numbers show what works."
         aside={
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => modal.open("trade_options", { config })} className={ICON} aria-label="Configure trade properties" title="Configure trade properties">
+            <button type="button" onClick={() => modal.open("trade_options", {})} className={ICON} aria-label="Configure trade properties" title="Configure trade properties">
               <Settings2 className="size-4" />
             </button>
             <button type="button" onClick={newTrade} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-brand px-4 text-sm font-medium text-primary-foreground shadow-glow hover:bg-gradient-brand-hover">

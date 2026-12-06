@@ -301,7 +301,7 @@ function DayContent({ date, today, onDate, onGoToDay, onClose }: { date: string;
                         ) : null
                       }
                       onDelete={() =>
-                        open("confirm", { title: "Delete task?", description: `“${t.title}” will be removed from your to-dos.`, confirmLabel: "Delete", onConfirm: () => store.deleteTask(t.id, t.title) })
+                        open("confirm", { title: "Delete task?", description: `“${t.title}” will be removed from your to-dos.`, confirmLabel: "Delete", onConfirm: () => store.deleteTask(t.id) })
                       }
                     />
                   </div>
@@ -336,7 +336,7 @@ function DayContent({ date, today, onDate, onGoToDay, onClose }: { date: string;
                           title: "Delete workout?",
                           description: `${a.workoutName ?? a.type} will be removed, with its sets.`,
                           confirmLabel: "Delete",
-                          onConfirm: () => store.deleteActivity(a.id, a.workoutName ?? a.type),
+                          onConfirm: () => store.deleteActivity(a.id),
                         })
                       }
                     />
@@ -482,7 +482,6 @@ function Habits({
         if (res?.error) return void toast.error(res.error);
         setTitle("");
         setAdding(false);
-        toast.success(`Added to every ${weekday}`);
       } catch {
         toast.error("Couldn't add it. Try again.");
       }

@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useContext, useMemo, useOptimistic, useTransition, type ReactNode } from "react";
-import { toast } from "@/lib/toast";
 import { syncFailed } from "@/lib/syncError";
 import { keepScroll } from "@/lib/keepScroll";
 import { itemsByDate, shift, toDate } from "@/app/calendar/data/main";
@@ -67,9 +66,9 @@ type Store = {
   pending: boolean;
   moveItem: (item: CalendarItem, to: string, time?: { start: string; end: string }) => void;
   toggleTask: (id: string, done: boolean) => void;
-  deleteTask: (id: string, title: string) => void;
+  deleteTask: (id: string) => void;
   toggleHabit: (id: string, date: string, done: boolean) => void;
-  deleteActivity: (id: string, title: string) => void;
+  deleteActivity: (id: string) => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -86,15 +85,14 @@ export function CalendarProvider({ data: server, children }: { data: CalendarDat
   const byDate = useMemo(() => itemsByDate(data), [data]);
 
   // Apply now, persist, roll back + tell the user if it fails
-  function run(change: Change, call: () => Promise<{ error?: string } | void>, what: string, success?: string) {
+  function run(change: Change, call: () => Promise<{ error?: string } | void>, what: string) {
     startTransition(async () => {
       apply(change);
       try {
         const res = await keepScroll(call);
-        if (res && res.error) syncFailed(what, () => run(change, call, what, success), new Error(res.error));
-        else if (success) toast.success(success);
+        if (res && res.error) syncFailed(what, () => run(change, call, what), new Error(res.error));
       } catch (err) {
-        syncFailed(what, () => run(change, call, what, success), err);
+        syncFailed(what, () => run(change, call, what), err);
       }
     });
   }
@@ -110,9 +108,9 @@ export function CalendarProvider({ data: server, children }: { data: CalendarDat
       else if (item.kind === "activity") run({ type: "moveActivity", id: item.id, to }, () => moveActivity(item.id, to), "move the workout");
     },
     toggleTask: (id, done) => run({ type: "toggleTask", id, done }, () => setTaskCompleted(id, done), done ? "complete the task" : "reopen the task"),
-    deleteTask: (id, title) => run({ type: "deleteTask", id }, () => removeTask(id), "delete the task", `Deleted “${title}”`),
+    deleteTask: (id) => run({ type: "deleteTask", id }, () => removeTask(id), "delete the task"),
     toggleHabit: (id, date, done) => run({ type: "toggleHabit", id, date, done }, () => toggleRoutineCheck(id, date, done), done ? "tick it off" : "untick it"),
-    deleteActivity: (id, title) => run({ type: "deleteActivity", id }, () => removeActivity(id), "delete the workout", `Deleted “${title}”`),
+    deleteActivity: (id) => run({ type: "deleteActivity", id }, () => removeActivity(id), "delete the workout"),
   };
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;

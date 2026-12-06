@@ -9,7 +9,7 @@ import { replaceQuery } from "@/lib/urlState";
 import { LocalSearch, matchesSearch } from "@/app/components/LocalSearch";
 import { PreviewCard, PreviewGrid } from "@/app/components/PreviewCard";
 import Pager from "@/app/components/Pager";
-import { ALL_CATEGORIES, CATEGORY_META, IMPACT_META } from "@/app/lessons/constants/Main";
+import { CATEGORY_META, IMPACT_META } from "@/app/lessons/constants/Main";
 import { loadMoreLessons, removeLesson, saveLesson } from "@/app/lessons/actions/main";
 import type { Lesson } from "@/types/lessons";
 import { CategoryChips } from "./CategoryChips";
