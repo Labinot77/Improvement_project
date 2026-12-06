@@ -2,7 +2,7 @@ import { deleteRecipe, saveRecipe } from "@/app/recipes/actions/main";
 import { useModal } from "@/providers/Modalprovider";
 import { keepScroll } from "@/lib/keepScroll";
 import type { Recipe, RecipeFormValues, RecipeImageChange } from "@/types/Recipies/main";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 // Same handlers for the form and the preview. Thrown errors are shown by the modals.
 async function onSave(id: string, values: RecipeFormValues, image?: RecipeImageChange) {

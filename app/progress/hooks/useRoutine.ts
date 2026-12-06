@@ -4,7 +4,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import { addRoutineItem, removeRoutineItem, reorderRoutine, toggleRoutineCheck } from "@/app/progress/actions/routine";
 import { keepScroll } from "@/lib/keepScroll";
 import type { RoutineChecks, RoutineItem } from "@/types/Routine/routine";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { syncFailed } from "@/lib/syncError";
 
 type State = { items: RoutineItem[]; checks: RoutineChecks };

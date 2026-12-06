@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useModal } from "@/providers/Modalprovider";
 import { today as todayISO } from "@/lib/mics/date";
 import { removeTrade } from "@/app/trading/actions/main";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useTradeConfig } from "./useTradeConfig";
 import { OUTCOME_META, OUTCOMES, SIDE_META, TRADING_COLOR, fmtR } from "@/constants/trading";
 import { saveTrade } from "@/app/trading/actions/main";

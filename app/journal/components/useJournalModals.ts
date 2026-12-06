@@ -4,7 +4,7 @@ import { useModal } from "@/providers/Modalprovider";
 import { deleteEntry, saveEntry } from "@/app/journal/actions/main";
 import { keepScroll } from "@/lib/keepScroll";
 import type { JournalEntry, JournalFormValues } from "@/types/journal";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 // Open the journal form / preview modals wired to the server actions
 export function useJournalModals() {

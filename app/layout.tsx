@@ -98,8 +98,9 @@ export default async function RootLayout({
               </CommandMenu>
             </ModalProvider>
           </TooltipProvider>
-          {/* Phones: toasts sit just above the tab bar */}
-          <Toaster position="bottom-right" mobileOffset={{ bottom: "calc(5rem + env(safe-area-inset-bottom))", left: "12px", right: "12px" }} />
+          {/* Top-centre, clear of the top bar (desktop) and the status bar (phones, where only errors
+              and actionable toasts appear; see lib/toast.ts) */}
+          <Toaster position="top-center" offset={{ top: "4.5rem" }} mobileOffset={{ top: "calc(env(safe-area-inset-top) + 0.5rem)", left: "12px", right: "12px" }} />
           <ServiceWorker />
           <NoZoom />
         </ThemeProvider>

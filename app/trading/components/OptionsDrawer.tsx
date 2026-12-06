@@ -2,9 +2,9 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Check, ChevronRight, Hash, ListFilter, Palette, Pencil, Plus, Trash2, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ModalBody, ModalHeader, modalField } from "@/app/components/Modal";
+import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalField, useAutoFocus } from "@/app/components/Modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { notifyTradeConfigChanged, useTradeConfig } from "./useTradeConfig";
 import { useModal } from "@/providers/Modalprovider";
@@ -104,17 +104,45 @@ export function CategoryDrawer({ categoryId, config: initial, onOpenChange }: Dr
 /** Create a category; once saved, its own drawer replaces this one so you can add options */
 export function NewCategoryDrawer({ onOpenChange }: DrawerProps) {
   const { open } = useModal();
+  const autoFocus = useAutoFocus();
+  const [name, setName] = useState("");
+  const [s, setS] = useState<Settings>({ multi: false, section: "analysis", outcomeOnly: null });
+  const [busy, setBusy] = useState(false);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setBusy(true);
+    const res = await addCategory({ name, ...s }).catch(() => ({ error: "Couldn't reach the server.", id: undefined }));
+    setBusy(false);
+    if (res.error || !res.id) return void toast.error(res.error ?? "Couldn't add the category.");
+    notifyTradeConfigChanged();
+    toast.success(`${name.trim()} added. Now give it some options.`);
+    onOpenChange(false);
+    open("trade_category", { categoryId: res.id });
+  }
+
   return (
     <>
       <ModalHeader icon={<Plus />} color={TRADING_COLOR} eyebrow="Trade properties" title="New category" subtitle="Name it and choose how it works. You'll add its options next." />
-      <ModalBody className="space-y-5">
-        <NewCategory
-          onDone={(id) => {
-            onOpenChange(false);
-            if (id) open("trade_category", { categoryId: id });
-          }}
-        />
+      <ModalBody>
+        <form id="new-category" className="space-y-5" onSubmit={create}>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Name</span>
+            <input autoFocus={autoFocus} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="e.g. Market condition" className={modalField} />
+          </label>
+          <SettingsFields value={s} onChange={(p) => setS((x) => ({ ...x, ...p }))} />
+        </form>
       </ModalBody>
+      {/* In the footer, like every form, so it stays above the keyboard on phones */}
+      <ModalFooter>
+        <ModalButton variant="secondary" onClick={() => onOpenChange(false)}>
+          Cancel
+        </ModalButton>
+        <ModalButton type="submit" form="new-category" loading={busy} disabled={!name.trim()}>
+          {busy ? "Adding…" : "Add category"}
+        </ModalButton>
+      </ModalFooter>
     </>
   );
 }
@@ -296,42 +324,6 @@ function SettingsFields({ value, onChange }: { value: Settings; onChange: (patch
         <Segmented label="Form section" value={value.section} options={SECTIONS.map((s) => ({ v: s, label: SECTION_META[s].short }))} onChange={(v) => onChange({ section: v })} />
       </div>
     </div>
-  );
-}
-
-function NewCategory({ onDone }: { onDone: (id?: string) => void }) {
-  const [name, setName] = useState("");
-  const [s, setS] = useState<Settings>({ multi: false, section: "analysis", outcomeOnly: null });
-  const [busy, setBusy] = useState(false);
-  return (
-    <form
-      className="space-y-5"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (!name.trim()) return;
-        setBusy(true);
-        const res = await addCategory({ name, ...s }).catch(() => ({ error: "Couldn't reach the server.", id: undefined }));
-        setBusy(false);
-        if (res.error) return void toast.error(res.error);
-        notifyTradeConfigChanged();
-        toast.success(`${name.trim()} added. Now give it some options.`);
-        onDone(res.id);
-      }}
-    >
-      <label className="block">
-        <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Name</span>
-        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="e.g. Market condition" className={modalField} />
-      </label>
-      <SettingsFields value={s} onChange={(p) => setS((x) => ({ ...x, ...p }))} />
-      <div className="flex justify-end gap-2">
-        <button type="button" onClick={() => onDone()} className="h-10 rounded-lg px-4 text-sm text-muted-foreground hover:bg-muted">
-          Cancel
-        </button>
-        <button type="submit" disabled={busy || !name.trim()} className="h-10 rounded-lg bg-gradient-brand px-4 text-sm font-medium text-primary-foreground disabled:opacity-50">
-          {busy ? "Adding…" : "Add category"}
-        </button>
-      </div>
-    </form>
   );
 }
 

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Check, Plus } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { OUTCOME_META, fmtR, optionColor } from "@/constants/trading";
 import { addOption } from "@/app/trading/actions/main";
 import { notifyTradeConfigChanged } from "./useTradeConfig";

@@ -1,7 +1,7 @@
 "use client";
 
 import { BookOpen, Pencil, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useModal } from "@/providers/Modalprovider";
 import { removeLesson, saveLesson } from "@/app/lessons/actions/main";
 import { ModalBody, ModalButton, ModalFooter, ModalHeader } from "@/app/components/Modal";
@@ -38,7 +38,7 @@ export function LessonPreviewModal({ lesson, onOpenChange, onSave, onDelete }: P
     open("confirm", {
       title: "Delete lesson",
       description: `Are you sure you want to delete "${lesson.title}"? This can't be undone.`,
-      itemName: `"${lesson.title}"`,
+      itemName: lesson.title, // the dialog quotes it and shows "“…” deleted" afterwards
       confirmLabel: "Delete",
       destructive: true,
       onConfirm: async () => {
@@ -46,7 +46,6 @@ export function LessonPreviewModal({ lesson, onOpenChange, onSave, onDelete }: P
         else {
           try {
             await removeLesson(lesson.id);
-            toast.success("Lesson deleted");
           } catch (err) {
             return void toast.error(err instanceof Error ? err.message : "Couldn't delete the lesson.");
           }

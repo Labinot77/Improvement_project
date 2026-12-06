@@ -200,7 +200,11 @@ const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const STEP_MS = 380;
 /** Phones: each nested sheet starts this much lower, so the edge of the one behind stays visible */
 const SHEET_STEP = "1.25rem";
-const sheetMax = (index: number) => `calc(100dvh - env(safe-area-inset-top) - 0.75rem - ${index} * ${SHEET_STEP})`;
+/**
+ * Tallest a phone sheet may be: the visible height (which shrinks while the keyboard is open;
+ * see useKeyboard) below the status bar, a step lower per nesting level.
+ */
+const sheetMax = (index: number) => `calc(min(100dvh, var(--visual-height, 100dvh)) - env(safe-area-inset-top) - 0.75rem - ${index} * ${SHEET_STEP})`;
 
 // A drawer with others on top of it steps back: shifted, a little smaller and dimmed.
 // Uses the separate `translate` / `scale` properties so it never fights vaul's own transform.
@@ -282,6 +286,7 @@ export function Modal({
   const right = surface === "drawer-right";
   const full = size === "lg" || size === "xl";
   // Phones: content-sized sheets grow to full height while another sheet sits on top of them
+  useKeyboard(open && surface === "drawer-bottom");
   const sheetSteps = open && surface === "drawer-bottom" && !full;
   const behind = layer.depth > 0;
   useLayoutEffect(() => {
@@ -327,15 +332,13 @@ export function Modal({
 
   return (
     <>
-      {open && !right && <KeyboardInset />}
       <Drawer
         open={open}
         onOpenChange={onOpenChange}
         direction={right ? "right" : "bottom"}
         // Desktop: no drag-to-close, so selecting text in a field never moves the panel
         handleOnly={right}
-        // Phones: don't lift the drawer above the keyboard; the keyboard overlays it
-        // and the focused field is scrolled into view instead (useKeyboardInset)
+        // Phones: the keyboard is handled by useKeyboard (vaul's own lifting fights it)
         repositionInputs={false}
       >
         <DrawerContent
@@ -344,8 +347,10 @@ export function Modal({
           data-behind={layer.depth > 0 || undefined}
           style={{
             ...behindStyle(layer.depth, right, layer.overhang),
-            // Phones: each nested sheet starts a step lower than the one behind it
-            ...(!right && layer.index > 0 ? { maxHeight: sheetMax(layer.index), ...(full ? { height: sheetMax(layer.index) } : null) } : null),
+            // Phones: sits right on top of the keyboard and never taller than what's visible above it,
+            // so the header, the field you're typing in and the Save button all stay in view.
+            // Each nested sheet starts a step lower than the one behind it.
+            ...(!right ? { bottom: "var(--keyboard-inset, 0px)", maxHeight: sheetMax(layer.index), ...(full ? { height: sheetMax(layer.index) } : null) } : null),
           }}
           // Nested drawers add only a light veil, so stacking doesn't keep darkening the page
           overlayClassName={layer.index > 0 ? "bg-black/5 supports-backdrop-filter:backdrop-blur-none" : undefined}
@@ -359,8 +364,7 @@ export function Modal({
             "shadow-pop",
             // Bottom (phones), like an iOS sheet: full width, rounded top, stops below the status bar.
             // Short forms size to their content; big forms (lg/xl) open full height.
-            "data-[vaul-drawer-direction=bottom]:max-h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)] data-[vaul-drawer-direction=bottom]:rounded-t-[1.25rem] data-[vaul-drawer-direction=bottom]:border-x-0 data-[vaul-drawer-direction=bottom]:border-b-0",
-            full && "data-[vaul-drawer-direction=bottom]:h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)]",
+            "data-[vaul-drawer-direction=bottom]:rounded-t-[1.25rem] data-[vaul-drawer-direction=bottom]:border-x-0 data-[vaul-drawer-direction=bottom]:border-b-0",
             // Right (desktop): floating panel with a small inset
             "data-[vaul-drawer-direction=right]:inset-y-2 data-[vaul-drawer-direction=right]:right-2 data-[vaul-drawer-direction=right]:w-[calc(100%-1rem)] data-[vaul-drawer-direction=right]:rounded-xl data-[vaul-drawer-direction=right]:border",
             DRAWER_WIDTH[size],
@@ -374,46 +378,59 @@ export function Modal({
   );
 }
 
-/**
- * While a bottom drawer is open on a phone, keep --keyboard-inset set to the height
- * the on-screen keyboard covers, and scroll any field you focus into view above it.
- * ModalBody adds that inset as bottom padding, so the last fields can scroll clear.
+/*
+ * Phones: the on-screen keyboard. While any bottom sheet is open, two CSS variables follow the
+ * visual viewport (the part of the screen the keyboard leaves visible):
+ *   --keyboard-inset  how much of the bottom the keyboard covers (sheets sit on top of it)
+ *   --visual-height   the visible height (sheets never grow taller than it)
+ * A field you focus is scrolled into the middle of its sheet once the keyboard has opened.
+ * One shared listener, however many sheets are stacked; removed when the last one closes.
  */
-function KeyboardInset() {
+let keyboardUsers = 0;
+let stopKeyboard: (() => void) | null = null;
+
+function startKeyboard() {
+  const vv = window.visualViewport;
+  const root = document.documentElement;
+  const update = () => {
+    if (!vv) return;
+    // iOS pans the page instead of resizing it, so the covered part is what's below the visible area
+    const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    root.style.setProperty("--keyboard-inset", `${Math.round(covered)}px`);
+    root.style.setProperty("--visual-height", `${Math.round(vv.height)}px`);
+  };
+  const onFocus = (e: FocusEvent) => {
+    const el = e.target as HTMLElement | null;
+    if (!el?.matches("input, textarea, select, [contenteditable=true]") || !el.closest("[data-vaul-drawer]")) return;
+    window.setTimeout(() => {
+      update();
+      el.scrollIntoView({ block: "center", behavior: root.dataset.motion === "reduce" ? "auto" : "smooth" });
+    }, 300); // after the keyboard has finished opening
+  };
+  update();
+  vv?.addEventListener("resize", update);
+  vv?.addEventListener("scroll", update);
+  document.addEventListener("focusin", onFocus);
+  return () => {
+    vv?.removeEventListener("resize", update);
+    vv?.removeEventListener("scroll", update);
+    document.removeEventListener("focusin", onFocus);
+    root.style.removeProperty("--keyboard-inset");
+    root.style.removeProperty("--visual-height");
+  };
+}
+
+function useKeyboard(active: boolean) {
   useEffect(() => {
-    const vv = window.visualViewport;
-    const root = document.documentElement;
-    const update = () => {
-      const covered = vv
-        ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
-        : 0;
-      root.style.setProperty("--keyboard-inset", `${Math.round(covered)}px`);
-    };
-    const onFocus = (e: FocusEvent) => {
-      const el = e.target as HTMLElement | null;
-      if (
-        !el?.matches("input, textarea, select, [contenteditable=true]") ||
-        !el.closest("[data-vaul-drawer]")
-      )
-        return;
-      // Wait for the keyboard to finish opening, then bring the field into the visible part
-      window.setTimeout(() => {
-        update();
-        el.scrollIntoView({ block: "center", behavior: document.documentElement.dataset.motion === "reduce" ? "auto" : "smooth" });
-      }, 300);
-    };
-    update();
-    vv?.addEventListener("resize", update);
-    vv?.addEventListener("scroll", update);
-    document.addEventListener("focusin", onFocus);
+    if (!active) return;
+    if (keyboardUsers++ === 0) stopKeyboard = startKeyboard();
     return () => {
-      vv?.removeEventListener("resize", update);
-      vv?.removeEventListener("scroll", update);
-      document.removeEventListener("focusin", onFocus);
-      root.style.removeProperty("--keyboard-inset");
+      if (--keyboardUsers === 0) {
+        stopKeyboard?.();
+        stopKeyboard = null;
+      }
     };
-  }, []);
-  return null;
+  }, [active]);
 }
 
 /*

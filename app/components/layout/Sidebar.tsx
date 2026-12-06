@@ -23,8 +23,10 @@ import { ThemeFlip, ThemeToggle } from "./ThemeToggle";
 
 // Item styling shared by nav links and the settings link. The active background
 // is a Motion element (below) that slides between items.
+// Collapsed: every item is the same 32px square with no padding and the icon centred in it,
+// so icons, hover backgrounds and the active highlight all share one centre line.
 const ITEM =
-  "relative isolate h-9 gap-3 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground data-[active=true]:bg-transparent data-[active=true]:font-medium data-[active=true]:text-foreground [&>svg]:size-[18px] data-[active=true]:[&>svg]:text-brand group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center";
+  "relative isolate h-9 gap-3 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground data-[active=true]:bg-transparent data-[active=true]:font-medium data-[active=true]:text-foreground [&>svg]:size-[18px] data-[active=true]:[&>svg]:text-brand group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0!";
 
 function NavLink({ title, href, icon: Icon, active }: { title: string; href: string; icon: typeof Settings; active: boolean }) {
   const { state, isMobile } = useSidebar();
@@ -42,10 +44,13 @@ function NavLink({ title, href, icon: Icon, active }: { title: string; href: str
             />
           )}
           <Icon />
+          {/* Collapsed: the label is removed from the layout (fading alone left it taking space,
+              which pushed the icon off centre) */}
           <motion.span
             initial={false}
             animate={{ opacity: collapsed ? 0 : 1, x: collapsed ? -6 : 0 }}
             transition={FADE}
+            className="group-data-[collapsible=icon]:hidden"
           >
             {title}
           </motion.span>
@@ -93,7 +98,7 @@ export default function AppSidebar() {
       </SidebarContent>
 
       {/* Settings + theme */}
-      <SidebarFooter className="gap-3 px-3 pb-4 group-data-[collapsible=icon]:px-1.5">
+      <SidebarFooter className="gap-3 px-3 pb-4 group-data-[collapsible=icon]:px-3.5">
         <SidebarMenu className="gap-0.5">
           <NavLink title="Settings" href="/settings" icon={Settings} active={pathname.startsWith("/settings")} />
         </SidebarMenu>

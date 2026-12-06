@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { CARD } from "@/constants/ui";
 import { formatDay, matchesJournalFilter, wordCount } from "@/constants/journal";
 import { today as todayISO } from "@/lib/mics/date";

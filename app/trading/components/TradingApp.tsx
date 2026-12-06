@@ -4,7 +4,7 @@ import { useMemo, useOptimistic, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { format, parseISO, subMonths } from "date-fns";
 import { CandlestickChart, Plus, Settings2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import PageHeader from "@/app/components/PageHeader";
 import { useModal } from "@/providers/Modalprovider";
 import { daysOfWeek, monthsBetween, tradeStats, weeksOfMonth, type WeekRow } from "@/app/trading/data/stats";

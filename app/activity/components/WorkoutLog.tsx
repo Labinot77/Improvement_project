@@ -3,7 +3,7 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, Dumbbell, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useModal } from "@/providers/Modalprovider";
 import { ACTIVITY_META, CARDIO_META, INTENSITY_META } from "@/constants/fitness";

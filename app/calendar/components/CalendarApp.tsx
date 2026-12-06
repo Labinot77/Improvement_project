@@ -33,6 +33,8 @@ import { CalendarProvider } from "./useCalendarStore";
 import { useCreate } from "./useCreate";
 import { MonthView } from "./MonthView";
 import { TimelineView } from "./TimelineView";
+import { useNow } from "@/lib/useNow";
+import { formatDate } from "@/lib/mics/date";
 import { AgendaView } from "./AgendaView";
 import { DayDrawer } from "./DayDrawer";
 import { Legend, SidePanel } from "./SidePanel";
@@ -110,7 +112,11 @@ export function CalendarApp({ data, initialView, initialDate, today }: { data: C
   );
 }
 
-function CalendarInner({ data, initialView, initialDate, today }: { data: CalendarData; initialView: CalendarView; initialDate: string; today: string }) {
+function CalendarInner({ data, initialView, initialDate, today: serverToday }: { data: CalendarData; initialView: CalendarView; initialDate: string; today: string }) {
+  // "Today" and the time come from this device's clock (the server may be in another time zone),
+  // and roll over at midnight without a refresh
+  const now = useNow();
+  const today = now ? formatDate(now) : serverToday;
   const router = useRouter();
   const create = useCreate();
   const [view, setView] = useState<CalendarView>(initialView);
@@ -337,7 +343,7 @@ function CalendarInner({ data, initialView, initialDate, today }: { data: Calend
                 <DayPeek date={date} today={today} visible={visible} onOpenDay={openDayAt} />
               </>
             )}
-            {(view === "week" || view === "day") && <TimelineView days={days} today={today} visible={visible} matches={matches} onOpenDay={openDayAt} onGoToDay={goToDay} />}
+            {(view === "week" || view === "day") && <TimelineView days={days} today={today} now={now} visible={visible} matches={matches} onOpenDay={openDayAt} onGoToDay={goToDay} />}
             {view === "agenda" && <AgendaView date={date} today={today} visible={visible} matches={matches} onOpenDay={openDayAt} />}
           </motion.div>
         </AnimatePresence>

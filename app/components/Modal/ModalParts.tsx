@@ -83,8 +83,7 @@ export function ModalBody({ className, children }: { className?: string; childre
       transition={{ ...SPRING_SOFT, delay: 0.05 }}
       className={cn(
         "min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain",
-        // Phones: room under the last field for the keyboard that overlays the drawer
-        surface === "drawer-bottom" ? "px-5 pt-5 pb-[calc(1.25rem+var(--keyboard-inset,0px))]" : "p-6",
+        surface === "drawer-bottom" ? "px-5 pt-5 pb-5" : "p-6",
         className,
       )}
     >

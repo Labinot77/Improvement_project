@@ -22,7 +22,7 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { addRoutineItem } from "@/app/progress/actions/routine";
 import { Modal, ModalBody, ModalHeader } from "@/app/components/Modal";
 import { Checkbox } from "@/components/ui/checkbox";

@@ -4,7 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 import { ModalHeader } from "@/app/components/Modal";
 import type { Lesson } from "@/types/lessons";
 import { LESSON_COLOR, LessonFormModal, type LessonFormValues } from "../Form_modal";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 interface Props {
   open: boolean;

@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 /**
  * Optimistic updates roll back on their own (useOptimistic drops the change

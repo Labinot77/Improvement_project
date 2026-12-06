@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { removeTask, setTaskCompleted } from "@/app/progress/actions/main";
 import { keepScroll } from "@/lib/keepScroll";
 import { syncFailed } from "@/lib/syncError";

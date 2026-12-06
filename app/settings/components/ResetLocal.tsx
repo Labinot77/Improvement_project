@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useThemeSwitch } from "@/providers/ThemeProvider";
 
 /** Clears what this browser keeps locally (theme choice, daily intentions). Account data is untouched. */

@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Pencil, Plus } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { EXPAND } from "@/lib/motion";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DatePicker } from "@/components/ui/date-picker";

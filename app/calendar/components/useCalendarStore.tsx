@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo, useOptimistic, useTransition, type ReactNode } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { syncFailed } from "@/lib/syncError";
 import { keepScroll } from "@/lib/keepScroll";
 import { itemsByDate, shift, toDate } from "@/app/calendar/data/main";

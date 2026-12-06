@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { keepScroll } from "@/lib/keepScroll";
 import { removeSleep, saveSleep } from "@/app/sleep/actions/main";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 type Night = { date: string; bedtime: string; wakeTime: string; notes?: string };
 

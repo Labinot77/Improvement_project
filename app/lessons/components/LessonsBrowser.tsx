@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useModal } from "@/providers/Modalprovider";
 import { syncFailed } from "@/lib/syncError";
 import { keepScroll } from "@/lib/keepScroll";

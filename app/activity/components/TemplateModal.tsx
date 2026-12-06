@@ -9,7 +9,7 @@ import { useModal } from "@/providers/Modalprovider";
 import { ACTIVITY_COLOR, COMMON_EXERCISES } from "@/constants/fitness";
 import { removeTemplate, saveTemplate } from "@/app/activity/actions/main";
 import type { WorkoutTemplate } from "@/types/fitness";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 type Row = { key: number; name: string; sets: string; reps: string };
 type Props = { onOpenChange: (open: boolean) => void; template?: WorkoutTemplate };

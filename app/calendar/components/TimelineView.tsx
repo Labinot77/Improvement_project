@@ -16,6 +16,8 @@ import { HabitBadge } from "./HabitBadge";
 type Props = {
   days: string[];
   today: string;
+  /** Current time from the calendar's clock (null before it mounts) */
+  now: Date | null;
   visible: Set<CalendarKind>;
   matches: (i: CalendarItem) => boolean;
   onOpenDay: (date: string) => void;
@@ -58,19 +60,16 @@ function layout(items: CalendarItem[]) {
 type Drag = { key: string; mode: "move" | "resize"; y0: number; start0: number; dur0: number; date: string; start: number; dur: number; moved: boolean };
 
 /** Week (7 days) and Day (1 day) views: an all-day row, then a 24-hour timeline. */
-export function TimelineView({ days, today, visible, matches, onOpenDay, onGoToDay }: Props) {
+export function TimelineView({ days, today, now, visible, matches, onOpenDay, onGoToDay }: Props) {
   const { byDate, moveItem } = useCalendar();
   const create = useCreate();
   const scroller = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [over, setOver] = useState<string | null>(null);
-  const [now, setNow] = useState(() => new Date());
 
-  // Start the timeline around 7:00, and keep the "now" line moving
+  // Start the timeline around 7:00
   useEffect(() => {
     scroller.current?.scrollTo({ top: HOUR_PX * 7 - 8 });
-    const t = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(t);
   }, []);
 
   // Non-negotiables: a progress badge in each day header (Day view also lists them in the all-day row)
@@ -123,7 +122,8 @@ export function TimelineView({ days, today, visible, matches, onOpenDay, onGoToD
     if (it) moveItem(it, date);
   }
 
-  const nowMins = now.getHours() * 60 + now.getMinutes();
+  // The red "now" line: from the shared clock (useNow), so it follows the time live
+  const nowMins = now ? now.getHours() * 60 + now.getMinutes() : null;
   const single = days.length === 1;
 
   return (
@@ -208,7 +208,7 @@ export function TimelineView({ days, today, visible, matches, onOpenDay, onGoToD
                 }}
                 title="Double-click to add a task at this time"
               >
-                {isToday && (
+                {isToday && nowMins != null && (
                   <div className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: (nowMins / 60) * HOUR_PX }} aria-hidden>
                     <span className="-ml-1 size-2 rounded-full bg-destructive" />
                     <span className="h-px flex-1 bg-destructive" />
