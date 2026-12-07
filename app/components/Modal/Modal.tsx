@@ -198,6 +198,8 @@ function useDrawerLayer(active: boolean, close: () => void, size: ModalSize) {
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const STEP_MS = 380;
+/** How long a sheet takes to glide to its new size when the keyboard opens or closes */
+const SHEET_GLIDE_MS = 160;
 /** Phones: each nested sheet starts this much lower, so the edge of the one behind stays visible */
 const SHEET_STEP = "1.25rem";
 /**
@@ -209,7 +211,8 @@ const sheetMax = (index: number) => `calc(min(100dvh, var(--visual-height, 100dv
 // A drawer with others on top of it steps back: shifted, a little smaller and dimmed.
 // Uses the separate `translate` / `scale` properties so it never fights vaul's own transform.
 function behindStyle(depth: number, right: boolean, overhang: number): CSSProperties {
-  const t = `translate ${STEP_MS}ms ${EASE}, scale ${STEP_MS}ms ${EASE}, filter ${STEP_MS}ms ${EASE}, height ${STEP_MS}ms ${EASE}`;
+  // bottom / max-height follow the keyboard (see useKeyboard): a short glide instead of a jump
+  const t = `translate ${STEP_MS}ms ${EASE}, scale ${STEP_MS}ms ${EASE}, filter ${STEP_MS}ms ${EASE}, height ${STEP_MS}ms ${EASE}, bottom ${SHEET_GLIDE_MS}ms ease-out, max-height ${SHEET_GLIDE_MS}ms ease-out`;
   if (!depth) return { transition: t };
   if (right) {
     const w = typeof window === "undefined" ? 0 : Math.min(overhang, window.innerWidth);
@@ -285,8 +288,8 @@ export function Modal({
           : "drawer-right";
   const right = surface === "drawer-right";
   const full = size === "lg" || size === "xl";
+  useKeyboard(open && isDrawer);
   // Phones: content-sized sheets grow to full height while another sheet sits on top of them
-  useKeyboard(open && surface === "drawer-bottom");
   const sheetSteps = open && surface === "drawer-bottom" && !full;
   const behind = layer.depth > 0;
   useLayoutEffect(() => {
@@ -347,10 +350,12 @@ export function Modal({
           data-behind={layer.depth > 0 || undefined}
           style={{
             ...behindStyle(layer.depth, right, layer.overhang),
-            // Phones: sits right on top of the keyboard and never taller than what's visible above it,
+            // Sits right on top of the keyboard and never taller than what's visible above it,
             // so the header, the field you're typing in and the Save button all stay in view.
             // Each nested sheet starts a step lower than the one behind it.
-            ...(!right ? { bottom: "var(--keyboard-inset, 0px)", maxHeight: sheetMax(layer.index), ...(full ? { height: sheetMax(layer.index) } : null) } : null),
+            ...(!right
+              ? { bottom: "var(--keyboard-inset, 0px)", maxHeight: sheetMax(layer.index), ...(full ? { height: sheetMax(layer.index) } : null) }
+              : { bottom: "calc(0.5rem + var(--keyboard-inset, 0px))" }),
           }}
           // Nested drawers add only a light veil, so stacking doesn't keep darkening the page
           overlayClassName={layer.index > 0 ? "bg-black/5 supports-backdrop-filter:backdrop-blur-none" : undefined}
@@ -379,44 +384,127 @@ export function Modal({
 }
 
 /*
- * Phones: the on-screen keyboard. While any bottom sheet is open, two CSS variables follow the
- * visual viewport (the part of the screen the keyboard leaves visible):
- *   --keyboard-inset  how much of the bottom the keyboard covers (sheets sit on top of it)
- *   --visual-height   the visible height (sheets never grow taller than it)
- * A field you focus is scrolled into the middle of its sheet once the keyboard has opened.
- * One shared listener, however many sheets are stacked; removed when the last one closes.
+ * The on-screen keyboard (phones and tablets). While any drawer is open, the part of the screen
+ * the keyboard leaves visible (the visual viewport) is published as CSS variables on <html>:
+ *   --keyboard-inset  how much of the bottom the keyboard covers (sheets sit right above it)
+ *   --visual-height   the visible height while the keyboard is open (sheets never grow taller)
+ *   data-keyboard     present while it's open (e.g. footers drop the home-indicator padding)
+ *   data-keyboard-short  also present when little is left visible (headers drop their subtitle)
+ * The keyboard's height is never assumed: it's measured, so every device, orientation and
+ * keyboard (and the iOS 26 viewport quirks) works the same.
+ *
+ * The covered part is measured against the box fixed elements are actually placed in (a probe
+ * element), not window.innerHeight: in installed iOS apps the two can disagree, which used to lift
+ * sheets too high. iOS only reports the keyboard once it has finished moving, so after a focus
+ * change the viewport is followed frame by frame until it settles. Then the field you're in is
+ * scrolled into view inside its own drawer (never the page), and only if it's actually hidden.
+ * One shared listener, however many drawers are stacked; removed when the last one closes.
  */
 let keyboardUsers = 0;
 let stopKeyboard: (() => void) | null = null;
 
+const EDITABLE = "input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]), textarea, select, [contenteditable=true]";
+/** Room kept between the field you're typing in and the keyboard or the drawer's edge */
+const FIELD_MARGIN = 24;
+
 function startKeyboard() {
   const vv = window.visualViewport;
   const root = document.documentElement;
+  const probe = document.createElement("div");
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText = "position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none";
+  document.body.append(probe);
+
+  let last = "";
+  /** Publish the visible area; returns whether anything changed */
   const update = () => {
-    if (!vv) return;
-    // iOS pans the page instead of resizing it, so the covered part is what's below the visible area
-    const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-    root.style.setProperty("--keyboard-inset", `${Math.round(covered)}px`);
-    root.style.setProperty("--visual-height", `${Math.round(vv.height)}px`);
+    if (!vv) return false;
+    const layout = probe.getBoundingClientRect().height || window.innerHeight;
+    const covered = Math.max(0, Math.round(layout - vv.height - vv.offsetTop));
+    const open = covered > 80 || layout - vv.height > 80;
+    const key = `${covered}|${Math.round(vv.height)}|${open}`;
+    if (key === last) return false;
+    last = key;
+    root.style.setProperty("--keyboard-inset", `${open ? covered : 0}px`);
+    if (open) root.style.setProperty("--visual-height", `${Math.round(vv.height)}px`);
+    else root.style.removeProperty("--visual-height");
+    root.toggleAttribute("data-keyboard", open);
+    // Very little room left (a phone on its side): drawer headers drop their subtitle
+    root.toggleAttribute("data-keyboard-short", open && vv.height < 460);
+    return true;
   };
-  const onFocus = (e: FocusEvent) => {
+
+  /** Scroll a field into view inside its drawer's scroll area, gently and only if it's hidden */
+  const reveal = (el: Element | null) => {
+    if (!(el instanceof HTMLElement) || !el.matches(EDITABLE) || !el.closest("[data-vaul-drawer]")) return;
+    let box: HTMLElement | null = el.parentElement;
+    while (box && !box.matches("[data-vaul-drawer]")) {
+      const { overflowY } = getComputedStyle(box);
+      if ((overflowY === "auto" || overflowY === "scroll") && box.scrollHeight > box.clientHeight) break;
+      box = box.parentElement;
+    }
+    if (!box || box.matches("[data-vaul-drawer]")) return;
+    const area = box.getBoundingClientRect();
+    const top = Math.max(area.top, vv ? vv.offsetTop : 0);
+    const bottom = Math.min(area.bottom, vv ? vv.offsetTop + vv.height : innerHeight);
+    const r = el.getBoundingClientRect();
+    // Tall fields (a long textarea): keep the top of it in view
+    const delta = r.top - FIELD_MARGIN < top ? r.top - FIELD_MARGIN - top : r.bottom + FIELD_MARGIN > bottom ? Math.min(r.bottom + FIELD_MARGIN - bottom, r.top - FIELD_MARGIN - top) : 0;
+    if (Math.abs(delta) > 1) box.scrollBy({ top: delta, behavior: root.dataset.motion === "reduce" ? "auto" : "smooth" });
+  };
+
+  // Follow the viewport frame by frame while the keyboard moves, then reveal the focused field
+  // once the sheet has finished gliding to its new size (SHEET_GLIDE_MS)
+  let raf = 0;
+  let started = 0;
+  let quiet = 0;
+  let revealTimer = 0;
+  const follow = () => {
+    started = performance.now();
+    quiet = 0;
+    if (raf) return;
+    const tick = () => {
+      quiet = update() ? 0 : quiet + 1;
+      const age = performance.now() - started;
+      // Settled: nothing changed for a few frames (and the keyboard had time to start), or 1s passed
+      if ((quiet > 6 && age > 250) || age > 1000) {
+        raf = 0;
+        window.clearTimeout(revealTimer);
+        revealTimer = window.setTimeout(() => reveal(document.activeElement), SHEET_GLIDE_MS + 20);
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  };
+
+  const onFocusIn = (e: FocusEvent) => {
     const el = e.target as HTMLElement | null;
-    if (!el?.matches("input, textarea, select, [contenteditable=true]") || !el.closest("[data-vaul-drawer]")) return;
-    window.setTimeout(() => {
-      update();
-      el.scrollIntoView({ block: "center", behavior: root.dataset.motion === "reduce" ? "auto" : "smooth" });
-    }, 300); // after the keyboard has finished opening
+    if (el?.matches?.(EDITABLE) && el.closest("[data-vaul-drawer]")) follow();
   };
+  const onFocusOut = () => follow(); // the keyboard may be closing
+  const onViewport = () => {
+    update();
+    if (!raf) follow(); // Android resizes step by step; settle, then reveal
+  };
+
   update();
-  vv?.addEventListener("resize", update);
-  vv?.addEventListener("scroll", update);
-  document.addEventListener("focusin", onFocus);
+  vv?.addEventListener("resize", onViewport);
+  vv?.addEventListener("scroll", onViewport);
+  document.addEventListener("focusin", onFocusIn);
+  document.addEventListener("focusout", onFocusOut);
   return () => {
-    vv?.removeEventListener("resize", update);
-    vv?.removeEventListener("scroll", update);
-    document.removeEventListener("focusin", onFocus);
+    cancelAnimationFrame(raf);
+    window.clearTimeout(revealTimer);
+    vv?.removeEventListener("resize", onViewport);
+    vv?.removeEventListener("scroll", onViewport);
+    document.removeEventListener("focusin", onFocusIn);
+    document.removeEventListener("focusout", onFocusOut);
+    probe.remove();
     root.style.removeProperty("--keyboard-inset");
     root.style.removeProperty("--visual-height");
+    root.removeAttribute("data-keyboard");
+    root.removeAttribute("data-keyboard-short");
   };
 }
 

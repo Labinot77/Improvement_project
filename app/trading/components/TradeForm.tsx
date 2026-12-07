@@ -209,7 +209,7 @@ function TradeFormBody({ onOpenChange, trade, defaults, config, onDelete, onConf
     // Choices in categories that don't apply to this outcome (a loss reason on a win) are dropped
     const hidden = new Set(config.options.filter((o) => !applies(config.categories.find((c) => c.id === o.categoryId)!, d.outcome)).map((o) => o.id));
     const input: TradeInput = { ...d, optionIds: d.optionIds.filter((id) => !hidden.has(id)), resultR: r, expectedR: exp, stopLoss: sl, chart1m: d.chart1m || null, chart15m: d.chart15m || null, chart4h: d.chart4h || null };
-    const res = await saveTrade(trade?.id ?? null, input).catch(() => ({ error: "Couldn't reach the server. Try again." }) as { error?: string });
+    const res = await saveTrade(trade?.id ?? null, input, config.workspace.id).catch(() => ({ error: "Couldn't reach the server. Try again." }) as { error?: string });
     setPending(false);
     if (res.error) setError(res.error);
     else onOpenChange(false);
@@ -221,7 +221,7 @@ function TradeFormBody({ onOpenChange, trade, defaults, config, onDelete, onConf
 
   return (
     <>
-      <ModalHeader icon={<CandlestickChart />} color={TRADING_COLOR} title={trade ? "Edit trade" : "New trade"} subtitle="Only the result is required. Everything else helps the stats." />
+      <ModalHeader icon={<CandlestickChart />} color={TRADING_COLOR} title={trade ? "Edit trade" : "New trade"} subtitle={`${trade ? `#${trade.seq} in` : "Adds to"} ${config.workspace.name}. Only the result is required.`} />
       <ModalBody className="space-y-3">
         {/* Outcome + result first: the two things every trade has */}
         <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)]">

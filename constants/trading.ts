@@ -22,8 +22,17 @@ export const SECTION_META: Record<FormSection, { label: string; short: string }>
 export const OUTCOME_PLURAL: Record<Outcome, string> = { win: "Wins", loss: "Losses", be: "Break-evens" };
 export const SECTIONS = Object.keys(SECTION_META) as FormSection[];
 
+/* -------------------------------- Workspaces -------------------------------- */
+
+/** The workspace everyone starts with (existing trades were moved into it) */
+export const DEFAULT_WORKSPACE_NAME = "Main Strategy";
+/** Remembers the last workspace you chose (just the id; the server checks it's yours) */
+export const WORKSPACE_COOKIE = "trading-workspace";
+/** Suggestions for a workspace's type (any text is allowed) */
+export const WORKSPACE_KINDS = ["Live", "Backtest", "Forward test", "Demo", "Experiment"];
+
 /**
- * Starting categories, created once per user on their first visit. After that they're the user's own:
+ * Starting categories, created once per workspace on its first visit (unless it copied another's). After that they're the user's own:
  * renamed, reordered, archived or joined by new ones from the options drawer. Nothing below is read again.
  */
 export const DEFAULT_CATEGORIES: { key: CategoryKey; name: string; multi?: boolean; section: FormSection; outcomeOnly?: Outcome; options: string[] }[] = [

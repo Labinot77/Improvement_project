@@ -1,4 +1,4 @@
-// Trading journal (tables: trades, trade_categories, trade_options, trade_selections)
+// Trading journal (tables: trade_workspaces, trades, trade_categories, trade_options, trade_selections)
 
 export type Outcome = "win" | "loss" | "be";
 export type Side = "long" | "short";
@@ -30,8 +30,27 @@ export interface TradeOption {
   archived: boolean;
 }
 
-/** Everything the form, filters and breakdowns need to know about the user's categories */
+/**
+ * An independent trading dataset ("Main Strategy", "Strategy V2"…): its own trades, numbers,
+ * properties and statistics. Nothing is shared or mixed between workspaces.
+ */
+export interface TradeWorkspace {
+  id: string;
+  name: string;
+  description: string | null;
+  /** Optional strategy type, e.g. "Live", "Backtest" */
+  kind: string | null;
+  position: number;
+  archived: boolean;
+  createdAt: string;
+  /** How many trades it holds */
+  trades: number;
+}
+
+/** Everything the form, filters and breakdowns need to know about one workspace's categories */
 export interface TradeConfig {
+  /** The workspace these properties belong to (new trades go into it) */
+  workspace: TradeWorkspace;
   categories: TradeCategory[]; // sorted by position (archived included)
   options: TradeOption[]; // sorted by position (archived included)
 }

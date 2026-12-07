@@ -41,6 +41,8 @@ export function ModalHeader({ title, subtitle, icon, color = "var(--primary)", a
       className={cn(
         "relative shrink-0 border-b border-border pr-16 text-left",
         surface === "drawer-bottom" ? "px-5 py-4" : "px-6 py-5",
+        // Keyboard open with little room left: a slimmer header leaves more for the form
+        "[html[data-keyboard-short]_&]:py-2",
       )}
     >
       <div className="relative flex min-h-10 items-center gap-3">
@@ -54,13 +56,13 @@ export function ModalHeader({ title, subtitle, icon, color = "var(--primary)", a
         )}
         <div className="min-w-0 flex-1">
           {eyebrow && (
-            <p className="mb-0.5 text-2xs font-medium" style={{ color }}>
+            <p className="mb-0.5 text-2xs font-medium [html[data-keyboard-short]_&]:hidden" style={{ color }}>
               {eyebrow}
             </p>
           )}
           <Title className="truncate text-lg font-semibold leading-tight text-foreground">{title}</Title>
           {subtitle && (
-            <Description className="mt-1 text-xs leading-snug text-muted-foreground">{subtitle}</Description>
+            <Description className="mt-1 text-xs leading-snug text-muted-foreground [html[data-keyboard-short]_&]:sr-only">{subtitle}</Description>
           )}
         </div>
         {aside && <div className="shrink-0">{aside}</div>}
@@ -113,7 +115,8 @@ export function ModalFooter({ error, start, cancel, className, children }: Foote
     <div
       className={cn(
         "flex shrink-0 items-center gap-3 border-t border-border bg-foreground/[0.015]",
-        surface === "drawer-bottom" ? "px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]" : "px-6 py-4",
+        // The home-indicator padding isn't needed while the keyboard covers that edge
+        surface === "drawer-bottom" ? "px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] [html[data-keyboard]_&]:pb-3" : "px-6 py-4",
         className,
       )}
     >

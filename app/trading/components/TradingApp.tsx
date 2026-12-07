@@ -10,14 +10,15 @@ import { useModal } from "@/providers/Modalprovider";
 import { daysOfWeek, monthsBetween, tradeStats, weeksOfMonth, type WeekRow } from "@/app/trading/data/stats";
 import { NO_RANGE, applyFilters, breakdownDimensions, filterDimensions, inRange, rangeActive, rangeLabel, seqSpan, type NumberRange, type TradeFilters } from "@/app/trading/data/filters";
 import { containsDay, mondayOf, periodDates, periodLabel, periodQuery, type Period } from "@/app/trading/data/period";
-import { removeTrade } from "@/app/trading/actions/main";
-import { useShareTradeConfig } from "./useTradeConfig";
+import { removeTrade, switchWorkspace } from "@/app/trading/actions/main";
+import { useShareTradeConfig, useShareWorkspaces } from "./useTradeConfig";
+import { WorkspaceSwitcher } from "./Workspaces";
 import { cn } from "@/lib/utils";
 import { Breakdowns, DailyReturns, EquityChart, MonthCompare, StatGrid, WeeklyReturns } from "./Dashboard";
 import { ActiveFilters, FilterRow, LifetimeStrip, PeriodBar, PropertyFilters, TradeRangeFilter, type ActiveTag } from "./Filters";
 import { History } from "./History";
 import { TradeView } from "./TradeView";
-import type { Trade, TradeConfig, TradeLite } from "@/types/trading";
+import type { Trade, TradeConfig, TradeLite, TradeWorkspace } from "@/types/trading";
 
 type Props = {
   period: Period;
@@ -25,7 +26,10 @@ type Props = {
   trades: Trade[];
   /** Every trade, lightly: lifetime stats and number spans */
   lifetime: TradeLite[];
+  /** The active workspace's properties (config.workspace is the workspace everything here belongs to) */
   config: TradeConfig;
+  /** Every workspace, for the switcher */
+  workspaces: TradeWorkspace[];
   today: string;
 };
 
@@ -46,7 +50,12 @@ function compareMonths(period: Period, lifetime: TradeLite[], today: string): { 
   return null;
 }
 
-export function TradingApp({ period, trades: serverTrades, lifetime, config, today }: Props) {
+/*
+ * Everything on this page belongs to one workspace (config.workspace). The page remounts this
+ * component for each workspace (keyed by its id), so filters, the open trade and every derived
+ * number start fresh; nothing from the previous workspace can stay on screen.
+ */
+export function TradingApp({ period, trades: serverTrades, lifetime, config, workspaces, today }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const modal = useModal();
@@ -62,6 +71,22 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, tod
   // Share the categories this page loaded, so the form (from here or the global Create) and the
   // Trade properties drawers open straight away without fetching them again
   useShareTradeConfig(config);
+  useShareWorkspaces(workspaces);
+  // Switching: remembered on the server, then the page reloads its data for the other workspace.
+  // Until it arrives the current numbers are hidden, so the two are never mixed on screen.
+  const [switchingTo, setSwitchingTo] = useState<string | null>(null);
+  const [switching, startSwitch] = useTransition();
+  function onSwitch(id: string) {
+    setSwitchingTo(id);
+    startSwitch(async () => {
+      const res = await switchWorkspace(id).catch(() => ({ error: "Couldn't reach the server." }));
+      if (res.error) {
+        toast.error(`Couldn't switch: ${res.error}`);
+        setSwitchingTo(null);
+      }
+    });
+  }
+  const workspace = config.workspace;
   const [viewId, setViewId] = useState<string | null>(null);
   const viewing = loaded.find((t) => t.id === viewId) ?? null;
 
@@ -160,71 +185,77 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, tod
         }
       />
 
-      {lifetime.length === 0 ? (
-        <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
-          <span className="grid size-12 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--trade-accent)_14%,transparent)] text-[var(--trade-accent)]">
-            <CandlestickChart className="size-6" />
-          </span>
-          <p className="mt-4 text-lg font-medium">Your first trade starts the stats</p>
-          <p className="mt-1 max-w-md text-sm text-muted-foreground">Record the result and whatever context you have. Win rate, net R, streaks and weekly returns are calculated for you.</p>
-          <button type="button" onClick={newTrade} className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-lg bg-gradient-brand px-5 text-sm font-medium text-primary-foreground shadow-glow">
-            <Plus className="size-4" /> Record a trade
-          </button>
-        </div>
-      ) : (
-        <div className={cn("space-y-5 transition-opacity", navigating && "opacity-60")} aria-busy={navigating}>
-          <PeriodBar period={period} today={today} onGo={go} />
+      <div className="mb-5">
+        <WorkspaceSwitcher active={workspace} onSwitch={onSwitch} switchingTo={switching ? switchingTo : null} />
+      </div>
 
-          <FilterRow>
-            <TradeRangeFilter range={range} onChange={setRange} last={lastSeq} />
-            <PropertyFilters dims={filterDims} trades={trades} filters={filters} onChange={setFilters} />
-          </FilterRow>
+      <div className={cn("transition-opacity duration-200", switching && "pointer-events-none opacity-0")} aria-busy={switching || undefined} inert={switching || undefined}>
+        {lifetime.length === 0 ? (
+          <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
+            <span className="grid size-12 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--trade-accent)_14%,transparent)] text-[var(--trade-accent)]">
+              <CandlestickChart className="size-6" />
+            </span>
+            <p className="mt-4 text-lg font-medium">{workspaces.length > 1 ? `No trades in ${workspace.name} yet` : "Your first trade starts the stats"}</p>
+            <p className="mt-1 max-w-md text-sm text-muted-foreground">Record the result and whatever context you have. Win rate, net R, streaks and weekly returns are calculated for you.</p>
+            <button type="button" onClick={newTrade} className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-lg bg-gradient-brand px-5 text-sm font-medium text-primary-foreground shadow-glow">
+              <Plus className="size-4" /> Record a trade
+            </button>
+          </div>
+        ) : (
+          <div className={cn("space-y-5 transition-opacity", navigating && "opacity-60")} aria-busy={navigating}>
+            <PeriodBar period={period} today={today} onGo={go} />
 
-          <ActiveFilters
-            shown={shown.length}
-            inPeriod={trades.length}
-            periodText={label}
-            tags={tags}
-            onReset={resetAll}
-            outside={outside ? { count: outside, onShowAll: () => go({ kind: "all" }) } : null}
-          />
+            <FilterRow>
+              <TradeRangeFilter range={range} onChange={setRange} last={lastSeq} />
+              <PropertyFilters dims={filterDims} trades={trades} filters={filters} onChange={setFilters} />
+            </FilterRow>
 
-          {narrowedView && <LifetimeStrip s={lifetimeStats} last={lastSeq} />}
+            <ActiveFilters
+              shown={shown.length}
+              inPeriod={trades.length}
+              periodText={label}
+              tags={tags}
+              onReset={resetAll}
+              outside={outside ? { count: outside, onShowAll: () => go({ kind: "all" }) } : null}
+            />
 
-          {trades.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">No trades in {label}. Use the arrows to look at another period, or record one.</p>
-          ) : shown.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
-              <p>None of the {trades.length} trades in {label} match these filters.</p>
-              <button type="button" onClick={resetAll} className="mt-3 h-9 rounded-lg border border-border px-4 font-medium text-foreground hover:bg-muted">
-                Reset filters
-              </button>
-            </div>
-          ) : (
-            <>
-              <StatGrid s={stats} />
+            {narrowedView && <LifetimeStrip s={lifetimeStats} last={lastSeq} />}
 
-              <div className="grid items-start gap-6 xl:grid-cols-2">
-                <EquityChart trades={shown} subtitle={curveNote} />
-                {period.kind === "month" ? (
-                  <WeeklyReturns weeks={weeks} active={week?.index ?? null} onPick={setWeek} />
-                ) : period.kind === "day" || period.kind === "week" ? (
-                  <DailyReturns days={days} active={period.kind === "day" ? period.day : undefined} onPick={(day) => go({ kind: "day", day })} />
-                ) : (
-                  <MonthCompare rows={months} onPick={(m) => m && go({ kind: "month", month: m })} title={period.kind === "year" ? `${period.year} by month` : "Month by month"} />
-                )}
+            {trades.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">No trades in {label}. Use the arrows to look at another period, or record one.</p>
+            ) : shown.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
+                <p>None of the {trades.length} trades in {label} match these filters.</p>
+                <button type="button" onClick={resetAll} className="mt-3 h-9 rounded-lg border border-border px-4 font-medium text-foreground hover:bg-muted">
+                  Reset filters
+                </button>
               </div>
+            ) : (
+              <>
+                <StatGrid s={stats} />
 
-              <div className="grid items-start gap-6 xl:grid-cols-2">
-                <Breakdowns trades={shown} dims={breakdownDims} />
-                {period.kind === "month" && <MonthCompare rows={months} current={period.month} onPick={(m) => m && go({ kind: "month", month: m })} title="Last 12 months" />}
-              </div>
+                <div className="grid items-start gap-6 xl:grid-cols-2">
+                  <EquityChart trades={shown} subtitle={curveNote} />
+                  {period.kind === "month" ? (
+                    <WeeklyReturns weeks={weeks} active={week?.index ?? null} onPick={setWeek} />
+                  ) : period.kind === "day" || period.kind === "week" ? (
+                    <DailyReturns days={days} active={period.kind === "day" ? period.day : undefined} onPick={(day) => go({ kind: "day", day })} />
+                  ) : (
+                    <MonthCompare rows={months} onPick={(m) => m && go({ kind: "month", month: m })} title={period.kind === "year" ? `${period.year} by month` : "Month by month"} />
+                  )}
+                </div>
 
-              <History trades={shown} config={config} onOpen={(t) => setViewId(t.id)} title={`${shown.length} trade${shown.length === 1 ? "" : "s"}${week ? ` · week ${week.index}` : ""} · ${label}`} />
-            </>
-          )}
-        </div>
-      )}
+                <div className="grid items-start gap-6 xl:grid-cols-2">
+                  <Breakdowns trades={shown} dims={breakdownDims} />
+                  {period.kind === "month" && <MonthCompare rows={months} current={period.month} onPick={(m) => m && go({ kind: "month", month: m })} title="Last 12 months" />}
+                </div>
+
+                <History trades={shown} config={config} onOpen={(t) => setViewId(t.id)} title={`${shown.length} trade${shown.length === 1 ? "" : "s"}${week ? ` · week ${week.index}` : ""} · ${label}`} />
+              </>
+            )}
+          </div>
+        )}
+      </div>
 
       <TradeView
         trade={viewing}

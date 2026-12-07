@@ -1,11 +1,14 @@
 import "server-only";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/user/getUser_server";
-import { DEFAULT_CATEGORIES } from "@/constants/trading";
-import type { CategoryKey, FormSection, Outcome, Trade, TradeCategory, TradeConfig, TradeInput, TradeLite, TradeOption } from "@/types/trading";
+import { DEFAULT_CATEGORIES, DEFAULT_WORKSPACE_NAME, WORKSPACE_COOKIE } from "@/constants/trading";
+import type { CategoryKey, FormSection, Outcome, Trade, TradeCategory, TradeConfig, TradeInput, TradeLite, TradeOption, TradeWorkspace } from "@/types/trading";
 
-// Tables: trades (one row per trade), trade_categories + trade_options (the user's own dropdowns)
-// and trade_selections (which options each trade has). See supabase/trade_config.sql.
+// Tables: trade_workspaces (independent datasets), trades (one row per trade), trade_categories +
+// trade_options (each workspace's own dropdowns) and trade_selections (which options each trade has).
+// See supabase/trade_config.sql and supabase/trade_workspaces.sql.
+// Every read and write here is scoped to one workspace; the database also refuses to mix them.
 // Statistics are never stored: they're calculated from the rows (app/trading/data/stats.ts).
 
 const COLUMNS = "id, seq, date, outcome, side, stop_loss, result_r, expected_r, followed_plan, chart_1m, chart_15m, chart_4h, notes, created_at, trade_selections(option_id)";
@@ -61,14 +64,111 @@ function fail(error: { code?: string; message: string }, messages: Record<string
   throw new Error(messages[error.code ?? ""] ?? error.message);
 }
 
+/* -------------------------------- Workspaces -------------------------------- */
+
+type WorkspaceRow = { id: string; name: string; description: string | null; kind: string | null; position: number; archived_at: string | null; created_at: string };
+
+/** Every workspace (archived too), in the user's order, with its trade count */
+export async function listWorkspaces(): Promise<TradeWorkspace[]> {
+  const { user, supabase } = await client();
+  const [rows, counts] = await Promise.all([
+    supabase.from("trade_workspaces").select("id, name, description, kind, position, archived_at, created_at").eq("user_id", user.id).order("position").order("created_at"),
+    supabase.rpc("trade_workspace_counts"),
+  ]);
+  if (rows.error) fail(rows.error);
+  if (counts.error) fail(counts.error);
+  const count = new Map(((counts.data ?? []) as { workspace_id: string; trades: number | string }[]).map((r) => [r.workspace_id, Number(r.trades)]));
+  return (rows.data as WorkspaceRow[]).map((r) => ({
+    id: r.id,
+    name: r.name,
+    description: r.description,
+    kind: r.kind,
+    position: r.position,
+    archived: !!r.archived_at,
+    createdAt: r.created_at,
+    trades: count.get(r.id) ?? 0,
+  }));
+}
+
+/**
+ * The workspace the journal shows: the one last chosen (remembered in a cookie), or else the first
+ * one that isn't archived. Someone with none yet gets "Main Strategy".
+ */
+export async function getActiveWorkspace(): Promise<{ active: TradeWorkspace; workspaces: TradeWorkspace[] }> {
+  let workspaces = await listWorkspaces();
+  if (!workspaces.length) {
+    await createWorkspace({ name: DEFAULT_WORKSPACE_NAME, description: null, kind: null, copyFrom: null }).catch(() => null); // a parallel first visit may win
+    workspaces = await listWorkspaces();
+    if (!workspaces.length) throw new Error("Couldn't create your first workspace");
+  }
+  const chosen = (await cookies()).get(WORKSPACE_COOKIE)?.value;
+  const active = workspaces.find((w) => w.id === chosen && !w.archived) ?? workspaces.find((w) => !w.archived) ?? workspaces[0];
+  return { active, workspaces };
+}
+
+export async function getWorkspace(id: string): Promise<TradeWorkspace> {
+  const w = (await listWorkspaces()).find((x) => x.id === id);
+  if (!w) throw new Error("That workspace no longer exists");
+  return w;
+}
+
+const DUPLICATE_WORKSPACE = { "23505": "You already have a workspace with that name" };
+
+/** A new, empty workspace. With copyFrom, its trade properties start as a copy of that workspace's (never its trades). */
+export async function createWorkspace(w: { name: string; description: string | null; kind: string | null; copyFrom: string | null }): Promise<string> {
+  const { supabase } = await client();
+  const { data, error } = await supabase.rpc("create_trade_workspace", { p_name: w.name, p_description: w.description, p_kind: w.kind, p_copy_from: w.copyFrom });
+  if (error) fail(error, DUPLICATE_WORKSPACE);
+  return data as string;
+}
+
+export async function updateWorkspace(id: string, patch: Partial<{ name: string; description: string | null; kind: string | null; archived: boolean }>) {
+  const { user, supabase } = await client();
+  if (patch.archived) await keepOneActive(id);
+  const row: Record<string, unknown> = {};
+  if (patch.name !== undefined) row.name = patch.name;
+  if (patch.description !== undefined) row.description = patch.description;
+  if (patch.kind !== undefined) row.kind = patch.kind;
+  if (patch.archived !== undefined) row.archived_at = patch.archived ? new Date().toISOString() : null;
+  const { data, error } = await supabase.from("trade_workspaces").update(row).eq("id", id).eq("user_id", user.id).select("id");
+  if (error) fail(error, DUPLICATE_WORKSPACE);
+  if (!data?.length) throw new Error("That workspace no longer exists");
+}
+
+/** Delete a workspace with all its trades and properties (the app confirms first) */
+export async function deleteWorkspace(id: string) {
+  const { user, supabase } = await client();
+  await keepOneActive(id);
+  const { data, error } = await supabase.from("trade_workspaces").delete().eq("id", id).eq("user_id", user.id).select("id");
+  if (error) fail(error);
+  if (!data?.length) throw new Error("That workspace no longer exists");
+}
+
+/** The journal always keeps at least one workspace that isn't archived */
+async function keepOneActive(id: string) {
+  const all = await listWorkspaces();
+  const target = all.find((w) => w.id === id);
+  if (target && !target.archived && !all.some((w) => w.id !== id && !w.archived)) throw new Error("Keep at least one active workspace. Create another one first.");
+}
+
+/** Reorder workspaces (the switcher lists them in this order) */
+export async function reorderWorkspaces(ids: string[]) {
+  const { user, supabase } = await client();
+  const res = await Promise.all(ids.map((id, position) => supabase.from("trade_workspaces").update({ position }).eq("id", id).eq("user_id", user.id)));
+  const err = res.find((r) => r.error)?.error;
+  if (err) fail(err);
+}
+
+/* ---------------------------------- Trades ---------------------------------- */
+
 const PAGE = 1000; // Supabase returns at most 1000 rows per request: read in pages
 
-/** Trades in a date range (inclusive; null = no bound), oldest first, with their options */
-export async function getTrades(from: string | null, to: string | null): Promise<Trade[]> {
+/** One workspace's trades in a date range (inclusive; null = no bound), oldest first, with their options */
+export async function getTrades(workspaceId: string, from: string | null, to: string | null): Promise<Trade[]> {
   const { user, supabase } = await client();
   const out: Trade[] = [];
   for (let page = 0; page < 50; page++) {
-    let q = supabase.from("trades").select(COLUMNS).eq("user_id", user.id);
+    let q = supabase.from("trades").select(COLUMNS).eq("user_id", user.id).eq("workspace_id", workspaceId);
     if (from) q = q.gte("date", from);
     if (to) q = q.lte("date", to);
     const { data, error } = await q.order("date").order("created_at").range(page * PAGE, page * PAGE + PAGE - 1);
@@ -79,8 +179,8 @@ export async function getTrades(from: string | null, to: string | null): Promise
   return out;
 }
 
-/** Every trade, lightly (number, date, result…): lifetime stats, trade-number spans and month comparison */
-export async function getTradeLites(): Promise<TradeLite[]> {
+/** Every trade in a workspace, lightly (number, date, result…): lifetime stats, trade-number spans and month comparison */
+export async function getTradeLites(workspaceId: string): Promise<TradeLite[]> {
   const { user, supabase } = await client();
   const out: TradeLite[] = [];
   type LiteRow = { seq: number; date: string; outcome: Outcome; result_r: number | string; expected_r: number | string | null; followed_plan: boolean | null; created_at: string };
@@ -89,6 +189,7 @@ export async function getTradeLites(): Promise<TradeLite[]> {
       .from("trades")
       .select("seq, date, outcome, result_r, expected_r, followed_plan, created_at")
       .eq("user_id", user.id)
+      .eq("workspace_id", workspaceId)
       .order("date")
       .order("created_at")
       .range(page * PAGE, page * PAGE + PAGE - 1);
@@ -109,8 +210,8 @@ export async function getTradeLites(): Promise<TradeLite[]> {
   return out;
 }
 
-/** Create (id null) or edit a trade and its options, in one transaction */
-export async function saveTrade(id: string | null, t: TradeInput): Promise<string> {
+/** Create (id null, into workspaceId) or edit a trade and its options, in one transaction. An edited trade stays in its workspace. */
+export async function saveTrade(id: string | null, t: TradeInput, workspaceId: string): Promise<string> {
   const { supabase } = await client();
   const { data, error } = await supabase.rpc("save_trade", {
     p_id: id,
@@ -128,6 +229,7 @@ export async function saveTrade(id: string | null, t: TradeInput): Promise<strin
       notes: t.notes,
     },
     p_options: t.optionIds,
+    p_workspace: workspaceId,
   });
   if (error) fail(error, { "23514": "Check the result: a win needs a positive R and a loss a negative one." });
   return data as string;
@@ -139,10 +241,10 @@ export async function deleteTrade(id: string) {
   if (error) fail(error);
 }
 
-/** Number every trade again in date order (#1 = oldest). Returns how many numbers changed. */
-export async function renumberTrades(): Promise<number> {
+/** Number a workspace's trades again in date order (#1 = oldest). Returns how many numbers changed. */
+export async function renumberTrades(workspaceId: string): Promise<number> {
   const { supabase } = await client();
-  const { data, error } = await supabase.rpc("renumber_trades");
+  const { data, error } = await supabase.rpc("renumber_trades", { p_workspace: workspaceId });
   if (error) fail(error);
   return Number(data ?? 0);
 }
@@ -164,13 +266,16 @@ const toCategory = (r: CategoryRow): TradeCategory => ({
 });
 const toOption = (r: OptionRow): TradeOption => ({ id: r.id, categoryId: r.category_id, value: r.value, color: r.color, position: r.position, archived: !!r.archived_at });
 
-/** The user's categories and options. On the first visit the starting set is created once; after that it's all theirs. */
-export async function getConfig(): Promise<TradeConfig> {
+/**
+ * A workspace's categories and options. A workspace that has none yet (created without copying
+ * another one's) gets the starting set once; after that it's all the user's.
+ */
+export async function getConfig(workspace: TradeWorkspace): Promise<TradeConfig> {
   const { user, supabase } = await client();
   const read = () =>
     Promise.all([
-      supabase.from("trade_categories").select("id, key, name, multi, section, outcome_only, position, archived_at").eq("user_id", user.id).order("position").order("created_at"),
-      supabase.from("trade_options").select("id, category_id, value, color, position, archived_at").eq("user_id", user.id).order("position").order("created_at"),
+      supabase.from("trade_categories").select("id, key, name, multi, section, outcome_only, position, archived_at").eq("user_id", user.id).eq("workspace_id", workspace.id).order("position").order("created_at"),
+      supabase.from("trade_options").select("id, category_id, value, color, position, archived_at").eq("user_id", user.id).eq("workspace_id", workspace.id).order("position").order("created_at"),
     ]);
   let [cats, opts] = await read();
   if (cats.error) fail(cats.error);
@@ -179,7 +284,7 @@ export async function getConfig(): Promise<TradeConfig> {
   if (!cats.data.length) {
     const ins = await supabase
       .from("trade_categories")
-      .insert(DEFAULT_CATEGORIES.map((c, position) => ({ user_id: user.id, key: c.key, name: c.name, multi: !!c.multi, section: c.section, outcome_only: c.outcomeOnly ?? null, position })))
+      .insert(DEFAULT_CATEGORIES.map((c, position) => ({ user_id: user.id, workspace_id: workspace.id, key: c.key, name: c.name, multi: !!c.multi, section: c.section, outcome_only: c.outcomeOnly ?? null, position })))
       .select("id, key");
     // A parallel first visit may have seeded already (unique key): just read again
     if (!ins.error) {
@@ -192,7 +297,7 @@ export async function getConfig(): Promise<TradeConfig> {
     if (cats.error) fail(cats.error);
     if (opts.error) fail(opts.error);
   }
-  return { categories: (cats.data as CategoryRow[]).map(toCategory), options: (opts.data as OptionRow[]).map(toOption) };
+  return { workspace, categories: (cats.data as CategoryRow[]).map(toCategory), options: (opts.data as OptionRow[]).map(toOption) };
 }
 
 /** How many trades use each option (options in no trade are missing) */
@@ -206,16 +311,16 @@ export async function getOptionUsage(): Promise<Record<string, number>> {
 const DUPLICATE_CATEGORY = { "23505": "There's already a category with that name" };
 const DUPLICATE_OPTION = { "23505": "That option already exists in this category" };
 
-export async function insertCategory(c: { name: string; multi: boolean; section: FormSection; outcomeOnly: Outcome | null }) {
+export async function insertCategory(workspaceId: string, c: { name: string; multi: boolean; section: FormSection; outcomeOnly: Outcome | null }) {
   const { user, supabase } = await client();
-  const { data: last } = await supabase.from("trade_categories").select("position").eq("user_id", user.id).order("position", { ascending: false }).limit(1);
+  const { data: last } = await supabase.from("trade_categories").select("position").eq("user_id", user.id).eq("workspace_id", workspaceId).order("position", { ascending: false }).limit(1);
   const position = ((last as { position: number }[] | null)?.[0]?.position ?? -1) + 1;
   const { data, error } = await supabase
     .from("trade_categories")
-    .insert({ user_id: user.id, name: c.name, multi: c.multi, section: c.section, outcome_only: c.outcomeOnly, position })
+    .insert({ user_id: user.id, workspace_id: workspaceId, name: c.name, multi: c.multi, section: c.section, outcome_only: c.outcomeOnly, position })
     .select("id")
     .single();
-  if (error) fail(error, DUPLICATE_CATEGORY);
+  if (error) fail(error, { ...DUPLICATE_CATEGORY, "23503": "That workspace no longer exists" });
   return (data as { id: string }).id;
 }
 

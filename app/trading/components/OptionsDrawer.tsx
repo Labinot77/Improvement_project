@@ -80,7 +80,12 @@ export function OptionsDrawer() {
   const { open } = useModal();
   return (
     <>
-      <ModalHeader icon={<ListFilter />} color={TRADING_COLOR} title="Trade properties" subtitle="The categories in your trade form. Add your own as your strategy changes." />
+      <ModalHeader
+        icon={<ListFilter />}
+        color={TRADING_COLOR}
+        title="Trade properties"
+        subtitle={config ? `For ${config.workspace.name}. Each workspace has its own; add your own as your strategy changes.` : "The categories in your trade form."}
+      />
       <ModalBody className="space-y-5">
         {!config ? (
           <Loading error={error} />
@@ -116,6 +121,7 @@ export function CategoryDrawer({ categoryId, onOpenChange }: DrawerProps & { cat
 /** Create a category; once saved, its own drawer replaces this one so you can add options */
 export function NewCategoryDrawer({ onOpenChange }: DrawerProps) {
   const { open } = useModal();
+  const { config } = useTradeConfig();
   const autoFocus = useAutoFocus();
   const [name, setName] = useState("");
   const [s, setS] = useState<Settings>({ multi: false, section: "analysis", outcomeOnly: null });
@@ -123,9 +129,9 @@ export function NewCategoryDrawer({ onOpenChange }: DrawerProps) {
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || !config) return;
     setBusy(true);
-    const res = await addCategory({ name, ...s }).catch(() => ({ error: "Couldn't reach the server.", id: undefined }));
+    const res = await addCategory(config.workspace.id, { name, ...s }).catch(() => ({ error: "Couldn't reach the server.", id: undefined }));
     setBusy(false);
     if (res.error || !res.id) return void toast.error(res.error ?? "Couldn't add the category.");
     notifyTradeConfigChanged();
@@ -270,11 +276,11 @@ function CategoryList({ config, usage, onOpen, onNew }: { config: TradeConfig; u
           type="button"
           onClick={() =>
             modal.open("confirm", {
-              title: "Renumber every trade by date?",
+              title: `Renumber every ${config.workspace.name} trade by date?`,
               description: "Your oldest trade becomes #1 and the rest follow in date order. Any batches you've noted by number (like #1–20) may then hold different trades.",
               confirmLabel: "Renumber",
               onConfirm: async () => {
-                const res = await renumberTrades().catch(() => ({ error: "Couldn't reach the server.", count: 0 }));
+                const res = await renumberTrades(config.workspace.id).catch(() => ({ error: "Couldn't reach the server.", count: 0 }));
                 if (res.error) toast.error(res.error);
               },
             })

@@ -27,6 +27,8 @@ import { OccasionModal } from "@/app/calendar/components/Occasions";
 import type { Occasion } from "@/types/calendar";
 import { TradeForm, type TradeFormProps } from "@/app/trading/components/TradeForm";
 import { CategoryDrawer, NewCategoryDrawer, OptionsDrawer } from "@/app/trading/components/OptionsDrawer";
+import { DeleteWorkspaceDrawer, ImportTradesDrawer, WorkspaceFormDrawer, WorkspacesDrawer } from "@/app/trading/components/Workspaces";
+import type { TradeWorkspace } from "@/types/trading";
 import { MoreMenu, QuickCreate } from "@/app/components/layout/MobileSheets";
 
 /* -------------------------------------------------------------------------- */
@@ -84,6 +86,10 @@ export type ModalProps = {
   trade_options: Record<string, never>;
   trade_category: { categoryId: string };
   trade_category_new: Record<string, never>;
+  workspace_form: { workspace?: TradeWorkspace };
+  workspace_manage: Record<string, never>;
+  workspace_delete: { workspace: TradeWorkspace };
+  workspace_import: { workspace: TradeWorkspace };
   // Phone bottom bar
   quick_create: Record<string, never>;
   more_menu: Record<string, never>;
@@ -138,6 +144,14 @@ function renderModal(entry: Entry, base: any) {
       return <CategoryDrawer {...base} {...entry.props} />;
     case "trade_category_new":
       return <NewCategoryDrawer {...base} />;
+    case "workspace_form":
+      return <WorkspaceFormDrawer {...base} {...entry.props} />;
+    case "workspace_manage":
+      return <WorkspacesDrawer {...base} />;
+    case "workspace_delete":
+      return <DeleteWorkspaceDrawer {...base} {...entry.props} />;
+    case "workspace_import":
+      return <ImportTradesDrawer {...base} {...entry.props} />;
     case "quick_create":
       return <QuickCreate {...base} />;
     case "more_menu":

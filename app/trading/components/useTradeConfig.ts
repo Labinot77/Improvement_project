@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { loadTradeConfig } from "@/app/trading/actions/main";
-import type { TradeConfig } from "@/types/trading";
+import type { TradeConfig, TradeWorkspace } from "@/types/trading";
 
 /*
  * The user's trade categories and options, shared by everything that needs them: the trade
@@ -71,4 +71,29 @@ export function useTradeConfig(): State {
     if (!state.config && !inFlight) void load();
   }, []);
   return current;
+}
+
+/*
+ * The user's workspaces (for the switcher and the workspace drawers). The Trading page shares the
+ * list it rendered; every change refreshes the page, which shares the new list.
+ */
+let workspaces: TradeWorkspace[] = [];
+const workspaceListeners = new Set<() => void>();
+
+export function useShareWorkspaces(list: TradeWorkspace[]) {
+  useEffect(() => {
+    workspaces = list;
+    workspaceListeners.forEach((l) => l());
+  }, [list]);
+}
+
+export function useWorkspaces(): TradeWorkspace[] {
+  return useSyncExternalStore(
+    (l) => {
+      workspaceListeners.add(l);
+      return () => workspaceListeners.delete(l);
+    },
+    () => workspaces,
+    () => workspaces,
+  );
 }
