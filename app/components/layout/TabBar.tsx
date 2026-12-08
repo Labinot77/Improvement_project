@@ -7,6 +7,7 @@ import { CandlestickChart, Ellipsis, Home, ListChecks, Plus } from "lucide-react
 import { useModal } from "@/providers/Modalprovider";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { useNotifications } from "@/app/components/notifications/NotificationsProvider";
 
 /*
  * Phone navigation (the only navigation on phones; there's no top bar):
@@ -28,6 +29,7 @@ export function TabBar() {
   const { open } = useModal();
   const is = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const inTabs = [...LEFT, ...RIGHT].some((t) => is(t.href));
+  const { unread } = useNotifications();
 
   const tab = ({ title, href, icon: Icon }: (typeof LEFT)[number]) => {
     const active = is(href);
@@ -82,6 +84,7 @@ export function TabBar() {
             >
               <TabIcon active={!inTabs}>
                 <Ellipsis className="size-[22px]" strokeWidth={!inTabs ? 2.2 : 1.8} />
+                {unread > 0 && <span className="absolute -right-1.5 -top-0.5 size-2 rounded-full bg-destructive ring-2 ring-background" aria-label={`${unread} unread notifications`} />}
               </TabIcon>
               More
             </button>

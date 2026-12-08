@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, LogIn, LogOut, Plus, Search, Settings, User } from "lucide-react";
+import { Bell, ChevronRight, LogIn, LogOut, Plus, Search, Settings, User } from "lucide-react";
+import { useNotifications } from "@/app/components/notifications/NotificationsProvider";
 import { ModalBody, ModalHeader } from "@/app/components/Modal";
 import { useQuickAdd } from "@/app/components/useQuickAdd";
 import { useModal } from "@/providers/Modalprovider";
@@ -77,6 +78,7 @@ export function MoreMenu({ onOpenChange }: SheetProps) {
   const { open } = useModal();
   const { isLoggedIn, name, email, signOut, signingOut } = useAccount();
   const close = () => onOpenChange(false);
+  const notifications = useNotifications();
   const is = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !TAB_HREFS.includes(i.href)) })).filter((g) => g.items.length);
 
@@ -103,6 +105,16 @@ export function MoreMenu({ onOpenChange }: SheetProps) {
             )}
           </div>
         </div>
+
+        {/* Notifications */}
+        {notifications.state && (
+          <button type="button" onClick={() => open("notifications", {})} className="flex h-11 w-full items-center gap-2.5 rounded-xl bg-muted px-3.5 text-md">
+            <Bell className="size-[18px] text-muted-foreground" />
+            <span className="flex-1 text-left">Notifications</span>
+            {notifications.unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1.5 text-2xs font-semibold text-white">{notifications.unread}</span>}
+            <ChevronRight className="size-4 text-muted-foreground" />
+          </button>
+        )}
 
         {/* Search: the command palette (sections and actions) */}
         <button

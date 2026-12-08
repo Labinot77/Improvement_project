@@ -70,7 +70,7 @@ export function nextOccurrence(o: Occasion, from: string) {
 
 /* ------------------------------ Items per day ------------------------------ */
 
-const KIND_ORDER: CalendarKind[] = ["occasion", "habit", "task", "activity", "sleep", "journal", "lesson"];
+const KIND_ORDER: CalendarKind[] = ["occasion", "habit", "task", "trade", "activity", "sleep", "journal", "lesson"];
 const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : undefined);
 const firstLine = (s: string) => s.split("\n").find((l) => l.trim())?.trim() ?? "";
 
@@ -81,36 +81,55 @@ export function itemsByDate(data: CalendarData): Map<string, CalendarItem[]> {
   for (const d of days) map.set(d, []);
   const push = (item: CalendarItem) => map.get(item.date)?.push(item);
 
-  // Tasks: on their date, or on every day of a multi-day span (one task, shown on each day)
+  // Tasks: on their date, or on every day of a multi-day span (one task, shown on each day).
+  // Non-negotiables are tasks too; they keep their own colour and filter ("habit").
   for (const t of data.tasks) {
     const last = t.endDate && t.endDate > t.date ? t.endDate : t.date;
-    const timed = t.allDay === false && !!t.startTime && !!t.endTime;
+    const timed = t.allDay === false && !!t.startTime;
+    // A start time alone shows as a 30-minute block
+    const endTime = t.endTime ?? (t.startTime ? fromMinutes(toMinutes(t.startTime) + 30) : null);
     for (const d of last === t.date ? [t.date] : datesBetween(t.date, last)) {
       const span = last === t.date ? undefined : d === t.date ? "start" : d === last ? "end" : "middle";
       push({
         key: `task:${t.id}:${d}`,
-        kind: "task",
+        kind: t.nonNegotiable ? "habit" : "task",
         id: t.id,
         date: d,
         title: t.title,
         // A timed multi-day task starts on its first day and ends on its last
         start: timed && (!span || span === "start") ? hhmm(t.startTime) : timed && span === "end" ? "00:00" : undefined,
-        end: timed && (!span || span === "end") ? hhmm(t.endTime) : timed && span === "start" ? "23:59" : undefined,
+        end: timed && (!span || span === "end") ? hhmm(endTime) : timed && span === "start" ? "23:59" : undefined,
         span,
         done: t.completed,
         priority: t.priority ?? null,
         meta: t.category,
         movable: true,
+        repeats: !!t.seriesId,
+        habit: !!t.nonNegotiable,
       });
     }
   }
 
-  // Weekly non-negotiables repeat on their weekday (shown as habits under To-do)
-  for (const d of days) {
-    const wd = weekdayOf(d);
-    for (const r of data.routine.items)
-      if (r.weekday === wd)
-        push({ key: `habit:${r.id}:${d}`, kind: "habit", id: r.id, date: d, title: r.title, done: (data.routine.checks[r.id] ?? []).includes(d), habit: true, repeats: true });
+  // Trades (active workspace only): one summary per day, e.g. "3 trades · +2.5R"
+  if (data.trading) {
+    const byDay = new Map<string, { n: number; r: number; wins: number }>();
+    for (const t of data.trading.trades) {
+      const x = byDay.get(t.date) ?? { n: 0, r: 0, wins: 0 };
+      x.n++;
+      x.r += t.resultR;
+      if (t.outcome === "win") x.wins++;
+      byDay.set(t.date, x);
+    }
+    for (const [d, x] of byDay)
+      push({
+        key: `trade:${d}`,
+        kind: "trade",
+        id: d,
+        date: d,
+        title: `${x.n} trade${x.n === 1 ? "" : "s"} · ${x.r > 0 ? "+" : ""}${Math.round(x.r * 100) / 100}R`,
+        meta: data.trading.workspace.name,
+        netR: x.r,
+      });
   }
 
   for (const a of data.activities)

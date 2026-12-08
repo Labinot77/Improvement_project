@@ -1,40 +1,19 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/user/getUser_server";
-import { DEFAULT_CATEGORY } from "@/constants/progress/template";
-import { TASK_COLUMNS, scheduleOf } from "@/app/progress/store/main";
+import { loadTasks } from "@/app/progress/store/main";
+import { getActiveWorkspace, getConfig, getTrades } from "@/app/trading/store/main";
 import { ACTIVITY_COLUMNS, toActivity } from "@/app/activity/store/main";
 import { toSleepEntry } from "@/app/sleep/store/main";
 import { toEntry } from "@/app/journal/store/main";
 import { toLesson } from "@/app/lessons/store/main";
-import type { CalendarData, Occasion, OccasionInput } from "@/types/calendar";
-import type { TodoTask } from "@/types/Progress/progress";
-import type { RoutineChecks } from "@/types/Routine/routine";
+import type { CalendarData, CalendarTrading, Occasion, OccasionInput } from "@/types/calendar";
 
 /*
  * The calendar's read side. It queries each section's own table for a date range
  * and returns those records as they are (no copies anywhere), so whatever you change
  * in To-do, Physical Activity, Sleep, Journal or Lessons is what the calendar shows.
  */
-
-type TaskDayRow = {
-  date: string;
-  tasks:
-    | {
-        id: string;
-        title: string;
-        description: string | null;
-        category: string | null;
-        completed: boolean | null;
-        created_at: string;
-        priority: number | null;
-        all_day: boolean | null;
-        start_time: string | null;
-        end_time: string | null;
-        end_date: string | null;
-      }[]
-    | null;
-};
 
 const OCCASION_COLUMNS = "id, title, description, kind, month, day, year, yearly";
 
@@ -47,7 +26,7 @@ const empty = (from: string, to: string, error: string | null): CalendarData => 
   journal: [],
   lessons: [],
   occasions: [],
-  routine: { items: [], checks: {} },
+  trading: null,
   error,
 });
 
@@ -57,57 +36,50 @@ export async function getCalendarData(from: string, to: string): Promise<Calenda
   if (!user) return empty(from, to, "Not signed in");
   const supabase = await createClient();
 
-  // Tasks that start before the range but run into it (multi-day) are fetched separately
-  const [tasks, spanning, activities, sleep, journal, lessons, occasions, routineItems, routineChecks] = await Promise.all([
-    supabase.from("days").select(`date, tasks(${TASK_COLUMNS})`).eq("user_id", user.id).gte("date", from).lte("date", to),
-    supabase
-      .from("days")
-      .select(`date, tasks!inner(${TASK_COLUMNS})`)
-      .eq("user_id", user.id)
-      .lt("date", from)
-      .gte("tasks.end_date", from),
+  const [tasks, trading, activities, sleep, journal, lessons, occasions] = await Promise.all([
+    loadTasks(from, to).then(
+      (list) => ({ list, error: null as string | null }),
+      (err: Error) => ({ list: [], error: err.message }),
+    ),
+    loadTrading(from, to),
     supabase.from("activities").select(ACTIVITY_COLUMNS).eq("user_id", user.id).gte("date", from).lte("date", to).order("created_at"),
     supabase.from("sleep_entries").select("id, date, bedtime, wake_time, duration_hours, notes, created_at").eq("user_id", user.id).gte("date", from).lte("date", to),
     supabase.from("journal_entries").select("*").eq("user_id", user.id).gte("date", from).lte("date", to).order("created_at"),
     supabase.from("lessons").select("id, title, body, category, impact, date, created_at").eq("user_id", user.id).gte("date", from).lte("date", to).order("created_at"),
     // Occasions are few and repeat yearly: load them all, the calendar places them per year
     supabase.from("occasions").select(OCCASION_COLUMNS).eq("user_id", user.id).order("month").order("day"),
-    supabase.from("routine_items").select("id, weekday, title, position").eq("user_id", user.id).order("weekday").order("position"),
-    supabase.from("routine_checks").select("item_id, date").eq("user_id", user.id).gte("date", from).lte("date", to),
   ]);
 
-  const failed = [tasks, spanning, activities, sleep, journal, lessons, occasions, routineItems, routineChecks].find((r) => r.error);
+  if (tasks.error) return empty(from, to, tasks.error);
+  const failed = [activities, sleep, journal, lessons, occasions].find((r) => r.error);
   if (failed?.error) return empty(from, to, failed.error.message);
-
-  const taskList: TodoTask[] = ([...(spanning.data ?? []), ...(tasks.data ?? [])] as TaskDayRow[]).flatMap((d) =>
-    [...(d.tasks ?? [])]
-      .sort((a, b) => a.created_at.localeCompare(b.created_at))
-      .map((t) => ({
-        id: t.id,
-        title: t.title,
-        description: t.description ?? "",
-        category: t.category ?? DEFAULT_CATEGORY,
-        completed: !!t.completed,
-        date: d.date,
-        ...scheduleOf(t),
-      })),
-  );
-
-  const checks: RoutineChecks = {};
-  for (const c of (routineChecks.data ?? []) as { item_id: string; date: string }[]) (checks[c.item_id] ??= []).push(c.date);
 
   return {
     from,
     to,
-    tasks: taskList,
+    tasks: tasks.list,
     activities: ((activities.data ?? []) as Parameters<typeof toActivity>[0][]).map(toActivity),
     sleep: ((sleep.data ?? []) as Parameters<typeof toSleepEntry>[0][]).map(toSleepEntry),
     journal: ((journal.data ?? []) as Parameters<typeof toEntry>[0][]).map(toEntry),
     lessons: ((lessons.data ?? []) as Parameters<typeof toLesson>[0][]).map(toLesson),
     occasions: (occasions.data ?? []) as Occasion[],
-    routine: { items: (routineItems.data ?? []) as CalendarData["routine"]["items"], checks },
+    trading,
     error: null,
   };
+}
+
+/**
+ * Trades in the range from the active trading workspace only (the one chosen on the Trading
+ * page), with its properties for names. Trading problems never hide the rest of the calendar.
+ */
+async function loadTrading(from: string, to: string): Promise<CalendarTrading | null> {
+  try {
+    const { active, workspaces } = await getActiveWorkspace();
+    const [trades, config] = await Promise.all([getTrades(active.id, from, to), getConfig(active)]);
+    return { workspace: active, workspaces, config, trades };
+  } catch {
+    return null;
+  }
 }
 
 /* --------------------------------- Search --------------------------------- */

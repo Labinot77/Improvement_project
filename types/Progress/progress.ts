@@ -1,19 +1,63 @@
-// A task as shown on the Progress page
+import type { Recurrence } from "@/lib/recurrence";
+
+/**
+ * When to remind about a task: some minutes before its start time (0 = at the start), or at a
+ * time of day, optionally some days before (for tasks without a time, or a custom moment).
+ */
+export type TaskReminder = { offset: number } | { time: string; daysBefore: number };
+
+/**
+ * A task, or one occurrence of a recurring task (one unified model: non-negotiables are tasks
+ * with nonNegotiable set). Each occurrence has its own completion.
+ */
 export interface TodoTask {
-  /** 1 high · 2 medium · 3 low (optional) */
-  priority?: number | null;
-  /** Scheduling. All-day unless both times are set. */
-  allDay?: boolean;
-  startTime?: string | null; // "HH:MM"
-  endTime?: string | null; // "HH:MM"
-  /** Last day for tasks spanning several days (null = same day as `date`) */
-  endDate?: string | null;
+  /**
+   * The row's id, or "s:<seriesId>:<YYYY-MM-DD>" for an occurrence of a recurring task that has no
+   * row of its own yet (it gets one when it's completed, edited on its own or deleted on its own)
+   */
   id: string;
   title: string;
   description: string;
   category: string;
   completed: boolean;
   date: string; // YYYY-MM-DD
+  /** 1 high · 2 medium · 3 low (optional) */
+  priority?: number | null;
+  /** All-day unless a start time is set (the end time is optional) */
+  allDay?: boolean;
+  startTime?: string | null; // "HH:MM"
+  endTime?: string | null; // "HH:MM"
+  /** Last day for tasks spanning several days (null = same day as `date`) */
+  endDate?: string | null;
+  /** A must-do. Shown with its own mark; otherwise a normal task. */
+  nonNegotiable?: boolean;
+  reminder?: TaskReminder | null;
+  /** Recurring tasks: the series, its rule and which occurrence this is */
+  seriesId?: string | null;
+  occurrenceDate?: string | null;
+  recurrence?: Recurrence | null;
+  /** This occurrence was edited on its own (it no longer follows the series' changes) */
+  detached?: boolean;
+}
+
+/** Deleting a recurring task: only this occurrence, this and every later one, or all of it */
+export type DeleteScope = "occurrence" | "following" | "series";
+
+/** A recurring task's definition (the "All tasks" view lists these once each) */
+export interface TaskSeries {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  priority: number | null;
+  nonNegotiable: boolean;
+  allDay: boolean;
+  startTime: string | null;
+  endTime: string | null;
+  reminder: TaskReminder | null;
+  recurrence: Recurrence;
+  /** Next occurrence from today (null when it has ended) */
+  next: string | null;
 }
 
 // --- Insights (Progress page analytics) ---

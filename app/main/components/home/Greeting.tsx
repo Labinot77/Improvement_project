@@ -1,5 +1,6 @@
 "use client";
 
+import { NotificationBell } from "@/app/components/notifications/NotificationCenter";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Pencil } from "lucide-react";
@@ -75,9 +76,13 @@ export function Greeting({ name }: { name?: string }) {
     // Quick add, search and the account menu live in the top bar above this header
     <header>
       <div className="min-w-0">
-        <p className="text-sm text-muted-foreground" suppressHydrationWarning>
-          {date?.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) ?? " "}
-        </p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground" suppressHydrationWarning>
+            {date?.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) ?? " "}
+          </p>
+          {/* Phones have no top bar: the bell sits up here */}
+          <NotificationBell className="-my-2 -mr-1.5 md:hidden" />
+        </div>
         <h1 className="mt-1 text-[1.75rem] sm:text-display font-semibold leading-tight tracking-tight">
           {hello}
           {name && (

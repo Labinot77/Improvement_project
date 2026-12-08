@@ -104,15 +104,15 @@ const step = (view: CalendarView, date: string, dir: 1 | -1) =>
   view === "day" ? shift(date, dir) : view === "week" ? shift(date, 7 * dir) : iso(addMonths(toDate(date), dir));
 
 /** The Calendar section: one view over every section's records. */
-export function CalendarApp({ data, initialView, initialDate, today }: { data: CalendarData; initialView: CalendarView; initialDate: string; today: string }) {
+export function CalendarApp({ data, initialView, initialDate, today, openOnLoad }: { data: CalendarData; initialView: CalendarView; initialDate: string; today: string; openOnLoad?: boolean }) {
   return (
     <CalendarProvider data={data}>
-      <CalendarInner data={data} initialView={initialView} initialDate={initialDate} today={today} />
+      <CalendarInner data={data} initialView={initialView} initialDate={initialDate} today={today} openOnLoad={openOnLoad} />
     </CalendarProvider>
   );
 }
 
-function CalendarInner({ data, initialView, initialDate, today: serverToday }: { data: CalendarData; initialView: CalendarView; initialDate: string; today: string }) {
+function CalendarInner({ data, initialView, initialDate, today: serverToday, openOnLoad }: { data: CalendarData; initialView: CalendarView; initialDate: string; today: string; openOnLoad?: boolean }) {
   // "Today" and the time come from this device's clock (the server may be in another time zone),
   // and roll over at midnight without a refresh
   const now = useNow();
@@ -121,7 +121,8 @@ function CalendarInner({ data, initialView, initialDate, today: serverToday }: {
   const create = useCreate();
   const [view, setView] = useState<CalendarView>(initialView);
   const [date, setDate] = useState(initialDate);
-  const [openDay, setOpenDay] = useState<string | null>(null);
+  // ?date=…&open=1 (e.g. from a notification): open that day's drawer
+  const [openDay, setOpenDay] = useState<string | null>(openOnLoad ? initialDate : null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [occasionsOpen, setOccasionsOpen] = useState(false);

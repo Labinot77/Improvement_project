@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { startOfWeek } from "date-fns";
 import { motion } from "motion/react";
 import { GROW } from "@/lib/motion";
@@ -15,14 +14,13 @@ import {
   Moon,
   NotebookPen,
   Plus,
-  Repeat,
+  ShieldCheck,
   UtensilsCrossed,
 } from "lucide-react";
 import { useModal } from "@/providers/Modalprovider";
 import { useJournalModals } from "@/app/journal/components/useJournalModals";
 import { useRecipeModals } from "@/app/recipes/components/UseRecipeModal";
-import { useRoutine } from "@/app/progress/hooks/useRoutine";
-import { weekDates, weekdayOf } from "@/app/progress/data/routine";
+import { useOptimisticTasks } from "@/app/progress/hooks/useOptimisticTasks";
 import { formatDate, today } from "@/lib/mics/date";
 import { formatDuration } from "@/app/sleep/data/main";
 import { cover, formatCost, formatTime } from "@/app/recipes/data/main";
@@ -40,7 +38,7 @@ import type { Activity } from "@/types/fitness";
 import type { JournalEntry } from "@/types/journal";
 import type { Recipe } from "@/types/Recipies/main";
 import type { Lesson } from "@/types/lessons";
-import type { RoutineChecks, RoutineItem } from "@/types/Routine/routine";
+import type { TodoTask } from "@/types/Progress/progress";
 import { useQuickAdd } from "@/app/components/useQuickAdd";
 import { Empty, LINK_BUTTON, Widget } from "./Widget";
 
@@ -288,60 +286,54 @@ export function ActivityWidget({ activities, className }: { activities: Activity
 
 /* ---------------------------- Non-negotiables ---------------------------- */
 
-export function RoutineWidget({ items, checks, className }: { items: RoutineItem[]; checks: RoutineChecks; className?: string }) {
-  const routine = useRoutine({ items, checks });
-  const todayISO = today();
-  const todays = routine.items.filter((i) => i.weekday === weekdayOf(new Date()));
-  const kept = todays.filter((i) => routine.isDone(i.id, todayISO)).length;
-
-  // Week so far: everything due up to today
-  const due = weekDates(0).flatMap((d) =>
-    d.date <= todayISO ? routine.items.filter((i) => i.weekday === d.weekday).map((i) => ({ i, date: d.date })) : [],
-  );
-  const weekKept = due.filter(({ i, date }) => routine.isDone(i.id, date)).length;
-  const weekPct = due.length ? Math.round((weekKept / due.length) * 100) : 0;
+/** Today's non-negotiables (must-do tasks), ticked here like anywhere else, and the week so far */
+export function MustDoWidget({ tasks, week, className }: { tasks: TodoTask[]; week: { done: number; total: number }; className?: string }) {
+  const { items, toggle } = useOptimisticTasks(tasks);
+  const { open } = useModal();
+  const kept = items.filter((t) => t.completed).length;
+  // The week figure follows today's ticks at once
+  const weekDone = week.done + kept - tasks.filter((t) => t.completed).length;
+  const weekPct = week.total ? Math.round((weekDone / week.total) * 100) : 0;
 
   return (
     <Widget
       title="Non-negotiables"
-      icon={<Repeat />}
-      href="/progress#routine-title"
-      linkLabel="Week"
+      icon={<ShieldCheck />}
+      href="/progress"
+      linkLabel="Tasks"
       className={className}
-      meta={todays.length > 0 && <Badge variant={kept === todays.length ? "success" : "secondary"}>{kept}/{todays.length} today</Badge>}
+      meta={items.length > 0 && <Badge variant={kept === items.length ? "success" : "secondary"}>{kept}/{items.length} today</Badge>}
     >
-      {todays.length === 0 ? (
+      {items.length === 0 ? (
         <Empty
-          icon={<Repeat />}
+          icon={<ShieldCheck />}
           action={
-            <Link href="/progress#routine-title" className={LINK_BUTTON}>
-              <Plus /> Set up your week
-            </Link>
+            <button type="button" onClick={() => open("progress_create", { nonNegotiable: true, repeat: "weekly" })} className={LINK_BUTTON}>
+              <Plus /> Add a non-negotiable
+            </button>
           }
         >
-          Nothing set for today. Build a routine you keep every week.
+          Nothing must-do today. Mark any task as non-negotiable to see it here.
         </Empty>
       ) : (
         <ul className="-mx-2 space-y-0.5">
-          {todays.map((i) => {
-            const done = routine.isDone(i.id, todayISO);
-            return (
-              <li key={i.id}>
-                <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-foreground/[0.04]">
-                  <Checkbox checked={done} onCheckedChange={() => routine.toggle(i.id, todayISO, !done)} aria-label={i.title} />
-                  <span className={`truncate text-md transition-colors ${done ? "text-muted-foreground line-through" : ""}`}>{i.title}</span>
-                </label>
-              </li>
-            );
-          })}
+          {items.map((t) => (
+            <li key={t.id}>
+              <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-foreground/[0.04]">
+                <Checkbox checked={t.completed} onCheckedChange={() => toggle(t)} aria-label={t.title} />
+                <span className={`truncate text-md transition-colors ${t.completed ? "text-muted-foreground line-through" : ""}`}>{t.title}</span>
+                {t.startTime && <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">{t.startTime}</span>}
+              </label>
+            </li>
+          ))}
         </ul>
       )}
-      {due.length > 0 && (
+      {week.total > 0 && (
         <div className="mt-auto pt-4">
           <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">
             <span>This week</span>
             <span className="tabular-nums">
-              {weekKept}/{due.length} kept
+              {weekDone}/{week.total} kept
             </span>
           </div>
           <Progress value={weekPct} aria-label="Non-negotiables kept this week" />

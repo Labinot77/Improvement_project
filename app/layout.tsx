@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "./launch.css";
 import { ModalProvider } from "../providers/Modalprovider";
+import { NotificationsProvider } from "./components/notifications/NotificationsProvider";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import AppSidebar from "./components/layout/Sidebar";
 import AppTopbar from "./components/layout/Topbar";
@@ -88,6 +89,7 @@ export default async function RootLayout({
         <ThemeProvider>
           <LaunchScreen />
           <TooltipProvider>
+            <NotificationsProvider>
             <ModalProvider>
               <CommandMenu>
                 <SidebarProvider defaultOpen={defaultOpen}>
@@ -104,6 +106,7 @@ export default async function RootLayout({
                 </SidebarProvider>
               </CommandMenu>
             </ModalProvider>
+            </NotificationsProvider>
           </TooltipProvider>
           {/* Top-centre, clear of the top bar (desktop) and the status bar (phones, where only errors
               and actionable toasts appear; see lib/toast.ts) */}

@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { deleteOccasion, insertOccasion, searchCalendar, setActivityDate, updateOccasion, type SearchHit } from "@/app/calendar/store/main";
 import type { OccasionInput, OccasionKind } from "@/types/calendar";
-import { getTaskSpan, updateTask } from "@/app/progress/store/main";
-import { shift } from "@/app/calendar/data/main";
+import { moveTask as moveTaskInStore } from "@/app/progress/store/main";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -19,27 +18,17 @@ function refresh(...paths: string[]) {
 
 type Result = { error?: string };
 
-const daysBetween = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 86_400_000);
 
 /**
  * Move a task (drag and drop / timeline). It's the same task, never a copy.
  * `from` is the day it was dragged from: a multi-day task moves as a whole and keeps its length.
- * `time` (timeline) sets the start and end time; a task given both becomes a timed task.
+ * `time` (timeline) sets the start and end time. One occurrence of a recurring task moves on its own.
  */
 export async function moveTask(id: string, from: string, to: string, time?: { start: string; end: string }): Promise<Result> {
-  if (!UUID.test(id) || !DATE.test(from) || !DATE.test(to)) return { error: "Invalid move." };
+  if (typeof id !== "string" || id.length > 80 || !DATE.test(from) || !DATE.test(to)) return { error: "Invalid move." };
   if (time && (!TIME.test(time.start) || !TIME.test(time.end) || time.end <= time.start)) return { error: "That time range isn't valid." };
   try {
-    const span = await getTaskSpan(id);
-    if (!span) return { error: "That task no longer exists." };
-    const offset = daysBetween(from, to);
-    const date = shift(span.date, offset);
-    const endDate = span.endDate ? shift(span.endDate, offset) : null;
-    await updateTask(id, {
-      date,
-      endDate,
-      ...(time ? { allDay: false, startTime: time.start, endTime: time.end } : {}),
-    });
+    await moveTaskInStore(id, from, to, time);
     refresh("/progress");
     return {};
   } catch (err) {

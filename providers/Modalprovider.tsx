@@ -11,8 +11,10 @@ import { RecipePreviewModal } from "@/app/recipes/components/modal/Preview";
 import { Modal, type ModalSize, type ModalVariant } from "@/app/components/Modal";
 import { JournalForm } from "@/app/journal/components/Modal/Form";
 import { JournalPreviewModal } from "@/app/journal/components/Modal/Preview";
-import type { TodoTask } from "@/types/Progress/progress";
-import { TaskModal } from "@/app/progress/components/Create";
+import type { DeleteScope, TodoTask } from "@/types/Progress/progress";
+import { TaskModal, type RepeatPreset } from "@/app/progress/components/Create";
+import { DeleteTaskModal } from "@/app/progress/components/DeleteTask";
+import { NotificationCenter } from "@/app/components/notifications/NotificationCenter";
 import { WorkoutModal } from "@/app/activity/components/WorkoutModal";
 import { TemplateModal } from "@/app/activity/components/TemplateModal";
 import type { Activity, WorkoutSet, WorkoutTemplate } from "@/types/fitness";
@@ -58,7 +60,9 @@ export type ModalProps = {
     cancelLabel?: string;
     destructive?: boolean;
   };
-  progress_create: { date?: string; task?: TodoTask; start?: string };
+  progress_create: { date?: string; task?: TodoTask; start?: string; nonNegotiable?: boolean; repeat?: RepeatPreset; scope?: "occurrence" | "series" };
+  task_delete: { task: TodoTask; onConfirm: (scope: DeleteScope) => void };
+  notifications: Record<string, never>;
   workout_form: {
     date?: string;
     template?: WorkoutTemplate;
@@ -118,6 +122,10 @@ function renderModal(entry: Entry, base: any) {
       return <LessonPreviewModal {...base} {...entry.props} />;
     case "confirm":
       return <ConfirmModal {...base} {...entry.props} />;
+    case "task_delete":
+      return <DeleteTaskModal {...base} {...entry.props} />;
+    case "notifications":
+      return <NotificationCenter {...base} />;
     case "progress_create":
       return <TaskModal {...base} {...entry.props} />;
     case "workout_form":
@@ -173,6 +181,7 @@ function renderModal(entry: Entry, base: any) {
 // Forms and detail views open as side sheets; these are the exceptions
 const VARIANT: Partial<Record<ModalName, ModalVariant>> = {
   confirm: "alert",
+  task_delete: "alert",
   login: "dialog",
 };
 
@@ -180,6 +189,7 @@ const SIZE: Partial<Record<ModalName, ModalSize>> = {
   login: "sm",
   profile: "sm",
   confirm: "sm",
+  task_delete: "sm",
   workout_form: "lg",
   recipe_form: "lg",
   recipe_preview: "lg",
@@ -190,6 +200,7 @@ const SIZE: Partial<Record<ModalName, ModalSize>> = {
   trade_category: "lg",
   quick_create: "sm",
   more_menu: "sm",
+  notifications: "sm",
 };
 
 // Launchers: when something opened from one of these saves and closes itself, the launcher

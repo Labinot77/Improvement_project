@@ -4,6 +4,7 @@ import type { CalendarKind, OccasionKind } from "@/types/calendar";
 export const KIND_META: Record<CalendarKind, { label: string; plural: string; color: string }> = {
   task: { label: "To-do", plural: "Tasks", color: "var(--cal-task)" },
   habit: { label: "Non-negotiables", plural: "Non-negotiables", color: "var(--cal-habit)" },
+  trade: { label: "Trading", plural: "Trades", color: "var(--trade-accent)" },
   occasion: { label: "Birthdays & occasions", plural: "Occasions", color: "var(--cal-occasion)" },
   activity: { label: "Physical Activity", plural: "Workouts", color: "var(--cal-activity)" },
   sleep: { label: "Sleep", plural: "Sleep", color: "var(--cal-sleep)" },

@@ -8,7 +8,7 @@ import { CalendarApp } from "./components/CalendarApp";
 export const metadata = { title: "Calendar · Life Tracker" };
 
 // Calendar: one timeline over To-do, Physical Activity, Sleep, Journal, Lessons and events
-export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ view?: string; date?: string }> }) {
+export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ view?: string; date?: string; open?: string }> }) {
   const sp = await searchParams;
   const today = todayISO();
   const view: CalendarView = VIEWS.some((v) => v.id === sp.view) ? (sp.view as CalendarView) : "month";
@@ -18,7 +18,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className={PAGE}>
-      <CalendarApp data={data} initialView={view} initialDate={date} today={today} />
+      <CalendarApp data={data} initialView={view} initialDate={date} today={today} openOnLoad={sp.open === "1" && date === sp.date} />
     </div>
   );
 }

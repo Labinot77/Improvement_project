@@ -73,7 +73,7 @@ export function TimelineView({ days, today, now, visible, matches, onOpenDay, on
   }, []);
 
   // Non-negotiables: a progress badge in each day header (Day view also lists them in the all-day row)
-  const all = (d: string) => (byDate.get(d) ?? []).filter((i) => (days.length === 1 || i.kind !== "habit") && visible.has(i.kind) && matches(i));
+  const all = (d: string) => (byDate.get(d) ?? []).filter((i) => (days.length === 1 || i.kind !== "habit" || !!i.start) && visible.has(i.kind) && matches(i));
   const find = (key: string) => {
     for (const list of byDate.values()) {
       const it = list.find((i) => i.key === key);
@@ -258,7 +258,7 @@ export function TimelineView({ days, today, now, visible, matches, onOpenDay, on
                         
                       </p>
                       {/* Resize the end (single-day timed tasks) */}
-                      {it.kind === "task" && it.end && !it.span && it.movable && (
+                      {(it.kind === "task" || it.kind === "habit") && it.end && !it.span && it.movable && (
                         <span
                           onPointerDown={(e) => onPointerDown(e, it, "resize")}
                           className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize"

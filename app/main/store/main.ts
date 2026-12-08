@@ -39,6 +39,7 @@ export async function getOverviewData() {
   return {
     taskDays: todos.stats?.days ?? [],
     todayTasks: todos.todayTasks,
+    mustWeek: todos.mustWeek,
     upcoming: todos.upcoming,
     latestEntry,
     recentLessons,

@@ -15,7 +15,11 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SECTIONS: FormSection[] = ["info", "exec", "analysis"];
 const OUTCOMES: Outcome[] = ["win", "loss", "be"];
 
-const refresh = () => revalidatePath("/trading");
+// Trades show on the Trading page and in the calendar (active workspace)
+const refresh = () => {
+  revalidatePath("/trading");
+  revalidatePath("/calendar");
+};
 const message = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
 /** Run a store call; turn a thrown error into { error } */

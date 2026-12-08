@@ -50,8 +50,9 @@ export function notifyTradeConfigChanged() {
 }
 
 /** The Trading page shares the config it rendered with, so forms opened there need no request */
-export function useShareTradeConfig(config: TradeConfig) {
+export function useShareTradeConfig(config: TradeConfig | null) {
   useEffect(() => {
+    if (!config) return;
     version++; // fresher than any request still under way
     inFlight = null;
     set({ config, error: null });

@@ -10,13 +10,14 @@ import { TARGET_HOURS } from "@/constants/sleep/main";
 import { WEEKLY_GOAL } from "@/constants/fitness";
 import { ResetLocal } from "./components/ResetLocal";
 import { MotionToggle } from "./components/MotionToggle";
+import { NotificationSettings } from "./components/NotificationSettings";
 import pkg from "@/package.json";
 
 // What each section is for (shown under Application)
 const FEATURES: Record<string, string> = {
   "/main": "Your day at a glance: tasks, sleep, activity and more",
-  "/calendar": "Everything by date: tasks, workouts, sleep, journal, lessons and events",
-  "/progress": "Daily tasks and weekly non-negotiables",
+  "/calendar": "Everything by date: tasks, trades, workouts, sleep, journal, lessons and events",
+  "/progress": "Every task in one list: one-offs, recurring tasks and non-negotiables, with reminders",
   "/journal": "Daily entries with mood and prompts",
   "/lessons": "What life teaches you, by category",
   "/sleep": "Nightly sleep log with weekly and monthly trends",
@@ -65,6 +66,11 @@ export default async function SettingsPage() {
           <MotionToggle className="w-full sm:w-72 sm:shrink-0" />
         </Row>
       </Group>
+
+      <section className="scroll-mt-20 space-y-3" aria-label="Notifications">
+        <h2 className="text-sm font-medium text-muted-foreground">Notifications</h2>
+        <NotificationSettings />
+      </section>
 
       <Group title="Preferences">
         <Row title="Sleep target" hint="Used for sleep quality and the target line on charts.">

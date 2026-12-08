@@ -6,9 +6,9 @@ import { keepScroll } from "@/lib/keepScroll";
 import { itemsByDate, shift, toDate } from "@/app/calendar/data/main";
 import { moveActivity, moveTask } from "@/app/calendar/actions/main";
 import { removeTask, setTaskCompleted } from "@/app/progress/actions/main";
-import { toggleRoutineCheck } from "@/app/progress/actions/routine";
 import { removeActivity } from "@/app/activity/actions/main";
 import type { CalendarData, CalendarItem } from "@/types/calendar";
+import type { DeleteScope } from "@/types/Progress/progress";
 
 /*
  * Calendar state: the server data for the loaded range plus optimistic changes.
@@ -20,8 +20,7 @@ import type { CalendarData, CalendarItem } from "@/types/calendar";
 type Change =
   | { type: "moveTask"; id: string; from: string; to: string; time?: { start: string; end: string } }
   | { type: "toggleTask"; id: string; done: boolean }
-  | { type: "deleteTask"; id: string }
-  | { type: "toggleHabit"; id: string; date: string; done: boolean }
+  | { type: "deleteTask"; id: string; scope: DeleteScope }
   | { type: "moveActivity"; id: string; to: string }
   | { type: "deleteActivity"; id: string };
 
@@ -46,12 +45,11 @@ function reduce(d: CalendarData, c: Change): CalendarData {
     }
     case "toggleTask":
       return { ...d, tasks: d.tasks.map((t) => (t.id === c.id ? { ...t, completed: c.done } : t)) };
-    case "deleteTask":
-      return { ...d, tasks: d.tasks.filter((t) => t.id !== c.id) };
-    case "toggleHabit": {
-      const list = d.routine.checks[c.id] ?? [];
-      const next = c.done ? [...new Set([...list, c.date])] : list.filter((x) => x !== c.date);
-      return { ...d, routine: { ...d.routine, checks: { ...d.routine.checks, [c.id]: next } } };
+    case "deleteTask": {
+      // A recurring task can go one occurrence at a time, from here on, or entirely
+      const target = d.tasks.find((t) => t.id === c.id);
+      if (!target?.seriesId || c.scope === "occurrence") return { ...d, tasks: d.tasks.filter((t) => t.id !== c.id) };
+      return { ...d, tasks: d.tasks.filter((t) => t.seriesId !== target.seriesId || (c.scope === "following" && t.date < target.date)) };
     }
     case "moveActivity":
       return { ...d, activities: d.activities.map((a) => (a.id === c.id ? { ...a, date: c.to } : a)) };
@@ -66,8 +64,8 @@ type Store = {
   pending: boolean;
   moveItem: (item: CalendarItem, to: string, time?: { start: string; end: string }) => void;
   toggleTask: (id: string, done: boolean) => void;
-  deleteTask: (id: string) => void;
-  toggleHabit: (id: string, date: string, done: boolean) => void;
+  /** scope matters for recurring tasks only */
+  deleteTask: (id: string, scope?: DeleteScope) => void;
   deleteActivity: (id: string) => void;
 };
 
@@ -103,13 +101,12 @@ export function CalendarProvider({ data: server, children }: { data: CalendarDat
     pending,
     moveItem(item, to, time) {
       if (item.date === to && !time) return;
-      if (item.kind === "task" && !item.habit)
+      if (item.kind === "task" || item.kind === "habit")
         run({ type: "moveTask", id: item.id, from: item.date, to, time }, () => moveTask(item.id, item.date, to, time), "move the task");
       else if (item.kind === "activity") run({ type: "moveActivity", id: item.id, to }, () => moveActivity(item.id, to), "move the workout");
     },
     toggleTask: (id, done) => run({ type: "toggleTask", id, done }, () => setTaskCompleted(id, done), done ? "complete the task" : "reopen the task"),
-    deleteTask: (id) => run({ type: "deleteTask", id }, () => removeTask(id), "delete the task"),
-    toggleHabit: (id, date, done) => run({ type: "toggleHabit", id, date, done }, () => toggleRoutineCheck(id, date, done), done ? "tick it off" : "untick it"),
+    deleteTask: (id, scope = "occurrence") => run({ type: "deleteTask", id, scope }, () => removeTask(id, scope), "delete the task"),
     deleteActivity: (id) => run({ type: "deleteActivity", id }, () => removeActivity(id), "delete the workout"),
   };
 

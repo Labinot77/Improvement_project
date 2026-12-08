@@ -3,11 +3,13 @@ import type { Activity } from "@/types/fitness";
 import type { SleepEntry } from "@/types/sleep";
 import type { JournalEntry } from "@/types/journal";
 import type { Lesson } from "@/types/lessons";
-import type { RoutineChecks, RoutineItem } from "@/types/Routine/routine";
+import type { Trade, TradeConfig, TradeWorkspace } from "@/types/trading";
 
-/** Calendar categories (filters, colours, legend) */
-/** Calendar categories: tasks, weekly non-negotiables, birthdays & occasions, and the other sections */
-export type CalendarKind = "task" | "habit" | "occasion" | "activity" | "sleep" | "journal" | "lesson";
+/**
+ * Calendar categories (filters, colours, legend): tasks, non-negotiables (tasks marked as must-dos;
+ * "habit" is their kind here), trades, birthdays & occasions, and the other sections
+ */
+export type CalendarKind = "task" | "habit" | "trade" | "occasion" | "activity" | "sleep" | "journal" | "lesson";
 
 export type OccasionKind = "birthday" | "anniversary" | "holiday" | "other";
 
@@ -35,8 +37,17 @@ export interface CalendarData {
   journal: JournalEntry[];
   lessons: Lesson[];
   occasions: Occasion[];
-  routine: { items: RoutineItem[]; checks: RoutineChecks }; // weekly non-negotiables (repeat by weekday)
+  /** The active trading workspace's trades in the range (null when they couldn't be loaded) */
+  trading: CalendarTrading | null;
   error: string | null;
+}
+
+/** Trades for the calendar: only the active workspace's, never mixed */
+export interface CalendarTrading {
+  workspace: TradeWorkspace;
+  workspaces: TradeWorkspace[];
+  config: TradeConfig;
+  trades: Trade[];
 }
 
 /** One thing on one day, as drawn in the grid / timeline / agenda (a view of a source record, not a copy) */
@@ -57,12 +68,14 @@ export interface CalendarItem {
   meta?: string;
   /** Can be dragged to another date */
   movable?: boolean;
-  /** Weekly habit (repeats every week) */
+  /** Part of a recurring task */
   repeats?: boolean;
   /** Occasion type + "Turns 30" / "5 years" when the year is known */
   occasion?: OccasionKind;
   /** Multi-day task: which part of the span this day is */
   span?: "start" | "middle" | "end";
-  /** Weekly non-negotiable from To-do */
+  /** A non-negotiable task (must-do) */
   habit?: boolean;
+  /** Trades: the day's net result in R (one summary item per day) */
+  netR?: number;
 }

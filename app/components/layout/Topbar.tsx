@@ -11,6 +11,7 @@ import { useQuickAdd } from "@/app/components/useQuickAdd";
 import { APP_NAME, NAV } from "@/constants/Sidebar";
 import { useCommandMenu } from "./CommandMenu";
 import { AccountMenu } from "./AccountMenu";
+import { NotificationBell } from "@/app/components/notifications/NotificationCenter";
 
 const PRIMARY =
   "inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-brand px-3.5 text-sm font-medium text-primary-foreground shadow-glow transition hover:bg-gradient-brand-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
@@ -94,6 +95,7 @@ export default function AppTopbar() {
         )}
         </span>
         <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+        <NotificationBell />
         <AccountMenu />
       </div>
     </header>
