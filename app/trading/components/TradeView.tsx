@@ -1,7 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { CandlestickChart, Copy, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { CandlestickChart, Copy, ExternalLink, LayoutGrid, Pencil, Trash2 } from "lucide-react";
+import { ChartViewer, tradeCharts } from "./ChartViewer";
 import { Modal, ModalBody, ModalButton, ModalFooter, ModalHeader } from "@/app/components/Modal";
 import { OUTCOME_META, SIDE_META, TRADING_COLOR, fmtR, optionColor } from "@/constants/trading";
 import { toDate } from "@/app/calendar/data/main";
@@ -92,7 +93,10 @@ export function TradeView({
     : [];
   const single = cats.filter(({ c }) => !c.multi);
   const multi = cats.filter(({ c }) => c.multi);
-  const charts = t ? ([["1M", t.chart1m], ["15M", t.chart15m], ["4H", t.chart4h]] as const).filter(([, u]) => u) : [];
+  const charts = t ? tradeCharts(t) : [];
+  // Which trade's charts are open (so they never carry over to another trade)
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const viewing = open && !!t && viewingId === t.id;
   return (
     <Modal open={open && !!t} onOpenChange={onOpenChange} size="md">
       {t && (
@@ -112,21 +116,32 @@ export function TradeView({
             <ResultVsExpected t={t} />
 
             {charts.length > 0 && (
-              <div className="grid grid-cols-3 gap-2">
-                {charts.map(([label, url]) => (
-                  <a
-                    key={label}
-                    href={url!}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-border text-sm font-medium transition-colors hover:bg-muted/60"
-                    style={{ color: TRADING_COLOR }}
-                  >
-                    {label} chart <ExternalLink className="size-3.5" />
-                  </a>
-                ))}
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setViewingId(t.id)}
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                  style={{ background: TRADING_COLOR }}
+                >
+                  <LayoutGrid className="size-4" /> {charts.length > 1 ? `View all ${charts.length} charts together` : `View ${charts[0].label} chart`}
+                </button>
+                <div className={cn("grid gap-2", charts.length === 3 ? "grid-cols-3" : charts.length === 2 ? "grid-cols-2" : "grid-cols-1")}>
+                  {charts.map(({ label, url }) => (
+                    <a
+                      key={label}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border text-xs font-medium transition-colors hover:bg-muted/60"
+                      style={{ color: TRADING_COLOR }}
+                    >
+                      {label} <ExternalLink className="size-3" />
+                    </a>
+                  ))}
+                </div>
               </div>
             )}
+            {viewing && charts.length > 0 && <ChartViewer charts={charts} title={`Trade #${t.seq} · ${toDate(t.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`} onClose={() => setViewingId(null)} />}
 
             <dl className="divide-y divide-border rounded-xl border border-border px-4">
               <Row label="Position">{t.side && SIDE_META[t.side].label}</Row>

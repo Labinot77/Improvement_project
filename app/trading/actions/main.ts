@@ -8,7 +8,7 @@ import { csvName, planImport, tradesToCsv } from "@/app/trading/data/csv";
 import { today as todayISO } from "@/lib/mics/date";
 import type { FormSection, Outcome, TradeConfig, TradeInput } from "@/types/trading";
 
-type Result = { error?: string; id?: string; count?: number; usage?: Record<string, number> };
+type Result = { error?: string; id?: string; count?: number; usage?: Record<string, number>; savedAt?: number };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -26,8 +26,10 @@ const message = (err: unknown, fallback: string) => (err instanceof Error && err
 async function run<T>(fn: () => Promise<T>, fallback: string, then?: (v: T) => Result): Promise<Result> {
   try {
     const v = await fn();
+    // Server time just after the change: copies of the properties read before it are out of date
+    const savedAt = Date.now();
     refresh();
-    return then ? then(v) : {};
+    return { ...(then ? then(v) : {}), savedAt };
   } catch (err) {
     return { error: message(err, fallback) };
   }

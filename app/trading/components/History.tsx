@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { format, parseISO } from "date-fns";
-import { Check, ChevronDown, Columns3, ExternalLink, RotateCcw, StickyNote } from "lucide-react";
+import { Check, ChevronDown, Columns3, ExternalLink, LayoutGrid, RotateCcw, StickyNote } from "lucide-react";
+import { ChartViewer, tradeCharts } from "./ChartViewer";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CARD } from "@/constants/ui";
-import { SIDE_META, optionColor } from "@/constants/trading";
+import { SIDE_META, TRADING_COLOR, optionColor } from "@/constants/trading";
 import { byTime } from "@/app/trading/data/stats";
 import { cn } from "@/lib/utils";
 import { OutcomeBadge, RValue } from "./ui";
@@ -17,9 +18,26 @@ const STEP = 30;
 
 function Charts({ t }: { t: Trade }) {
   const links = ([["1M", t.chart1m], ["15M", t.chart15m], ["4H", t.chart4h]] as const).filter(([, u]) => u);
+  const [viewing, setViewing] = useState(false);
   if (!links.length) return <span className="text-muted-foreground/50">—</span>;
   return (
     <span className="flex gap-1">
+      {links.length > 1 && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setViewing(true);
+          }}
+          className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-2xs font-semibold text-white hover:opacity-90"
+          style={{ background: TRADING_COLOR }}
+          title="View all charts together"
+          aria-label={`View all charts for trade #${t.seq}`}
+        >
+          <LayoutGrid className="size-3" /> All
+        </button>
+      )}
+      {viewing && <ChartViewer charts={tradeCharts(t)} title={`Trade #${t.seq}`} onClose={() => setViewing(false)} />}
       {links.map(([label, url]) => (
         <a
           key={label}

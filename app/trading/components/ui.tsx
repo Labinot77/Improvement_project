@@ -125,11 +125,11 @@ export function OptionChips({
       return setAdding(false);
     }
     setBusy(true);
-    const res = await addOption(category.id, v).catch(() => ({ error: "Couldn't add it.", id: undefined }));
+    const res: { error?: string; id?: string; savedAt?: number } = await addOption(category.id, v).catch(() => ({ error: "Couldn't add it." }));
     setBusy(false);
     if (res.error || !res.id) return void toast.error(res.error ?? "Couldn't add it.");
     const id = res.id;
-    notifyTradeConfigChanged();
+    notifyTradeConfigChanged(res.savedAt);
     setExtra((e) => [...e, { id, categoryId: category.id, value: v, color: null, position: 9999, archived: false }]);
     onChange(category.multi ? [...value, id] : [id]);
     setText("");

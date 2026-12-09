@@ -19,15 +19,15 @@ import type { FormSection, Outcome, TradeCategory, TradeConfig, TradeOption } fr
  * Options: add, rename, colour, reorder, archive (if trades use them) or delete (if none do).
  */
 
-type Result = { error?: string };
+type Result = { error?: string; savedAt?: number };
 const BTN = "grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30";
 const SEG = "h-8 flex-1 rounded-md px-2 text-sm transition-colors";
 
 // Run a change; on failure say what went wrong, on success let every open form reload
 async function run(p: Promise<Result>) {
-  const res = await p.catch(() => ({ error: "Couldn't reach the server." }));
+  const res: Result = await p.catch(() => ({ error: "Couldn't reach the server." }));
   if (res.error) toast.error(res.error);
-  else notifyTradeConfigChanged();
+  else notifyTradeConfigChanged(res.savedAt);
   return !res.error;
 }
 
@@ -356,6 +356,22 @@ function CategoryDetail({ category: c, config, usage, onBack }: { category: Trad
 
   const save = (patch: Partial<Settings & { name: string; archived: boolean }>) => run(editCategory(c.id, patch));
 
+  // A setting shows as chosen the moment you tap it. Each choice remembers what was saved when
+  // you tapped; once the saved categories move on from that, they're shown again. If saving
+  // fails, the choice is dropped.
+  const current: Settings = { multi: c.multi, section: c.section, outcomeOnly: c.outcomeOnly };
+  const [chosen, setChosen] = useState<{ [K in keyof Settings]?: { value: Settings[K]; from: Settings[K] } }>({});
+  const settings: Settings = { ...current };
+  for (const k of Object.keys(chosen) as (keyof Settings)[]) {
+    const pick = chosen[k];
+    if (pick && current[k] === pick.from) (settings as Record<keyof Settings, unknown>)[k] = pick.value;
+  }
+  async function change(patch: Partial<Settings>) {
+    const keys = Object.keys(patch) as (keyof Settings)[];
+    setChosen((p) => ({ ...p, ...Object.fromEntries(keys.map((k) => [k, { value: patch[k], from: current[k] }])) }));
+    if (!(await save(patch))) setChosen((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.includes(k as keyof Settings))));
+  }
+
   return (
     <>
       {/* Name */}
@@ -386,9 +402,9 @@ function CategoryDetail({ category: c, config, usage, onBack }: { category: Trad
         </div>
       )}
 
-      <SettingsFields value={{ multi: c.multi, section: c.section, outcomeOnly: c.outcomeOnly }} onChange={(p) => save(p)} />
+      <SettingsFields value={settings} onChange={(p) => void change(p)} />
       <p className="-mt-2 text-xs text-muted-foreground">
-        {c.multi ? "Trades can have several of these." : "One per trade. Trades saved with several before keep them until you edit them."}
+        {settings.multi ? "Trades can have several of these." : "One per trade. Trades saved with several before keep them until you edit them."}
       </p>
 
       {/* Options */}

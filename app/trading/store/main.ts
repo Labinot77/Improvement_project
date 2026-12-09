@@ -272,6 +272,8 @@ const toOption = (r: OptionRow): TradeOption => ({ id: r.id, categoryId: r.categ
  */
 export async function getConfig(workspace: TradeWorkspace): Promise<TradeConfig> {
   const { user, supabase } = await client();
+  // Taken before reading, so a change saved after this moment always counts as newer
+  const loadedAt = Date.now();
   const read = () =>
     Promise.all([
       supabase.from("trade_categories").select("id, key, name, multi, section, outcome_only, position, archived_at").eq("user_id", user.id).eq("workspace_id", workspace.id).order("position").order("created_at"),
@@ -297,7 +299,7 @@ export async function getConfig(workspace: TradeWorkspace): Promise<TradeConfig>
     if (cats.error) fail(cats.error);
     if (opts.error) fail(opts.error);
   }
-  return { workspace, categories: (cats.data as CategoryRow[]).map(toCategory), options: (opts.data as OptionRow[]).map(toOption) };
+  return { workspace, categories: (cats.data as CategoryRow[]).map(toCategory), options: (opts.data as OptionRow[]).map(toOption), loadedAt };
 }
 
 /** How many trades use each option (options in no trade are missing) */

@@ -53,6 +53,8 @@ export interface TradeConfig {
   workspace: TradeWorkspace;
   categories: TradeCategory[]; // sorted by position (archived included)
   options: TradeOption[]; // sorted by position (archived included)
+  /** Server time (ms) when this copy was read: a newer copy always wins over an older one */
+  loadedAt: number;
 }
 
 export interface Trade {
