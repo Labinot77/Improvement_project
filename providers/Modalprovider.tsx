@@ -32,6 +32,8 @@ import { CategoryDrawer, NewCategoryDrawer, OptionsDrawer } from "@/app/trading/
 import { DeleteWorkspaceDrawer, ImportTradesDrawer, WorkspaceFormDrawer, WorkspacesDrawer } from "@/app/trading/components/Workspaces";
 import type { TradeWorkspace } from "@/types/trading";
 import { MoreMenu, QuickCreate } from "@/app/components/layout/MobileSheets";
+import { SettingsDrawer } from "@/app/settings/components/SettingsDrawer";
+import type { SettingsSection } from "@/app/settings/components/SettingsContent";
 
 /* -------------------------------------------------------------------------- */
 /*  Modal names and the props each one takes                                  */
@@ -63,6 +65,7 @@ export type ModalProps = {
   progress_create: { date?: string; task?: TodoTask; start?: string; nonNegotiable?: boolean; repeat?: RepeatPreset; scope?: "occurrence" | "series" };
   task_delete: { task: TodoTask; onConfirm: (scope: DeleteScope) => void };
   notifications: Record<string, never>;
+  settings: { section?: SettingsSection };
   workout_form: {
     date?: string;
     template?: WorkoutTemplate;
@@ -126,6 +129,8 @@ function renderModal(entry: Entry, base: any) {
       return <DeleteTaskModal {...base} {...entry.props} />;
     case "notifications":
       return <NotificationCenter {...base} />;
+    case "settings":
+      return <SettingsDrawer {...base} {...entry.props} />;
     case "progress_create":
       return <TaskModal {...base} {...entry.props} />;
     case "workout_form":
@@ -201,6 +206,7 @@ const SIZE: Partial<Record<ModalName, ModalSize>> = {
   quick_create: "sm",
   more_menu: "sm",
   notifications: "sm",
+  settings: "lg",
 };
 
 // Launchers: when something opened from one of these saves and closes itself, the launcher

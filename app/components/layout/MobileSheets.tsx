@@ -155,13 +155,13 @@ export function MoreMenu({ onOpenChange }: SheetProps) {
               <ThemeToggle className="w-44" />
             </li>
             <li>
-              <Link href="/settings" onClick={close} aria-current={is("/settings") ? "page" : undefined} className={ROW}>
+              <button type="button" onClick={() => open("settings", {})} aria-haspopup="dialog" className={cn(ROW, "w-full text-left")}>
                 <span className={ICON}>
                   <Settings />
                 </span>
                 <span className="min-w-0 flex-1 text-md font-medium">Settings</span>
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground/70" />
-              </Link>
+              </button>
             </li>
             {isLoggedIn && (
               <li>

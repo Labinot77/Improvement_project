@@ -54,7 +54,7 @@ async function pushAll(db: SupabaseClient, list: Notification[], test = false) {
       await db.from("notifications").update({ channel: null }).eq("id", n.id);
       continue;
     }
-    const payload = JSON.stringify({ id: n.id, title: n.title, body: n.body, url: n.url, fireAt: n.fire_at, silent: s ? !s.sound : false });
+    const payload = JSON.stringify({ id: n.id, kind: n.kind, title: n.title, body: n.body, url: n.url, fireAt: n.fire_at, silent: s ? !s.sound : false });
     let ok = 0;
     await Promise.all(
       mine.map(async (sub) => {

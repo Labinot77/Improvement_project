@@ -183,7 +183,7 @@ export function NotificationCenter({ onOpenChange }: { open: boolean; onOpenChan
           ) : undefined
         }
       >
-        <ModalButton variant="secondary" onClick={() => go("/settings#notifications")}>
+        <ModalButton variant="secondary" onClick={() => open("settings", { section: "notifications" })}>
           <Settings2 /> Settings
         </ModalButton>
       </ModalFooter>

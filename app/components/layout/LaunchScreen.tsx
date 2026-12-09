@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/app/components/BrandMark";
 import { useEffect } from "react";
 import { animate } from "motion/react";
 import { APP_NAME } from "@/constants/Sidebar";
@@ -14,9 +15,7 @@ export function LaunchScreen() {
   return (
     <div id="launch-screen" className="launch">
       <div className="launch-logo">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M5 13.5 9.5 18 19 7" />
-        </svg>
+        <BrandMark strokeWidth={2.2} />
       </div>
       <p className="launch-name">{APP_NAME}</p>
       <div className="launch-bar" aria-hidden>

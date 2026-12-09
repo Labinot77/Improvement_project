@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
 import { chime, currentSubscription, permission as readPermission, pushSupport, subscribeThisDevice, unsubscribeThisDevice, type Permission, type PushSupport } from "@/lib/push";
+import { reminderNotificationOptions } from "@/lib/reminderNotification";
 import { FRESH_MS, SYNC_MS } from "@/constants/notifications";
 import {
   dismissNotifications,
@@ -130,7 +131,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         void markNotificationsShown(list.filter((n) => n.status === "pending").map((n) => n.id), "in_app");
       } else if (readPermission() === "granted" && s.settings.push) {
         const reg = await navigator.serviceWorker?.getRegistration("/");
-        for (const n of list) await reg?.showNotification(n.title, { body: n.body, tag: n.id, data: { url: n.url, id: n.id }, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", silent: !s.settings.sound });
+        for (const n of list) await reg?.showNotification(n.title, reminderNotificationOptions(n, s.settings.sound));
         void markNotificationsShown(list.filter((n) => n.status === "pending").map((n) => n.id), "system");
       }
       // Hidden without permission: it waits in the centre (unread)
@@ -198,6 +199,12 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         url.searchParams.delete("n");
         if (id) void markNotificationsRead([id]);
         router.push(url.pathname + url.search);
+        return;
+      }
+      // "Mark done" on a notification completed a task: show it everywhere
+      if (e.data?.type === "task-done") {
+        window.dispatchEvent(new Event("tasks-changed"));
+        router.refresh();
         return;
       }
       if (e.data?.type !== "notification") return;

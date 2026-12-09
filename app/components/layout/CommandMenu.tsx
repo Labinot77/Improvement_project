@@ -16,6 +16,7 @@ import {
 import { NAV } from "@/constants/Sidebar";
 import { useQuickAdd } from "@/app/components/useQuickAdd";
 import { useThemeSwitch } from "@/providers/ThemeProvider";
+import { useModal } from "@/providers/Modalprovider";
 
 const CommandContext = createContext<() => void>(() => {});
 /** Opens the command palette (also ⌘K / Ctrl+K anywhere). */
@@ -50,6 +51,7 @@ export function CommandMenu({ children }: { children: ReactNode }) {
   }, []);
 
   // Close first so the palette's focus trap is gone before a sheet opens
+  const modal = useModal();
   const run = (fn: () => void) => {
     setOpen(false);
     window.setTimeout(fn, 80);
@@ -69,7 +71,7 @@ export function CommandMenu({ children }: { children: ReactNode }) {
                 {title}
               </CommandItem>
             ))}
-            <CommandItem value="go settings" onSelect={() => run(() => router.push("/settings"))}>
+            <CommandItem value="go settings" onSelect={() => run(() => modal.open("settings", {}))}>
               <Settings />
               Settings
             </CommandItem>

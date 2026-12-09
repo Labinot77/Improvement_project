@@ -37,7 +37,7 @@ function Charts({ t }: { t: Trade }) {
           <LayoutGrid className="size-3" /> All
         </button>
       )}
-      {viewing && <ChartViewer charts={tradeCharts(t)} title={`Trade #${t.seq}`} onClose={() => setViewing(false)} />}
+      {viewing && <ChartViewer charts={tradeCharts(t)} trade={t} onClose={() => setViewing(false)} />}
       {links.map(([label, url]) => (
         <a
           key={label}

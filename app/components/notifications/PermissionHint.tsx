@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { useModal } from "@/providers/Modalprovider";
 import { BellRing, Info, Loader2 } from "lucide-react";
 import { useNotifications } from "./NotificationsProvider";
 
@@ -11,13 +11,14 @@ import { useNotifications } from "./NotificationsProvider";
  */
 export function NotificationPermissionHint() {
   const { state, support, permission, deviceOn, enableDevice } = useNotifications();
+  const modal = useModal();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   let text: React.ReactNode = null;
   let action: React.ReactNode = null;
 
-  if (state && !state.settings.reminders) text = <>Reminders are off in <Link href="/settings#notifications" className="font-medium underline">Settings</Link>.</>;
+  if (state && !state.settings.reminders) text = <>Reminders are off in <button type="button" onClick={() => modal.open("settings", { section: "notifications" })} className="font-medium underline">Settings</button>.</>;
   else if (state && !state.settings.enabled) text = <>Notifications are muted. Reminders will wait in the notification centre.</>;
   else if (permission === "denied") text = <>Notifications are blocked for this site, so reminders only appear inside the app. Allow them in your browser&apos;s site settings.</>;
   else if (support.needsInstall) text = <>On iPhone, add the app to your Home Screen to get reminders while it&apos;s closed. Until then they appear inside the app.</>;

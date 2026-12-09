@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { LogIn, LogOut, Monitor, Moon, Settings, Sun, User } from "lucide-react";
 import { toast } from "@/lib/toast";
@@ -88,10 +87,8 @@ export function AccountMenu() {
             <User className="size-4 text-muted-foreground" /> Profile
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem asChild className="gap-2.5 rounded-lg py-2">
-          <Link href="/settings">
-            <Settings className="size-4 text-muted-foreground" /> Settings
-          </Link>
+        <DropdownMenuItem onSelect={() => open("settings", {})} className="gap-2.5 rounded-lg py-2">
+          <Settings className="size-4 text-muted-foreground" /> Settings
         </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger className="gap-2.5 rounded-lg py-2">

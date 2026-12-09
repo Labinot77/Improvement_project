@@ -19,7 +19,8 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { ThemeFlip, ThemeToggle } from "./ThemeToggle";
+import { useModal } from "@/providers/Modalprovider";
+import { BrandMark } from "@/app/components/BrandMark";
 
 // Item styling shared by nav links and the settings link. The active background
 // is a Motion element (below) that slides between items.
@@ -60,6 +61,23 @@ function NavLink({ title, href, icon: Icon, active }: { title: string; href: str
   );
 }
 
+/** Opens Settings as a drawer, styled like the nav links above it */
+function SettingsButton() {
+  const { open } = useModal();
+  const { state, isMobile } = useSidebar();
+  const collapsed = state === "collapsed" && !isMobile;
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton tooltip="Settings" className={ITEM} onClick={() => open("settings", {})} aria-haspopup="dialog">
+        <Settings />
+        <motion.span initial={false} animate={{ opacity: collapsed ? 0 : 1, x: collapsed ? -6 : 0 }} transition={FADE} className="group-data-[collapsible=icon]:hidden">
+          Settings
+        </motion.span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
 export default function AppSidebar() {
   const pathname = usePathname();
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -73,9 +91,7 @@ export default function AppSidebar() {
           className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
           <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-brand text-primary-foreground shadow-glow">
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden>
-              <path d="M5 13.5 9.5 18 19 7" />
-            </svg>
+            <BrandMark className="size-[18px]" strokeWidth={2.3} />
           </span>
           <span className="truncate text-md font-semibold tracking-tight group-data-[collapsible=icon]:hidden">{APP_NAME}</span>
         </Link>
@@ -97,13 +113,11 @@ export default function AppSidebar() {
         ))}
       </SidebarContent>
 
-      {/* Settings + theme */}
-      <SidebarFooter className="gap-3 px-3 pb-4 group-data-[collapsible=icon]:px-3.5">
+      {/* Settings (a drawer; the theme lives inside it) */}
+      <SidebarFooter className="px-3 pb-4 group-data-[collapsible=icon]:px-3.5">
         <SidebarMenu className="gap-0.5">
-          <NavLink title="Settings" href="/settings" icon={Settings} active={pathname.startsWith("/settings")} />
+          <SettingsButton />
         </SidebarMenu>
-        <ThemeToggle className="group-data-[collapsible=icon]:hidden" />
-        <ThemeFlip className="mx-auto hidden group-data-[collapsible=icon]:grid" />
       </SidebarFooter>
 
       <SidebarRail />
