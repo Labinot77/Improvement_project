@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Utensils } from "lucide-react";
 import { FILTERS, SORTS, cover, dayKey, formatTime, weekday, type Filter, type Sort } from "@/app/recipes/data/main";
 import { getRecipes } from "@/app/recipes/store/main";
@@ -5,11 +6,15 @@ import { RecipeButton } from "@/app/recipes/components/Button";
 import { RecipeBrowser } from "@/app/recipes/components/RecipeBrowser";
 import PageHeader from "@/app/components/PageHeader";
 import { CARD, PAGE } from "@/constants/ui";
+import { RecipesBodySkeleton } from "./components/PageSkeleton";
 
 const PLAN_ROWS = 5;
 
 const focus = "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50";
 
+type Initial = { filter: Filter; sort: Sort; q: string; page: number };
+
+// Recipes: the header shows at once; tonight's pick, the plan and the collection stream in
 export default async function RecipesPage({
   searchParams,
 }: {
@@ -21,8 +26,19 @@ export default async function RecipesPage({
     sort: SORTS.includes(params.sort as Sort) ? (params.sort as Sort) : "Newest",
     q: params.q ?? "",
     page: Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1),
-  } as const;
+  } satisfies Initial;
 
+  return (
+    <main className={PAGE}>
+      <PageHeader title="Recipes" subtitle="Save favourites, plan meals, and make healthy choices easier." />
+      <Suspense fallback={<RecipesBodySkeleton />}>
+        <Body initial={initial} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Body({ initial }: { initial: Initial }) {
   const recipes = await getRecipes();
   const today = dayKey();
 
@@ -36,9 +52,7 @@ export default async function RecipesPage({
     .sort((a, b) => a.date.localeCompare(b.date));
 
   return (
-    <main className={PAGE}>
-      <PageHeader title="Recipes" subtitle="Save favourites, plan meals, and make healthy choices easier." />
-
+    <>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {featured && (
           <article className="group relative isolate flex min-h-[20rem] flex-col justify-between overflow-hidden rounded-xl border border-border p-6 text-white sm:p-8 lg:col-span-7">
@@ -102,6 +116,6 @@ export default async function RecipesPage({
       </div>
 
       <RecipeBrowser recipes={rest} initial={initial} />
-    </main>
+    </>
   );
 }

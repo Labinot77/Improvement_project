@@ -104,15 +104,25 @@ const step = (view: CalendarView, date: string, dir: 1 | -1) =>
   view === "day" ? shift(date, dir) : view === "week" ? shift(date, 7 * dir) : iso(addMonths(toDate(date), dir));
 
 /** The Calendar section: one view over every section's records. */
-export function CalendarApp({ data, initialView, initialDate, today, openOnLoad }: { data: CalendarData; initialView: CalendarView; initialDate: string; today: string; openOnLoad?: boolean }) {
+type AppProps = {
+  data: CalendarData;
+  initialView: CalendarView;
+  initialDate: string;
+  today: string;
+  openOnLoad?: boolean;
+  /** Drawn before the data has arrived (the page streams it): real toolbar and dates, no items yet */
+  pending?: boolean;
+};
+
+export function CalendarApp(props: AppProps) {
   return (
-    <CalendarProvider data={data}>
-      <CalendarInner data={data} initialView={initialView} initialDate={initialDate} today={today} openOnLoad={openOnLoad} />
+    <CalendarProvider data={props.data}>
+      <CalendarInner {...props} />
     </CalendarProvider>
   );
 }
 
-function CalendarInner({ data, initialView, initialDate, today: serverToday, openOnLoad }: { data: CalendarData; initialView: CalendarView; initialDate: string; today: string; openOnLoad?: boolean }) {
+function CalendarInner({ data, initialView, initialDate, today: serverToday, openOnLoad, pending }: AppProps) {
   // "Today" and the time come from this device's clock (the server may be in another time zone),
   // and roll over at midnight without a refresh
   const now = useNow();
@@ -320,10 +330,11 @@ function CalendarInner({ data, initialView, initialDate, today: serverToday, ope
 
         {data.error && <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">Couldn&apos;t load the calendar: {data.error}</p>}
 
-        {/* Loading another month: a thin bar; the current view stays put until the new data is in */}
+        {/* Loading (another month, or this one streaming in): a thin bar; the view stays put until the data is in */}
         <div className="relative h-0.5 overflow-hidden rounded-full" aria-hidden>
+          {pending && <span className="sr-only">Loading the calendar…</span>}
           <AnimatePresence>
-            {loading && (
+            {(loading || pending) && (
               <motion.span
                 className="absolute inset-y-0 w-1/3 rounded-full bg-gradient-progress"
                 initial={{ x: "-100%", opacity: 0 }}
@@ -350,13 +361,13 @@ function CalendarInner({ data, initialView, initialDate, today: serverToday, ope
         </AnimatePresence>
 
         {/* Phones / tablets: the side panel isn't shown, so birthdays & occasions get their own tile here */}
-        <div className="xl:hidden">
+        <div className={cn("xl:hidden", pending && "pointer-events-none opacity-50")} aria-busy={pending || undefined}>
           <OccasionsTile occasions={data.occasions} today={today} onManage={() => setOccasionsOpen(true)} />
         </div>
       </div>
 
       {/* Desktop side panel: stays in view and scrolls on its own (the page scroll belongs to the calendar) */}
-      <div className="scrollbar-thin max-xl:hidden xl:sticky xl:top-20 xl:-mr-2 xl:max-h-[calc(100dvh-6.5rem)] xl:overflow-y-auto xl:overscroll-contain xl:pb-1 xl:pr-2">
+      <div aria-busy={pending || undefined} className={cn(pending && "pointer-events-none opacity-50", "scrollbar-thin transition-opacity max-xl:hidden xl:sticky xl:top-20 xl:-mr-2 xl:max-h-[calc(100dvh-6.5rem)] xl:overflow-y-auto xl:overscroll-contain xl:pb-1 xl:pr-2")}>
         <SidePanel date={date} today={today} visible={visible} onToggle={toggleKind} onOnly={onlyKind} onPick={(d) => go(d)} onOpenDay={openDayAt} onManageOccasions={() => setOccasionsOpen(true)} />
       </div>
 

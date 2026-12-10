@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import PageHeader from "@/app/components/PageHeader";
 import { getSleepEntries } from "@/app/sleep/store/main";
 import { formatDuration, recentNights, sleepStats, usualTimes } from "@/app/sleep/data/main";
@@ -9,9 +10,22 @@ import { RecentNights } from "./components/RecentNights";
 import { SleepChart } from "./components/SleepChart";
 import { PAGE } from "@/constants/ui";
 import LoadError from "@/app/components/LoadError";
+import { SleepBodySkeleton } from "./components/PageSkeleton";
 
-// Sleep page: log last night, a few numbers, a week/month chart and the history
-export default async function SleepPage() {
+// Sleep page: log last night, a few numbers, a week/month chart and the history.
+// The header shows at once; the rest streams in when the nights are loaded.
+export default function SleepPage() {
+  return (
+    <div className={PAGE}>
+      <PageHeader title="Sleep" subtitle="Log each night and keep an eye on the rhythm." />
+      <Suspense fallback={<SleepBodySkeleton />}>
+        <Body />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Body() {
   const { entries, error } = await getSleepEntries(30);
   const s = sleepStats(entries);
   const usual = usualTimes(entries);
@@ -42,15 +56,8 @@ export default async function SleepPage() {
   ];
 
   return (
-    <div className={PAGE}>
-      <PageHeader
-        title="Sleep"
-        subtitle="Log each night and keep an eye on the rhythm."
-      />
-
-      {error && (
-        <LoadError what="nights" error={error} />
-      )}
+    <>
+      {error && <LoadError what="nights" error={error} />}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="space-y-6">
@@ -71,6 +78,6 @@ export default async function SleepPage() {
 
         <RecentNights nights={recentNights(entries)} usual={usual} />
       </div>
-    </div>
+    </>
   );
 }

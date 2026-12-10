@@ -10,6 +10,20 @@ import type { CalendarData, CalendarItem, CalendarKind, Occasion } from "@/types
  */
 
 export const toDate = (d: string) => new Date(`${d}T12:00:00`);
+
+/** A calendar with nothing in it yet: drawn while the real data streams in, or when loading failed */
+export const emptyCalendar = (from: string, to: string, error: string | null = null): CalendarData => ({
+  from,
+  to,
+  tasks: [],
+  activities: [],
+  sleep: [],
+  journal: [],
+  lessons: [],
+  occasions: [],
+  trading: null,
+  error,
+});
 export const iso = (d: Date) => format(d, "yyyy-MM-dd");
 export const shift = (d: string, days: number) => iso(addDays(toDate(d), days));
 /** 0 = Monday … 6 = Sunday (matches routine_items.weekday) */

@@ -7,6 +7,7 @@ import { ACTIVITY_COLUMNS, toActivity } from "@/app/activity/store/main";
 import { toSleepEntry } from "@/app/sleep/store/main";
 import { toEntry } from "@/app/journal/store/main";
 import { toLesson } from "@/app/lessons/store/main";
+import { emptyCalendar } from "@/app/calendar/data/main";
 import type { CalendarData, CalendarTrading, Occasion, OccasionInput } from "@/types/calendar";
 
 /*
@@ -17,18 +18,7 @@ import type { CalendarData, CalendarTrading, Occasion, OccasionInput } from "@/t
 
 const OCCASION_COLUMNS = "id, title, description, kind, month, day, year, yearly";
 
-const empty = (from: string, to: string, error: string | null): CalendarData => ({
-  from,
-  to,
-  tasks: [],
-  activities: [],
-  sleep: [],
-  journal: [],
-  lessons: [],
-  occasions: [],
-  trading: null,
-  error,
-});
+const empty = emptyCalendar;
 
 /** Every record dated between `from` and `to` (inclusive), from all sections at once */
 export async function getCalendarData(from: string, to: string): Promise<CalendarData> {

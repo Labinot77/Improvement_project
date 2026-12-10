@@ -1,3 +1,4 @@
+import { Suspense, cache } from "react";
 import { Flame } from "lucide-react";
 import PageHeader from "@/app/components/PageHeader";
 import { getTodosData } from "@/app/progress/store/main";
@@ -10,12 +11,19 @@ import { StatTiles } from "./components/Insights/StatTiles";
 import { InsightsSection } from "./components/Insights/InsightsSection";
 import HeaderStat from "@/app/components/HeaderStat";
 import LoadError from "@/app/components/LoadError";
+import { StreakSkeleton, TodoBodySkeleton } from "./components/PageSkeleton";
 import type { TodoTask } from "@/types/Progress/progress";
 
-// To-do: one list for every task (non-negotiables and recurring tasks included), live progress and insights
-export default async function TodosPage() {
-  const data = await getTodosData();
-  const streak = data.stats?.streak ?? 0;
+// One load per request, shared by the streak in the header and the board below
+const load = cache(() => getTodosData());
+
+async function Streak() {
+  const streak = (await load()).stats?.streak ?? 0;
+  return <HeaderStat icon={<Flame />} value={`${streak} day streak`} hint={streak > 0 ? "Keep the momentum going" : "Finish today to start one"} />;
+}
+
+async function Body() {
+  const data = await load();
 
   // One list for every view; the same task can arrive from several of them
   const seen = new Set<string>();
@@ -28,13 +36,7 @@ export default async function TodosPage() {
   }
 
   return (
-    <div className={PAGE}>
-      <PageHeader
-        title="To-do"
-        subtitle="Every task in one place: one-offs, routines and non-negotiables."
-        aside={<HeaderStat icon={<Flame />} value={`${streak} day streak`} hint={streak > 0 ? "Keep the momentum going" : "Finish today to start one"} />}
-      />
-
+    <>
       {data.error && <LoadError what="tasks" error={data.error} />}
 
       {data.stats && <StatTiles stats={data.stats} />}
@@ -50,6 +52,27 @@ export default async function TodosPage() {
       </TasksProvider>
 
       {data.stats && <InsightsSection stats={data.stats} />}
+    </>
+  );
+}
+
+// To-do: one list for every task (non-negotiables and recurring tasks included), live progress and insights.
+// The header shows at once; the streak and the board stream in when the tasks are loaded.
+export default function TodosPage() {
+  return (
+    <div className={PAGE}>
+      <PageHeader
+        title="To-do"
+        subtitle="Every task in one place: one-offs, routines and non-negotiables."
+        aside={
+          <Suspense fallback={<StreakSkeleton />}>
+            <Streak />
+          </Suspense>
+        }
+      />
+      <Suspense fallback={<TodoBodySkeleton />}>
+        <Body />
+      </Suspense>
     </div>
   );
 }

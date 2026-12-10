@@ -18,6 +18,7 @@ import { Breakdowns, DailyReturns, EquityChart, MonthCompare, StatGrid, WeeklyRe
 import { ActiveFilters, FilterRow, LifetimeStrip, PeriodBar, PropertyFilters, TradeRangeFilter, type ActiveTag } from "./Filters";
 import { History } from "./History";
 import { TradeView } from "./TradeView";
+import { TradesSkeleton } from "./PageSkeleton";
 import type { Trade, TradeConfig, TradeLite, TradeWorkspace } from "@/types/trading";
 
 type Props = {
@@ -31,6 +32,11 @@ type Props = {
   /** Every workspace, for the switcher */
   workspaces: TradeWorkspace[];
   today: string;
+  /**
+   * Drawn before the trades have arrived (the page streams them): the header, workspace switcher
+   * and period bar work already; the numbers below are placeholders until the trades are in.
+   */
+  pending?: boolean;
 };
 
 const ICON = "grid size-9 place-items-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
@@ -55,7 +61,7 @@ function compareMonths(period: Period, lifetime: TradeLite[], today: string): { 
  * component for each workspace (keyed by its id), so filters, the open trade and every derived
  * number start fresh; nothing from the previous workspace can stay on screen.
  */
-export function TradingApp({ period, trades: serverTrades, lifetime, config, workspaces, today }: Props) {
+export function TradingApp({ period, trades: serverTrades, lifetime, config, workspaces, today, pending }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const modal = useModal();
@@ -190,7 +196,12 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, wor
       </div>
 
       <div className={cn("transition-opacity duration-200", switching && "pointer-events-none opacity-0")} aria-busy={switching || undefined} inert={switching || undefined}>
-        {lifetime.length === 0 ? (
+        {pending ? (
+          <div className="space-y-5">
+            <PeriodBar period={period} today={today} onGo={go} />
+            <TradesSkeleton />
+          </div>
+        ) : lifetime.length === 0 ? (
           <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
             <span className="grid size-12 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--trade-accent)_14%,transparent)] text-[var(--trade-accent)]">
               <CandlestickChart className="size-6" />
