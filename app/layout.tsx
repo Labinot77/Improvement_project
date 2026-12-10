@@ -13,7 +13,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { TabBar } from "./components/layout/TabBar";
-import { NoZoom, OfflineBanner, ServiceWorker } from "./components/layout/AppShell";
+import { NoContextMenu, NoZoom, OfflineBanner, ServiceWorker } from "./components/layout/AppShell";
 import { PullToRefresh } from "./components/layout/PullToRefresh";
 import { MOTION_SCRIPT } from "@/lib/motionScript";
 import { LAUNCH_SCRIPT } from "@/lib/launch";
@@ -113,6 +113,7 @@ export default async function RootLayout({
           <Toaster position="top-center" offset={{ top: "4.5rem" }} mobileOffset={{ top: "calc(env(safe-area-inset-top) + 0.5rem)", left: "12px", right: "12px" }} />
           <ServiceWorker />
           <NoZoom />
+          <NoContextMenu />
         </ThemeProvider>
       </body>
     </html>

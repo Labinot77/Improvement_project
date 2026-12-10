@@ -70,6 +70,27 @@ export function ServiceWorker() {
  * (Safari's gesture events, and any two-finger move). One-finger scrolling, taps, sliders
  * and drawer swipes are untouched. Does nothing on devices without touch.
  */
+/**
+ * No browser right-click menu (Back, Reload, Inspect…), so the app feels like a desktop app.
+ * It stays where it's useful: in text fields (paste, spelling), on selected text (copy),
+ * and inside anything marked data-native-menu. Long-press on phones is untouched.
+ * Developers can still open DevTools with F12 / Ctrl+Shift+I.
+ */
+export function NoContextMenu() {
+  useEffect(() => {
+    const onMenu = (e: MouseEvent) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (el?.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [data-native-menu]")) return;
+      const selected = window.getSelection();
+      if (selected && !selected.isCollapsed && selected.toString().trim()) return;
+      e.preventDefault();
+    };
+    document.addEventListener("contextmenu", onMenu);
+    return () => document.removeEventListener("contextmenu", onMenu);
+  }, []);
+  return null;
+}
+
 export function NoZoom() {
   useEffect(() => {
     if (!window.matchMedia("(pointer: coarse)").matches) return;
