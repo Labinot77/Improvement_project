@@ -1,5 +1,6 @@
 "use client";
 
+import { NavPending } from "./NavPending";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
@@ -38,6 +39,7 @@ export function TabBar() {
         <Link href={href} aria-current={active ? "page" : undefined} className={cn(TAB, active ? "text-brand" : "text-muted-foreground")}>
           <TabIcon active={active}>
             <Icon className="size-[22px]" strokeWidth={active ? 2.2 : 1.8} />
+            {!active && <NavPending variant="tab" />}
           </TabIcon>
           {title}
         </Link>

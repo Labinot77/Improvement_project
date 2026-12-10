@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRows } from "@/app/components/loading";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Bell, BellOff, CalendarDays, Check, CheckCheck, Clock, Settings2, Trash2, X } from "lucide-react";
@@ -57,7 +58,7 @@ const isMissed = (n: AppNotification) => n.status === "missed" || (n.status === 
 
 /** The notification centre: reminders that came due (missed ones marked), and what's coming up */
 export function NotificationCenter({ onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { state, markRead, dismiss } = useNotifications();
+  const { state, ready, markRead, dismiss } = useNotifications();
   const { open } = useModal();
   const router = useRouter();
   const items = state?.items ?? [];
@@ -112,9 +113,12 @@ export function NotificationCenter({ onOpenChange }: { open: boolean; onOpenChan
 
   return (
     <>
-      <ModalHeader icon={<Bell />} title="Notifications" subtitle={muted ? "Muted: reminders are kept here, without pop-ups or sounds." : unread.length ? `${unread.length} unread` : "You're all caught up."} />
+      <ModalHeader icon={<Bell />} title="Notifications" subtitle={!state ? (ready ? "Sign in to see your notifications." : "Loading…") : muted ? "Muted: reminders are kept here, without pop-ups or sounds." : unread.length ? `${unread.length} unread` : "You're all caught up."} />
       <ModalBody className="space-y-5">
-        {!state ? (
+        {!state && !ready ? (
+          // Not loaded yet: the shape of the list, not a wrong "sign in" message
+          <SkeletonRows count={4} lead="size-8 rounded-lg" className="divide-y-0" rowClassName="py-2.5" />
+        ) : !state ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Sign in to see your notifications.</p>
         ) : (
           <>

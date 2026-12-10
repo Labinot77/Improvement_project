@@ -19,21 +19,20 @@ export function RecipesBodySkeleton() {
           </div>
         </article>
 
-        {/* Weekly plan */}
-        <section className="rounded-xl border border-border bg-card p-6 lg:col-span-5">
+        {/* Weekly plan: the loaded card's size (its own height on phones, the row's beside the pick) */}
+        <section className="flex h-[192px] flex-col rounded-xl border border-border bg-card p-6 lg:col-span-5 lg:h-auto">
           <div className="flex items-start justify-between">
             <div>
               <h2 className="text-lg font-semibold">Weekly plan</h2>
-              <div className={`${pulse} mt-2.5 h-4 w-32 rounded-md`} />
+              <div className={`${pulse} mt-2 h-3.5 w-32 rounded-md`} />
             </div>
-            <Utensils className="size-6 text-brand" aria-hidden />
+            <Utensils className="size-4 text-muted-foreground" aria-hidden />
           </div>
-
-          <div className="mt-8 flex flex-col gap-4">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="flex items-center gap-4 rounded-xl bg-foreground/[0.045] p-4">
-                <div className={`${pulse} size-12 shrink-0 rounded-xl`} />
-                <div className={`${pulse} h-5 w-2/3 rounded-md`} />
+          <div className="mt-5 space-y-3.5 overflow-hidden">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="flex items-center gap-3">
+                <div className={`${pulse} h-3.5 w-8 rounded-md`} />
+                <div className={`${pulse} h-3.5 flex-1 rounded-md`} style={{ maxWidth: `${[62, 48, 70, 55, 40][i]}%` }} />
               </div>
             ))}
           </div>

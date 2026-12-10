@@ -1,19 +1,12 @@
-import { Skeleton } from "@/components/ui/skeleton";
 import { PAGE } from "@/constants/ui";
-import { StreakSkeleton, TodoBodySkeleton } from "./components/PageSkeleton";
+import { Loading } from "@/app/components/loading";
+import { TodoView } from "./components/TodoView";
 
-// Shown for the moment before the page arrives (the page then streams its own parts)
-export default function Loading() {
+// Shown the moment you open To-do: the same page the server then streams, with placeholders
+export default function TodoLoading() {
   return (
-    <div className={PAGE} aria-busy="true">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-2.5">
-          <Skeleton className="h-9 w-36" />
-          <Skeleton className="h-4 w-80 max-w-full" />
-        </div>
-        <StreakSkeleton />
-      </div>
-      <TodoBodySkeleton />
-    </div>
+    <Loading what="tasks" className={PAGE}>
+      <TodoView loading />
+    </Loading>
   );
 }

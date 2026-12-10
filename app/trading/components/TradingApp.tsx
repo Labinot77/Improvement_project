@@ -199,7 +199,7 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, wor
         {pending ? (
           <div className="space-y-5">
             <PeriodBar period={period} today={today} onGo={go} />
-            <TradesSkeleton />
+            <TradesSkeleton narrowed={period.kind !== "all"} />
           </div>
         ) : lifetime.length === 0 ? (
           <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
@@ -216,6 +216,8 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, wor
           <div className={cn("space-y-5 transition-opacity", navigating && "opacity-60")} aria-busy={navigating}>
             <PeriodBar period={period} today={today} onGo={go} />
 
+            {/* The numbers fade in under the header and periods, which were already on screen */}
+            <div className="reveal space-y-5">
             <FilterRow>
               <TradeRangeFilter range={range} onChange={setRange} last={lastSeq} />
               <PropertyFilters dims={filterDims} trades={trades} filters={filters} onChange={setFilters} />
@@ -264,6 +266,7 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, wor
                 <History trades={shown} config={config} onOpen={(t) => setViewId(t.id)} title={`${shown.length} trade${shown.length === 1 ? "" : "s"}${week ? ` · week ${week.index}` : ""} · ${label}`} />
               </>
             )}
+            </div>
           </div>
         )}
       </div>

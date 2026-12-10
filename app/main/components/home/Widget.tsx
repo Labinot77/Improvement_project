@@ -7,7 +7,6 @@ import { SPRING } from "@/lib/motion";
 import { ArrowUpRight } from "lucide-react";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { ITEM } from "./Stagger";
 
 const MotionCard = motion.create(Card);
 
@@ -22,16 +21,22 @@ type Props = {
   highlight?: boolean;
   className?: string;
   contentClassName?: string;
+  /**
+   * The card while its data is loading: same frame and title, `children` are placeholders.
+   * Loaded cards fade their content in (CSS `reveal`); the frame never animates, so swapping
+   * the placeholder card for the loaded one only changes what's inside.
+   */
+  placeholder?: boolean;
   children: ReactNode;
 };
 
 // Dashboard card: icon + title, an optional badge, and a link to the full section
-export function Widget({ title, href, linkLabel = "Open", icon, meta, highlight, className, contentClassName, children }: Props) {
+export function Widget({ title, href, linkLabel = "Open", icon, meta, highlight, className, contentClassName, placeholder, children }: Props) {
   return (
     <MotionCard
       highlight={highlight}
-      variants={ITEM}
-      // Entrance is driven by <StaggerGrid>; a small lift on hover
+      aria-busy={placeholder || undefined}
+      // A small lift on hover
       whileHover={{ y: -2 }}
       transition={SPRING}
       className={cn("group/widget hover:border-foreground/15", className)}
@@ -56,7 +61,7 @@ export function Widget({ title, href, linkLabel = "Open", icon, meta, highlight,
           </CardAction>
         )}
       </CardHeader>
-      <CardContent className={cn("pb-5 sm:pb-6", contentClassName)}>{children}</CardContent>
+      <CardContent className={cn("pb-5 sm:pb-6", !placeholder && "reveal", contentClassName)}>{children}</CardContent>
     </MotionCard>
   );
 }

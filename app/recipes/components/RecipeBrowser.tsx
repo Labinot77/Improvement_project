@@ -159,9 +159,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
           </ul>
         ) : (
           <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mt-4 flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-14 text-center"
+            className="reveal mt-4 flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-14 text-center"
           >
             <p className="text-lg text-foreground/80">
               {q.trim() ? `Nothing matches “${q.trim()}”` : recipes.length ? "No recipes in this category yet" : "No recipes yet"}

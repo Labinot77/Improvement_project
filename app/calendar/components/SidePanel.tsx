@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, Sparkles } from "lucide-react";
@@ -86,10 +87,29 @@ type Props = {
   onPick: (date: string) => void;
   onOpenDay: (date: string) => void;
   onManageOccasions: () => void;
+  /** The calendar's items haven't arrived yet: placeholder rows instead of "nothing planned" */
+  pending?: boolean;
 };
 
+/** Rows shaped like MiniItem, while the calendar loads */
+function MiniPlaceholders({ count }: { count: number }) {
+  return (
+    <ul className="mt-2 space-y-0.5" aria-hidden>
+      {Array.from({ length: count }, (_, i) => (
+        <li key={i} className="flex items-center gap-2.5 px-1.5 py-1.5">
+          <Skeleton className="h-7 w-[3px] shrink-0 rounded-full" />
+          <span className="flex-1 space-y-1.5">
+            <Skeleton className="h-3.5" style={{ width: `${[70, 55, 64, 48, 60, 52][i % 6]}%` }} />
+            <Skeleton className="h-2.5 w-16" />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Desktop side panel: jump to a date, today's focus, what's coming up, and the category legend. */
-export function SidePanel({ date, today, visible, onToggle, onOnly, onPick, onOpenDay, onManageOccasions }: Props) {
+export function SidePanel({ date, today, visible, onToggle, onOnly, onPick, onOpenDay, onManageOccasions, pending }: Props) {
   const { byDate, data } = useCalendar();
   const todayItems = (byDate.get(today) ?? []).filter((i) => visible.has(i.kind) && i.kind !== "habit" && i.kind !== "occasion");
   // Focus: today's open tasks, high priority and timed ones first
@@ -121,7 +141,9 @@ export function SidePanel({ date, today, visible, onToggle, onOnly, onPick, onOp
         <h2 id="focus-title" className="flex items-center gap-1.5 text-sm font-semibold">
           <Sparkles className="size-3.5 text-brand" /> Today&apos;s focus
         </h2>
-        {focus.length ? (
+        {pending ? (
+          <MiniPlaceholders count={2} />
+        ) : focus.length ? (
           <ul className="mt-2 space-y-0.5">
             {focus.map((i) => (
               <MiniItem key={i.key} item={i} onOpen={() => onOpenDay(today)} />
@@ -136,7 +158,9 @@ export function SidePanel({ date, today, visible, onToggle, onOnly, onPick, onOp
         <h2 id="upcoming-title" className="text-sm font-semibold">
           Coming up
         </h2>
-        {upcoming.length ? (
+        {pending ? (
+          <MiniPlaceholders count={6} />
+        ) : upcoming.length ? (
           <ul className="mt-2 space-y-0.5">
             {upcoming.map((i) => (
               <MiniItem key={i.key} item={i} showDate onOpen={() => onOpenDay(i.date)} />

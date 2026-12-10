@@ -1,83 +1,14 @@
-import { Suspense } from "react";
-import PageHeader from "@/app/components/PageHeader";
-import { getSleepEntries } from "@/app/sleep/store/main";
-import { formatDuration, recentNights, sleepStats, usualTimes } from "@/app/sleep/data/main";
-import { TARGET_HOURS } from "@/constants/sleep/main";
-import { CARD } from "@/constants/ui";
-import { today } from "@/lib/mics/date";
-import { LastNight } from "./components/LastNight";
-import { RecentNights } from "./components/RecentNights";
-import { SleepChart } from "./components/SleepChart";
 import { PAGE } from "@/constants/ui";
-import LoadError from "@/app/components/LoadError";
-import { SleepBodySkeleton } from "./components/PageSkeleton";
+import { Fresh } from "@/app/components/loading/Fresh";
+import { SleepView } from "./components/SleepView";
 
 // Sleep page: log last night, a few numbers, a week/month chart and the history.
 // The header shows at once; the rest streams in when the nights are loaded.
 export default function SleepPage() {
   return (
     <div className={PAGE}>
-      <PageHeader title="Sleep" subtitle="Log each night and keep an eye on the rhythm." />
-      <Suspense fallback={<SleepBodySkeleton />}>
-        <Body />
-      </Suspense>
+      <SleepView />
+      <Fresh />
     </div>
-  );
-}
-
-async function Body() {
-  const { entries, error } = await getSleepEntries(30);
-  const s = sleepStats(entries);
-  const usual = usualTimes(entries);
-  const lastNight = entries.find((e) => e.date === today()) ?? null;
-
-  const stats = [
-    {
-      label: "7-day average",
-      value: s.nightsThisWeek ? formatDuration(s.weekAvg) : "—",
-      hint: s.nightsThisWeek ? `${s.nightsThisWeek} of 7 nights logged` : "No nights this week",
-    },
-    {
-      label: "Usual sleep",
-      value: s.avgBedtime ? (
-        <>
-          {s.avgBedtime} <span className="whitespace-nowrap"><span className="text-muted-foreground/75">→</span> {s.avgWake}</span>
-        </>
-      ) : (
-        "—"
-      ),
-      hint: "Average bed and wake time",
-    },
-    {
-      label: `${TARGET_HOURS}h or more`,
-      value: s.recentCount ? `${s.onTarget} / ${s.recentCount}` : "—",
-      hint: "Nights on target, last two weeks",
-    },
-  ];
-
-  return (
-    <>
-      {error && <LoadError what="nights" error={error} />}
-
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-        <div className="space-y-6">
-          <LastNight entry={lastNight} usual={usual} />
-
-          <div className={`${CARD} grid grid-cols-3 divide-x divide-border`}>
-        {stats.map((st) => (
-          <div key={st.label} className="p-4 sm:p-6">
-            <p className="text-xs text-muted-foreground sm:text-sm">{st.label}</p>
-            <p className="mt-1 text-lg font-semibold leading-tight tabular-nums sm:text-2xl">{st.value}</p>
-            <p className="mt-1 hidden text-xs text-muted-foreground/75 sm:block">{st.hint}</p>
-          </div>
-        ))}
-          </div>
-
-          <SleepChart entries={entries} />
-        </div>
-
-        <RecentNights nights={recentNights(entries)} usual={usual} />
-      </div>
-    </>
   );
 }

@@ -7,6 +7,7 @@ import { getActiveWorkspace, getConfig, getTradeLites, getTrades } from "@/app/t
 import { mondayOf, parsePeriod, periodDates, type Period, type PeriodParams } from "@/app/trading/data/period";
 import { TradingApp } from "./components/TradingApp";
 import { TradingPageSkeleton } from "./components/PageSkeleton";
+import { Fresh } from "@/app/components/loading/Fresh";
 
 export const metadata = { title: "Trading Journal · Life Tracker" };
 
@@ -69,6 +70,7 @@ export default async function TradingPage({ searchParams }: { searchParams: Prom
       <Suspense fallback={<TradingPageSkeleton />}>
         <Workspace period={period} today={today} from={from} to={to} />
       </Suspense>
+      <Fresh />
     </div>
   );
 }

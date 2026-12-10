@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
-import { stagger } from "@/lib/motion";
 import { Activity, CheckCheck, Info, Trophy, TrendingDown, TrendingUp, CalendarRange } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CARD } from "@/constants/progress/template";
@@ -43,11 +42,9 @@ type TileProps = {
 function Tile({ icon, tint, label, value, unit, foot, hint, index }: TileProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={stagger(index)}
       whileHover={{ y: -3 }}
-      className={`${CARD} flex flex-col gap-4 rounded-xl p-5 transition-colors hover:border-border`}
+      data-index={index}
+      className={`${CARD} reveal flex flex-col gap-4 rounded-xl p-5 transition-colors hover:border-border`}
     >
       <div className="flex items-center justify-between">
         <span className={`grid size-9 place-items-center rounded-xl ${tint}`}>{icon}</span>

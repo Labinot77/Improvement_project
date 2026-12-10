@@ -1,16 +1,12 @@
-import { Skeleton } from "@/components/ui/skeleton";
 import { PAGE } from "@/constants/ui";
-import { SleepBodySkeleton } from "./components/PageSkeleton";
+import { Loading } from "@/app/components/loading";
+import { SleepView } from "./components/SleepView";
 
-// Shown for the moment before the page arrives (the page then streams its own parts)
-export default function Loading() {
+// Shown the moment you open Sleep: the same page the server then streams, with placeholders
+export default function SleepLoading() {
   return (
-    <div className={PAGE} aria-busy="true">
-      <div className="space-y-2.5">
-        <Skeleton className="h-9 w-32" />
-        <Skeleton className="h-4 w-72 max-w-full" />
-      </div>
-      <SleepBodySkeleton />
-    </div>
+    <Loading what="sleep" className={PAGE}>
+      <SleepView loading />
+    </Loading>
   );
 }

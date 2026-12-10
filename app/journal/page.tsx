@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import ListSkeleton from "@/app/components/ListSkeleton";
+import { JournalHero, JournalHeroPlaceholder } from "./components/Hero";
 import LoadError from "@/app/components/LoadError";
+import { Fresh } from "@/app/components/loading/Fresh";
 import { isFilter } from "@/constants/journal";
 import { getEntries } from "./store/main";
 import { JournalBrowser } from "./components/JournalBrowser";
@@ -20,13 +22,19 @@ async function Entries({ initial }: { initial: { filter: ReturnType<typeof filte
 
 const filterOf = (v?: string) => (isFilter(v) ? v : "all");
 
-// Journal list; the hero lives in the layout so it isn't re-fetched here
+// Journal: header (today's prompt, week, mood) and the entries, each streaming in behind its placeholder
 export default async function JournalPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
   const initial = { filter: filterOf(sp.filter), q: (sp.q ?? "").slice(0, 80), page: Math.max(1, Number(sp.page) || 1) };
   return (
-    <Suspense fallback={<ListSkeleton />}>
-      <Entries initial={initial} />
-    </Suspense>
+    <>
+      <Suspense fallback={<JournalHeroPlaceholder />}>
+        <JournalHero />
+      </Suspense>
+      <Suspense fallback={<ListSkeleton />}>
+        <Entries initial={initial} />
+      </Suspense>
+      <Fresh />
+    </>
   );
 }

@@ -21,7 +21,7 @@ export function ItemChip({ item, past, className, showMeta }: { item: CalendarIt
     return (
       <div
         title={`${OCCASION_META[item.occasion ?? "other"].label}: ${item.title}${item.meta ? ` · ${item.meta}` : ""}`}
-        className={cn("flex min-w-0 items-center gap-1 rounded-md px-1.5 py-[3px] text-xs font-medium leading-tight", past && "opacity-60", className)}
+        className={cn("reveal flex min-w-0 items-center gap-1 rounded-md px-1.5 py-[3px] text-xs font-medium leading-tight", past && "opacity-60", className)}
         style={{ background: `color-mix(in oklab, ${color} 16%, transparent)`, boxShadow: `inset 2px 0 0 ${color}` }}
       >
         <span className="shrink-0 text-[11px] leading-none" aria-hidden>
@@ -39,7 +39,7 @@ export function ItemChip({ item, past, className, showMeta }: { item: CalendarIt
       data-movable={draggable || undefined}
       title={`${KIND_META[item.kind].label}: ${item.title}${item.start ? ` · ${item.start}` : ""}`}
       className={cn(
-        "group/chip flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-[3px] text-xs leading-tight transition-colors",
+        "reveal group/chip flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-[3px] text-xs leading-tight transition-colors",
         // Timed and multi-day tasks get a soft tint so they read as scheduled blocks
         item.kind === "task" && (item.start || item.span) && !item.done ? "bg-[color-mix(in_oklab,var(--cal-task)_14%,transparent)]" : "hover:bg-muted",
         item.span === "middle" || item.span === "end" ? "rounded-l-none" : "",

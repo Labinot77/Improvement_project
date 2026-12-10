@@ -14,6 +14,7 @@ import { ThemeProvider } from "@/providers/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { TabBar } from "./components/layout/TabBar";
 import { NoContextMenu, NoZoom, OfflineBanner, ServiceWorker } from "./components/layout/AppShell";
+import { NavProgress } from "./components/layout/NavProgress";
 import { PullToRefresh } from "./components/layout/PullToRefresh";
 import { MOTION_SCRIPT } from "@/lib/motionScript";
 import { LAUNCH_SCRIPT } from "@/lib/launch";
@@ -114,6 +115,7 @@ export default async function RootLayout({
           <ServiceWorker />
           <NoZoom />
           <NoContextMenu />
+          <NavProgress />
         </ThemeProvider>
       </body>
     </html>

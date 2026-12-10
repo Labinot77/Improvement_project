@@ -65,8 +65,6 @@ export function ActivityHeatmap({ days, selected, onSelect }: Props) {
                         type="button"
                         aria-label={`${d.date}: ${d.done} of ${d.total} done`}
                         onClick={() => onSelect(d.date)}
-                        initial={{ opacity: 0, scale: 0.4 }}
-                        animate={{ opacity: 1, scale: 1 }}
                         whileHover={{ scale: 1.35 }}
                         transition={FADE}
                         className={`size-3.5 rounded-[4px] sm:size-4 ${

@@ -7,6 +7,7 @@ import { RecipeBrowser } from "@/app/recipes/components/RecipeBrowser";
 import PageHeader from "@/app/components/PageHeader";
 import { CARD, PAGE } from "@/constants/ui";
 import { RecipesBodySkeleton } from "./components/PageSkeleton";
+import { Fresh } from "@/app/components/loading/Fresh";
 
 const PLAN_ROWS = 5;
 
@@ -34,6 +35,7 @@ export default async function RecipesPage({
       <Suspense fallback={<RecipesBodySkeleton />}>
         <Body initial={initial} />
       </Suspense>
+      <Fresh />
     </main>
   );
 }
@@ -53,7 +55,7 @@ async function Body({ initial }: { initial: Initial }) {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <div className="reveal grid grid-cols-1 gap-5 lg:grid-cols-12">
         {featured && (
           <article className="group relative isolate flex min-h-[20rem] flex-col justify-between overflow-hidden rounded-xl border border-border p-6 text-white sm:p-8 lg:col-span-7">
             <div
@@ -115,7 +117,9 @@ async function Body({ initial }: { initial: Initial }) {
         </section>
       </div>
 
-      <RecipeBrowser recipes={rest} initial={initial} />
+      <div className="reveal">
+        <RecipeBrowser recipes={rest} initial={initial} />
+      </div>
     </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { PREVIEW_CARD_HEIGHT } from "@/constants/ui";
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
 import { FADE } from "@/lib/motion";
@@ -31,13 +32,15 @@ type Props = {
 };
 
 /** Card height: fixed for every card in a list */
-export const PREVIEW_CARD_HEIGHT = "h-[17.5rem]";
+
 
 export function PreviewCard({ header, title, lead, body, empty, footer, onOpen, label }: Props) {
   // Lines of body text that fit under what's above it (the card's height is fixed)
   const lines = title ? (lead ? 3 : 4) : lead ? 6 : 7;
   return (
-    <motion.li layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={FADE} className="flex">
+    // Appears with the shared CSS reveal (also before the app's JavaScript has loaded); Motion
+    // only slides cards to their new place when filters change
+    <motion.li layout="position" transition={FADE} className="reveal flex">
       <button
         type="button"
         onClick={onOpen}

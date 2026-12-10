@@ -1,43 +1,13 @@
-import { Skeleton } from "@/components/ui/skeleton";
 import { PAGE } from "@/constants/ui";
+import { Loading } from "@/app/components/loading";
+import { Overview } from "./components/home/Overview";
 
-// Mirrors the dashboard grid so nothing jumps when it loads
-const card = "rounded-xl border border-border bg-card";
-
-export default function Loading() {
+// Shown the moment you open the Overview: the same page the server then streams, with every
+// card as a placeholder, so the page taking over changes nothing on screen
+export default function OverviewLoading() {
   return (
-    <div className={PAGE} aria-busy="true">
-      <span className="sr-only" role="status">
-        Loading your overview…
-      </span>
-      <div className="space-y-2.5">
-        <Skeleton className="h-4 w-36" />
-        <Skeleton className="h-9 w-72 max-w-full" />
-        <Skeleton className="h-6 w-80 max-w-full" />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12 xl:gap-5" aria-hidden>
-        <div className={`${card} space-y-4 p-6 md:col-span-6 xl:col-span-5 xl:row-span-2`}>
-          <Skeleton className="h-5 w-24" />
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-2 w-full rounded-full" />
-          {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className="h-6 w-full" />
-          ))}
-        </div>
-        {["md:col-span-6 lg:col-span-3 xl:col-span-4", "md:col-span-3 xl:col-span-3", "md:col-span-3 xl:col-span-4", "md:col-span-3 xl:col-span-3"].map((span, i) => (
-          <div key={i} className={`${card} space-y-4 p-6 ${span}`}>
-            <Skeleton className="h-5 w-28" />
-            <Skeleton className="h-24 w-full" />
-          </div>
-        ))}
-        {["md:col-span-6 xl:col-span-5", "md:col-span-3 xl:col-span-4", "md:col-span-3 xl:col-span-3"].map((span, i) => (
-          <div key={i} className={`${card} space-y-4 p-6 ${span}`}>
-            <Skeleton className="h-5 w-24" />
-            <Skeleton className="h-28 w-full" />
-          </div>
-        ))}
-      </div>
-    </div>
+    <Loading what="your overview" className={PAGE}>
+      <Overview loading />
+    </Loading>
   );
 }

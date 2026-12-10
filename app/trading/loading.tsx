@@ -1,11 +1,12 @@
 import { PAGE } from "@/constants/ui";
+import { Loading } from "@/app/components/loading";
 import { TradingPageSkeleton } from "./components/PageSkeleton";
 
-// Shown for the moment before the page arrives (the page then streams its own parts)
-export default function Loading() {
+// Shown the moment you open Trading: the same placeholder the page shows until the workspace is known
+export default function TradingLoading() {
   return (
-    <div className={PAGE}>
+    <Loading what="trades" className={PAGE}>
       <TradingPageSkeleton />
-    </div>
+    </Loading>
   );
 }

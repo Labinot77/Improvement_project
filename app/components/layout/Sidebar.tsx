@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/sidebar";
 import { useModal } from "@/providers/Modalprovider";
 import { BrandMark } from "@/app/components/BrandMark";
+import { NavPending } from "./NavPending";
 
 // Item styling shared by nav links and the settings link. The active background
 // is a Motion element (below) that slides between items.
@@ -36,6 +37,7 @@ function NavLink({ title, href, icon: Icon, active }: { title: string; href: str
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={active} tooltip={title} className={ITEM}>
         <Link href={href} aria-current={active ? "page" : undefined}>
+          {!active && <NavPending variant="sidebar" />}
           {active && (
             <motion.span
               layoutId="nav-active"

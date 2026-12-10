@@ -12,3 +12,13 @@ export async function LessonsHero() {
     </>
   );
 }
+
+/** The hero before the totals arrive (the layout's fallback): the same header and prompt */
+export function LessonsHeroPlaceholder() {
+  return (
+    <>
+      <LessonsHeader />
+      <ReflectionPrompt totalLessons={null} categoryCount={null} />
+    </>
+  );
+}

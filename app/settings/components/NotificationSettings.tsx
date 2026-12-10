@@ -1,5 +1,7 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonText } from "@/app/components/loading";
 import { useState, type ReactNode } from "react";
 import { Bell, BellOff, BellRing, Loader2, Send } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -14,10 +16,22 @@ import { useNotifications } from "@/app/components/notifications/NotificationsPr
  * the notification centre); unmuting doesn't replay old ones.
  */
 export function NotificationSettings() {
-  const { state, support, permission, deviceOn, updateSettings, enableDevice, disableDevice, sendTest } = useNotifications();
+  const { state, ready, support, permission, deviceOn, updateSettings, enableDevice, disableDevice, sendTest } = useNotifications();
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
 
+  // Not loaded yet: the settings' rows as placeholders, not a wrong "sign in" message
+  if (!state && !ready)
+    return (
+      <div className={cn(CARD, "divide-y divide-border")} aria-busy="true">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex items-center justify-between gap-6 px-6 py-5">
+            <SkeletonText lines={2} className="max-w-sm flex-1" />
+            <Skeleton className="h-6 w-11 shrink-0 rounded-full" />
+          </div>
+        ))}
+      </div>
+    );
   if (!state) return <div className={cn(CARD, "px-6 py-5 text-sm text-muted-foreground")}>Sign in to set up notifications.</div>;
   const s = state.settings;
 

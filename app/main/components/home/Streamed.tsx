@@ -1,8 +1,9 @@
 import "server-only";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { AlertCircle } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonChart } from "@/app/components/loading";
 import { cn } from "@/lib/utils";
+import { CARD } from "@/constants/ui";
 import { CONNECTION_DAYS } from "@/constants/main/overview";
 import { getUser } from "@/lib/user/getUser_server";
 import {
@@ -28,43 +29,15 @@ import { WeekdayScore } from "../WeekdayScore";
 import { Connections } from "../Connections";
 
 /*
- * The Overview, streamed. The page itself renders at once (greeting, quick actions, the grid);
- * every card below is its own server component that waits only for its own data, inside a
- * <Suspense> whose fallback is a skeleton of the same size. Cards appear one by one as their
- * data arrives, with the dashboard's usual fade-up. Loaders are cached per request
- * (store/main.ts), so cards that need the same data share one query.
- *
- * A card whose data fails shows that in place; the rest of the page is unaffected.
+ * The Overview's cards, each a server component that waits only for its own data (laid out and
+ * wrapped in Suspense by Overview.tsx; placeholders in Placeholders.tsx). Loaders are cached per
+ * request (store/main.ts), so cards that need the same data share one query. A card whose data
+ * fails shows that in place; the rest of the page is unaffected.
  */
-
-const CARD = "rounded-xl border border-border bg-card";
-
-/** A card-sized placeholder. `lines` roughly follows what the real card shows. */
-export function CardSkeleton({ className, tall, body = "h-24" }: { className?: string; tall?: boolean; body?: string }) {
-  return (
-    <div className={cn(CARD, "space-y-4 p-6", className)} aria-hidden>
-      <div className="flex items-center gap-3">
-        <Skeleton className="size-8 rounded-lg" />
-        <Skeleton className="h-5 w-28" />
-      </div>
-      {tall ? (
-        <>
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-2 w-full rounded-full" />
-          {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className="h-6 w-full" />
-          ))}
-        </>
-      ) : (
-        <Skeleton className={cn("w-full", body)} />
-      )}
-    </div>
-  );
-}
 
 function CardError({ className, what, message }: { className?: string; what: string; message: string }) {
   return (
-    <div role="alert" className={cn(CARD, "flex items-start gap-3 p-6 text-sm", className)}>
+    <div role="alert" className={cn(CARD, "reveal flex items-start gap-3 p-6 text-sm", className)}>
       <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
       <div>
         <p className="font-medium">{what} couldn&apos;t load</p>
@@ -72,11 +45,6 @@ function CardError({ className, what, message }: { className?: string; what: str
       </div>
     </div>
   );
-}
-
-/** One streamed card: its skeleton until `children` (an async component) is ready */
-export function Stream({ fallback, children }: { fallback: ReactNode; children: ReactNode }) {
-  return <Suspense fallback={fallback}>{children}</Suspense>;
 }
 
 /* ── Greeting: shows straight away; your name fills in when the session is read ── */
@@ -158,9 +126,16 @@ async function InsightsData() {
     </Insights>
   );
 }
+export function InsightsPlaceholder() {
+  return (
+    <Insights>
+      <SkeletonChart height={260} />
+    </Insights>
+  );
+}
 export function StreamedInsights() {
   return (
-    <Suspense fallback={<Skeleton className="h-[74px] w-full rounded-xl" />}>
+    <Suspense fallback={<InsightsPlaceholder />}>
       <InsightsData />
     </Suspense>
   );

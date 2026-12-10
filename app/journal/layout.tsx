@@ -1,16 +1,8 @@
-import { Suspense, type ReactNode } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { JournalHero } from "./components/Hero";
+import type { ReactNode } from "react";
 import { PAGE } from "@/constants/ui";
 
-// Journal shell: the hero stays mounted; the list (with its own filters and search) is the page
+// Journal shell. The header lives in the page (not here), so opening Journal starts at the
+// top: Next.js scrolls a newly loaded page into view, which skipped a header kept in the layout.
 export default function JournalLayout({ children }: { children: ReactNode }) {
-  return (
-    <main className={PAGE}>
-      <Suspense fallback={<Skeleton className="h-[28rem] rounded-xl" />}>
-        <JournalHero />
-      </Suspense>
-      {children}
-    </main>
-  );
+  return <main className={PAGE}>{children}</main>;
 }

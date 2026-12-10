@@ -5,6 +5,7 @@ import { getCalendarData } from "@/app/calendar/store/main";
 import { emptyCalendar, rangeFor } from "@/app/calendar/data/main";
 import { today as todayISO } from "@/lib/mics/date";
 import { CalendarApp } from "./components/CalendarApp";
+import { Fresh } from "@/app/components/loading/Fresh";
 
 export const metadata = { title: "Calendar · Life Tracker" };
 
@@ -30,6 +31,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       <Suspense fallback={<CalendarApp data={emptyCalendar(from, to)} pending {...shown} openOnLoad={false} />}>
         <Loaded from={from} to={to} {...shown} />
       </Suspense>
+      <Fresh />
     </div>
   );
 }

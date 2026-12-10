@@ -4,12 +4,13 @@ import { ChevronRight } from "lucide-react";
 import { KIND_META, OCCASION_META } from "@/constants/calendar";
 import { habitProgress, longDate, shift } from "@/app/calendar/data/main";
 import { cn } from "@/lib/utils";
+import { SkeletonRows } from "@/app/components/loading";
 import type { CalendarKind } from "@/types/calendar";
 import { useCalendar } from "./useCalendarStore";
 import { HabitBadge } from "./HabitBadge";
 
 /** Phones only: what's on the selected day, below the month grid. Tap to open the full day. */
-export function DayPeek({ date, today, visible, onOpenDay }: { date: string; today: string; visible: Set<CalendarKind>; onOpenDay: (d: string) => void }) {
+export function DayPeek({ date, today, visible, onOpenDay, pending }: { date: string; today: string; visible: Set<CalendarKind>; onOpenDay: (d: string) => void; /** items still loading: placeholder rows */ pending?: boolean }) {
   const { byDate } = useCalendar();
   const items = (byDate.get(date) ?? []).filter((i) => visible.has(i.kind) && i.kind !== "habit");
   const habits = visible.has("habit") ? habitProgress(byDate.get(date)) : { done: 0, total: 0 };
@@ -26,7 +27,11 @@ export function DayPeek({ date, today, visible, onOpenDay }: { date: string; tod
           Open day <ChevronRight className="size-3.5" />
         </span>
       </button>
-      {items.length ? (
+      {pending ? (
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card" aria-hidden>
+          <SkeletonRows count={2} lead="h-7 w-1 rounded-full" trail={false} rowClassName="min-h-12 px-3.5 py-2" />
+        </div>
+      ) : items.length ? (
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-card">
           {items.slice(0, 6).map((it) => (
             <li key={it.key}>

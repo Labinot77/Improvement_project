@@ -120,7 +120,7 @@ export default function ProgressTracker() {
         <AnimatePresence>{burst > 0 && complete && <Celebration key={burst} />}</AnimatePresence>
       </motion.div>
 
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" initial={false}>
         <motion.p
           key={message}
           initial={{ opacity: 0, y: 5 }}

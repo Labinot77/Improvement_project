@@ -8,3 +8,6 @@ export const GRID_STROKE = "var(--border)";
 export const PAGE = "w-full space-y-6 px-4 py-6 sm:space-y-7 sm:px-6 sm:py-7 lg:px-8 2xl:px-10";
 /** Long-form reading column inside a fluid page (journal entries, lesson text) */
 export const READING = "max-w-[72ch]";
+
+/** Journal and lesson cards are all this tall (their text is clamped); list placeholders use it too */
+export const PREVIEW_CARD_HEIGHT = "h-[17.5rem]";

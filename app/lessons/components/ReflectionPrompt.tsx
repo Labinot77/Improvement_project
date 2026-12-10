@@ -1,16 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
-import { motion } from "motion/react";
-import { SPRING_SOFT } from "@/lib/motion";
 import { today } from "@/lib/mics/date";
 import { REFLECTION_PROMPTS } from "@/app/lessons/constants/Reflection_promps";
-import { fadeUp } from "@/constants/animations";
 import { LessonStats } from "./LessonStats";
 
 interface ReflectionPromptProps {
-  totalLessons: number;
-  categoryCount: number;
+  /** null while loading (the lesson totals show placeholders; the prompt itself is ready) */
+  totalLessons: number | null;
+  categoryCount: number | null;
 }
 
 export function ReflectionPrompt({
@@ -29,19 +27,10 @@ export function ReflectionPrompt({
   }, []);
 
   return (
-    <motion.section
-      variants={fadeUp}
-      initial="hidden"
-      animate="show"
+    <section
       className="flex flex-col justify-between gap-6 rounded-xl border border-border bg-card p-6 sm:p-8 md:flex-row md:items-center"
     >
-      <motion.div
-        variants={fadeUp}
-        initial="hidden"
-        animate="show"
-        transition={SPRING_SOFT}
-        className="max-w-2xl"
-      >
+      <div className="max-w-2xl">
         <p className="text-xs font-medium text-brand">
           Reflection prompt
         </p>
@@ -53,9 +42,9 @@ export function ReflectionPrompt({
         <p className="mt-3 text-muted-foreground">
           Turn experience into something you can return to.
         </p>
-      </motion.div>
+      </div>
 
         <LessonStats totalLessons={totalLessons} categoryCount={categoryCount} />
-    </motion.section>
+    </section>
   );
 }

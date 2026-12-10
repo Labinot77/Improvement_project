@@ -1,16 +1,8 @@
-import { Suspense, type ReactNode } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { LessonsHero } from "./components/Hero";
+import type { ReactNode } from "react";
 import { PAGE } from "@/constants/ui";
 
-// Lessons shell: the hero stays mounted; the list (with its own filters and search) is the page
+// Lessons shell. The header lives in the page (not here), so opening Lessons starts at the
+// top: Next.js scrolls a newly loaded page into view, which skipped a header kept in the layout.
 export default function LessonsLayout({ children }: { children: ReactNode }) {
-  return (
-    <main className={PAGE}>
-      <Suspense fallback={<Skeleton className="h-72 rounded-xl" />}>
-        <LessonsHero />
-      </Suspense>
-      {children}
-    </main>
-  );
+  return <main className={PAGE}>{children}</main>;
 }

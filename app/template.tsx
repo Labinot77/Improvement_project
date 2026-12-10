@@ -1,19 +1,6 @@
-"use client";
-
-import { useEffect } from "react";
-import { motion } from "motion/react";
-import { FADE } from "@/lib/motion";
-import { appStarted, markAppStarted } from "@/lib/appStarted";
-
-// Pages cross-fade in when you switch sections (template.tsx re-mounts on every navigation).
-// Opacity only, so switching sections doesn't move anything, and the skeleton -> content swap is soft.
+// Switching sections: the page area fades in quickly (template.tsx re-mounts on every
+// navigation). CSS, not JavaScript, so a page that streams in from the server is visible
+// before the app has loaded; opacity only, so nothing moves. Instant with reduced motion.
 export default function Template({ children }: { children: React.ReactNode }) {
-  // The first page (straight from the server) shows as it arrives; later pages fade in
-  const first = !appStarted();
-  useEffect(markAppStarted, []);
-  return (
-    <motion.div initial={first ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={FADE}>
-      {children}
-    </motion.div>
-  );
+  return <div className="page-enter">{children}</div>;
 }

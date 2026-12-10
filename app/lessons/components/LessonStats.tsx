@@ -1,13 +1,15 @@
 "use client"
 
-import { motion } from "motion/react"; 
-import { SPRING_SOFT, stagger } from "@/lib/motion";
-import { fadeUp } from "@/constants/animations";
+import { Skeleton } from "@/components/ui/skeleton";
+
 
 interface LessonStatsProps {
-  totalLessons: number;
-  categoryCount: number;
+  /** null while loading: placeholders in the same spot */
+  totalLessons: number | null;
+  categoryCount: number | null;
 }
+
+const Num = ({ n }: { n: number | null }) => (n == null ? <Skeleton className="my-1 h-7 w-10" /> : <span className="reveal block">{n}</span>);
 
 export function LessonStats({
   totalLessons,
@@ -15,31 +17,21 @@ export function LessonStats({
 }: LessonStatsProps) {
   return (
      <div className="flex shrink-0 items-center gap-6 self-start rounded-xl bg-foreground/[0.04] px-6 py-5 md:self-auto">
-    <motion.div
-      variants={fadeUp}
-      initial="hidden"
-      animate="show"
-      transition={SPRING_SOFT}
-    >
-      <p className="text-3xl font-semibold tabular-nums">
-        {totalLessons}
-      </p>
+    <div>
+      <div className="text-3xl font-semibold tabular-nums">
+        <Num n={totalLessons} />
+      </div>
       <p className="text-sm text-muted-foreground">Lessons</p>
-    </motion.div>
+    </div>
 
     <div className="h-10 w-px bg-foreground/10" />
 
-    <motion.div
-      variants={fadeUp}
-      initial="hidden"
-      animate="show"
-      transition={stagger(1)}
-    >
-      <p className="text-3xl font-semibold tabular-nums">
-        {categoryCount}
-      </p>
+    <div>
+      <div className="text-3xl font-semibold tabular-nums">
+        <Num n={categoryCount} />
+      </div>
       <p className="text-sm text-muted-foreground">Categories</p>
-    </motion.div>
+    </div>
   </div>
   );
 }

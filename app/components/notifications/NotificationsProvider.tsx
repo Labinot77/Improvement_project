@@ -35,6 +35,8 @@ import type { AppNotification, NotificationSettings, NotificationState } from "@
 
 type Ctx = {
   state: NotificationState | null;
+  /** The first sync has finished: until then `state` is null because it hasn't loaded, not because you're signed out */
+  ready: boolean;
   unread: number;
   support: PushSupport;
   permission: Permission;
@@ -98,6 +100,7 @@ async function claimToShow(ids: string[]): Promise<string[]> {
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [state, setState] = useState<NotificationState | null>(null);
+  const [ready, setReady] = useState(false);
   const support = useSyncExternalStore(staticStore, getSupport, () => NO_SUPPORT);
   const perm = useSyncExternalStore(watchPermission, readPermission, () => "unsupported" as Permission);
   // Re-read the permission after asking (not every browser reports the change)
@@ -163,7 +166,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
           setState(null);
         }
       }
-    })().finally(() => (syncing.current = null));
+    })().finally(() => {
+      syncing.current = null;
+      setReady(true);
+    });
     return syncing.current;
   }, [deliver]);
 
@@ -289,8 +295,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const value = useMemo<Ctx>(
-    () => ({ state, unread: state?.unread ?? 0, support, permission: perm, deviceOn, refresh, markRead, dismiss, updateSettings, enableDevice, disableDevice, sendTest }),
-    [state, support, perm, deviceOn, refresh, markRead, dismiss, updateSettings, enableDevice, disableDevice, sendTest],
+    () => ({ state, ready, unread: state?.unread ?? 0, support, permission: perm, deviceOn, refresh, markRead, dismiss, updateSettings, enableDevice, disableDevice, sendTest }),
+    [state, ready, support, perm, deviceOn, refresh, markRead, dismiss, updateSettings, enableDevice, disableDevice, sendTest],
   );
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 }
