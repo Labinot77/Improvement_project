@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { subDays } from "date-fns";
 import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/user/getUser_server";
@@ -25,17 +26,33 @@ async function getLessonDates(days: number): Promise<string[]> {
 }
 
 // Everything the overview needs, fetched in parallel
-export async function getOverviewData() {
-  const [todos, activity, sleep, lessonDates, latestEntry, recentLessons, recipes] = await Promise.all([
-    getTodosData(),
-    getActivities(CONNECTION_DAYS),
-    getSleepEntries(CONNECTION_DAYS),
-    getLessonDates(CONNECTION_DAYS),
-    getLatestEntry().catch(() => null),
-    getRecentLessons(3).catch(() => []),
-    getRecipes().catch(() => []),
-  ]);
+/*
+ * The Overview streams: each card loads its own part (below) and shows as soon as it arrives.
+ * Every loader is wrapped in React's cache(), so within one page load a query runs once however
+ * many cards need it (the day score and the insights reuse what the cards already loaded).
+ */
+export const loadTodos = cache(() => getTodosData());
+export const loadActivities = cache(() => getActivities(CONNECTION_DAYS));
+export const loadSleep = cache(() => getSleepEntries(CONNECTION_DAYS));
+export const loadLessonDates = cache(() => getLessonDates(CONNECTION_DAYS));
+export const loadLatestEntry = cache(() => getLatestEntry().catch(() => null));
+export const loadRecentLessons = cache(() => getRecentLessons(3).catch(() => []));
+export const loadRecentRecipes = cache(async () => {
+  const recipes = await getRecipes().catch(() => []);
+  return [...recipes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
+});
 
+/** Everything, for what draws on every area (day score, insights) */
+export const getOverviewData = cache(async () => {
+  const [todos, activity, sleep, lessonDates, latestEntry, recentLessons, recentRecipes] = await Promise.all([
+    loadTodos(),
+    loadActivities(),
+    loadSleep(),
+    loadLessonDates(),
+    loadLatestEntry(),
+    loadRecentLessons(),
+    loadRecentRecipes(),
+  ]);
   return {
     taskDays: todos.stats?.days ?? [],
     todayTasks: todos.todayTasks,
@@ -43,11 +60,11 @@ export async function getOverviewData() {
     upcoming: todos.upcoming,
     latestEntry,
     recentLessons,
-    recentRecipes: [...recipes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4),
+    recentRecipes,
     streak: todos.stats?.streak ?? 0,
     activities: activity.activities,
     sleep: sleep.entries,
     lessonDates,
     error: todos.error ?? activity.error ?? sleep.error,
   };
-}
+});

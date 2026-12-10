@@ -77,7 +77,8 @@ export function Greeting({ name }: { name?: string }) {
     <header>
       <div className="min-w-0">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground" suppressHydrationWarning>
+          {/* min-h keeps the line's height before the date is known, so nothing below moves */}
+          <p className="min-h-5 text-sm text-muted-foreground" suppressHydrationWarning>
             {date?.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) ?? " "}
           </p>
           {/* Phones have no top bar: the bell sits up here */}

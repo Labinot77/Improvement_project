@@ -1,86 +1,77 @@
-import { AlertCircle } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { getOverviewData } from "@/app/main/store/main";
-import { getUser } from "@/lib/user/getUser_server";
-import { CONNECTION_DAYS } from "@/constants/main/overview";
 import { PAGE } from "@/constants/ui";
-import {
-  buildDays,
-  coachNotes,
-  findConnections,
-  pillarCards,
-  pillarTrend,
-  scoreSummary,
-  weekdayScores,
-  weeklyBalance,
-} from "@/app/main/data/main";
-import { Greeting } from "./components/home/Greeting";
 import { QuickActions } from "./components/home/QuickActions";
-import { TodayCard } from "./components/home/TodayCard";
-import { ActivityWidget, JournalWidget, LessonWidget, MustDoWidget, RecipesWidget, ScoreWidget, SleepWidget } from "./components/home/Widgets";
-import { Insights } from "./components/home/Insights";
 import { StaggerGrid } from "./components/home/Stagger";
-import { PillarCards } from "./components/PillarCards";
-import { OverviewBoard } from "./components/OverviewBoard";
-import { CoachNotes } from "./components/CoachNotes";
-import { BalanceRadar } from "./components/BalanceRadar";
-import { PillarTrend } from "./components/PillarTrend";
-import { WeekdayScore } from "./components/WeekdayScore";
-import { Connections } from "./components/Connections";
+import {
+  ActivityCardData,
+  CardSkeleton,
+  JournalCardData,
+  LessonsCardData,
+  MustDoCardData,
+  RecipesCardData,
+  ScoreCardData,
+  SleepCardData,
+  Stream,
+  StreamedGreeting,
+  StreamedInsights,
+  TodayCardData,
+} from "./components/home/Streamed";
 
-// Overview: your day at a glance, one card per area, deeper insights one click away
-export default async function OverviewPage() {
-  const [data, user] = await Promise.all([getOverviewData(), getUser()]);
-  const score = scoreSummary(data);
-  const long = buildDays(data, CONNECTION_DAYS);
-  const name = user?.user_metadata?.user_name as string | undefined;
+// Overview: your day at a glance, one card per area, deeper insights one click away.
+// Nothing here waits: the page shows at once and each card streams in when its data is ready
+// (see components/home/Streamed.tsx).
+export default function OverviewPage() {
+  /*
+    Phones: one column in priority order (today, activity, sleep, journal, then the rest).
+    12 columns on wide screens (fluid: cards grow with the window):
+    Today (5, two rows tall) | Sleep (4)           | Activity (3)
+                             | Non-negotiables (4) | Day score (3)
+    Recipes (5)              | Journal (4)         | Lessons (3)
+  */
+  const at = {
+    today: "max-md:order-1 md:col-span-6 xl:col-span-5 xl:row-span-2",
+    sleep: "max-md:order-3 md:col-span-6 lg:col-span-3 xl:col-span-4",
+    activity: "max-md:order-2 md:col-span-3 xl:col-span-3",
+    mustDo: "max-md:order-5 md:col-span-3 lg:col-span-3 xl:col-span-4",
+    score: "max-md:order-6 md:col-span-3 xl:col-span-3",
+    recipes: "max-md:order-7 md:col-span-6 xl:col-span-5",
+    journal: "max-md:order-4 md:col-span-3 xl:col-span-4",
+    lessons: "max-md:order-8 md:col-span-3 xl:col-span-3",
+  };
 
   return (
     <div className={PAGE}>
-      <Greeting name={name} />
+      <StreamedGreeting />
       <QuickActions />
 
-      {data.error && (
-        <Alert variant="destructive">
-          <AlertCircle />
-          <AlertTitle>Some data couldn&apos;t load</AlertTitle>
-          <AlertDescription>{data.error}</AlertDescription>
-        </Alert>
-      )}
-
-      {/*
-        Phones: one column in priority order (today, activity, sleep, journal, then the rest).
-        12 columns on wide screens (fluid: cards grow with the window):
-        Today (5, two rows tall) | Sleep (4)           | Activity (3)
-                                 | Non-negotiables (4) | Day score (3)
-        Recipes (5)              | Journal (4)         | Lessons (3)
-      */}
       <StaggerGrid className="grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12 xl:gap-5">
-        <TodayCard tasks={data.todayTasks} upcoming={data.upcoming} className="max-md:order-1 md:col-span-6 xl:col-span-5 xl:row-span-2" />
-        <SleepWidget entries={data.sleep} className="max-md:order-3 md:col-span-6 lg:col-span-3 xl:col-span-4" />
-        <ActivityWidget activities={data.activities} className="max-md:order-2 md:col-span-3 xl:col-span-3" />
-        <MustDoWidget tasks={data.todayTasks.filter((t) => t.nonNegotiable)} week={data.mustWeek} className="max-md:order-5 md:col-span-3 lg:col-span-3 xl:col-span-4" />
-        <ScoreWidget score={score.today.score} weekAvg={score.weekAvg} className="max-md:order-6 md:col-span-3 xl:col-span-3" />
-
-        <RecipesWidget recipes={data.recentRecipes} className="max-md:order-7 md:col-span-6 xl:col-span-5" />
-        <JournalWidget entry={data.latestEntry} className="max-md:order-4 md:col-span-3 xl:col-span-4" />
-        <LessonWidget lessons={data.recentLessons} className="max-md:order-8 md:col-span-3 xl:col-span-3" />
+        <Stream fallback={<CardSkeleton tall className={at.today} />}>
+          <TodayCardData className={at.today} />
+        </Stream>
+        <Stream fallback={<CardSkeleton className={at.sleep} />}>
+          <SleepCardData className={at.sleep} />
+        </Stream>
+        <Stream fallback={<CardSkeleton className={at.activity} />}>
+          <ActivityCardData className={at.activity} />
+        </Stream>
+        <Stream fallback={<CardSkeleton className={at.mustDo} />}>
+          <MustDoCardData className={at.mustDo} />
+        </Stream>
+        <Stream fallback={<CardSkeleton className={at.score} />}>
+          <ScoreCardData className={at.score} />
+        </Stream>
+        <Stream fallback={<CardSkeleton className={at.recipes} body="h-28" />}>
+          <RecipesCardData className={at.recipes} />
+        </Stream>
+        <Stream fallback={<CardSkeleton className={at.journal} body="h-28" />}>
+          <JournalCardData className={at.journal} />
+        </Stream>
+        <Stream fallback={<CardSkeleton className={at.lessons} body="h-28" />}>
+          <LessonsCardData className={at.lessons} />
+        </Stream>
       </StaggerGrid>
 
       {/* Secondary: the full analysis, collapsed by default */}
-      <Insights>
-        <PillarCards cards={pillarCards(score.days)} />
-        <OverviewBoard days={score.days} avg={score.avg} />
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-          <CoachNotes notes={coachNotes(data)} />
-          <PillarTrend rows={pillarTrend(score.days)} />
-        </div>
-        <div className="grid gap-5 md:grid-cols-2">
-          <BalanceRadar rows={weeklyBalance(score.days)} />
-          <WeekdayScore rows={weekdayScores(long)} />
-        </div>
-        <Connections items={findConnections(data)} />
-      </Insights>
+      <StreamedInsights />
     </div>
   );
 }
