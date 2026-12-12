@@ -10,7 +10,7 @@ import { useModal } from "@/providers/Modalprovider";
 import { daysOfWeek, monthsBetween, tradeStats, weeksOfMonth, type WeekRow } from "@/app/trading/data/stats";
 import { NO_RANGE, applyFilters, breakdownDimensions, filterDimensions, inRange, rangeActive, rangeLabel, seqSpan, type NumberRange, type TradeFilters } from "@/app/trading/data/filters";
 import { containsDay, mondayOf, periodDates, periodLabel, periodQuery, type Period } from "@/app/trading/data/period";
-import { removeTrade, switchWorkspace } from "@/app/trading/actions/main";
+import { deleteTrades, removeTrade, switchWorkspace, type BulkDeleteResult } from "@/app/trading/actions/main";
 import { useShareTradeConfig, useShareWorkspaces } from "./useTradeConfig";
 import { WorkspaceSwitcher } from "./Workspaces";
 import { cn } from "@/lib/utils";
@@ -67,7 +67,20 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, wor
   const modal = useModal();
   const [navigating, startNav] = useTransition();
   const [, startDelete] = useTransition();
-  const [loaded, removeLocal] = useOptimistic(serverTrades, (list: Trade[], id: string) => list.filter((t) => t.id !== id));
+  // Deleted trades leave the page at once; if the server refuses, they come back when it answers
+  const [loaded, removeLocal] = useOptimistic(serverTrades, (list: Trade[], ids: string | string[]) => {
+    const gone = new Set(typeof ids === "string" ? [ids] : ids);
+    return list.filter((t) => !gone.has(t.id));
+  });
+
+  /** Delete several trades (bulk action): gone from the page at once, then deleted on the server */
+  const deleteMany = (ids: string[]) =>
+    new Promise<BulkDeleteResult>((resolve) =>
+      startDelete(async () => {
+        removeLocal(ids);
+        resolve(await deleteTrades(config.workspace.id, ids).catch(() => ({ error: "Couldn't reach the server. Check your connection and try again." })));
+      }),
+    );
   const [filters, setFilters] = useState<TradeFilters>({});
   const [range, setRange] = useState<NumberRange>(NO_RANGE);
   const [week, setWeek] = useState<WeekRow | null>(null);
@@ -263,7 +276,7 @@ export function TradingApp({ period, trades: serverTrades, lifetime, config, wor
                   {period.kind === "month" && <MonthCompare rows={months} current={period.month} onPick={(m) => m && go({ kind: "month", month: m })} title="Last 12 months" />}
                 </div>
 
-                <History trades={shown} config={config} onOpen={(t) => setViewId(t.id)} title={`${shown.length} trade${shown.length === 1 ? "" : "s"}${week ? ` · week ${week.index}` : ""} · ${label}`} />
+                <History trades={shown} config={config} onOpen={(t) => setViewId(t.id)} onDeleteMany={deleteMany} title={`${shown.length} trade${shown.length === 1 ? "" : "s"}${week ? ` · week ${week.index}` : ""} · ${label}`} />
               </>
             )}
             </div>

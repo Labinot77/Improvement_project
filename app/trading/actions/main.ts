@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { OPTION_COLOR_KEYS, WORKSPACE_COOKIE } from "@/constants/trading";
 import * as store from "@/app/trading/store/main";
 import { csvName, planImport, tradesToCsv } from "@/app/trading/data/csv";
+import { buildExport, exportFileName, type ExportFormat } from "@/app/trading/data/export";
 import { today as todayISO } from "@/lib/mics/date";
 import type { FormSection, Outcome, TradeConfig, TradeInput } from "@/types/trading";
 
@@ -103,6 +104,64 @@ export async function saveTrade(id: string | null, input: TradeInput, workspaceI
 export async function removeTrade(id: string): Promise<Result> {
   if (!UUID.test(id)) return { error: "That trade can't be deleted." };
   return run(() => store.deleteTrade(id), "Couldn't delete.");
+}
+
+/* -------------------------------- Bulk actions -------------------------------- */
+
+/** Most trades one bulk action takes at once (a workspace holds far fewer) */
+const BULK_MAX = 5000;
+
+/** The ids sent from the page: real trade ids, no repeats, within the limit; otherwise null */
+function cleanIds(ids: unknown): string[] | null {
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > BULK_MAX) return null;
+  if (!ids.every((id) => typeof id === "string" && UUID.test(id))) return null;
+  return [...new Set(ids as string[])];
+}
+
+export type ExportResult = { error?: string; filename?: string; content?: string; count?: number; missing?: number };
+
+/**
+ * The selected trades as a CSV or JSON file, built from the database records (not from what the
+ * page shows). Only your trades in this workspace are read; ids that aren't (or no longer exist)
+ * are left out and counted in `missing`. Nothing is changed.
+ */
+export async function exportTrades(workspaceId: string, ids: string[], options: { format: ExportFormat; fields: string[]; day: string }): Promise<ExportResult> {
+  if (!UUID.test(workspaceId)) return { error: "Unknown workspace." };
+  const list = cleanIds(ids);
+  if (!list) return { error: `Select between 1 and ${BULK_MAX} trades.` };
+  const format: ExportFormat = options?.format === "json" ? "json" : "csv";
+  const fields = Array.isArray(options?.fields) ? options.fields.filter((f): f is string => typeof f === "string" && /^[a-z0-9_]{1,80}$/.test(f)).slice(0, 300) : [];
+  const day = typeof options?.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(options.day) ? options.day : todayISO();
+  try {
+    const workspace = await store.getWorkspace(workspaceId);
+    const [trades, config] = await Promise.all([store.getTradesByIds(workspaceId, list), store.getConfig(workspace)]);
+    if (!trades.length) return { error: "None of the selected trades exist any more." };
+    const content = buildExport({ trades, workspace, categories: config.categories, options: config.options, fields, format, now: new Date().toISOString() });
+    return { filename: exportFileName(workspace, format, day), content, count: trades.length, missing: list.length - trades.length };
+  } catch (err) {
+    return { error: message(err, "Couldn't create the export.") };
+  }
+}
+
+export type BulkDeleteResult = { error?: string; deleted?: string[]; notFound?: number; failed?: { count: number; reason: string }[] };
+
+/**
+ * Delete the selected trades: only yours, only in this workspace. Batches that fail are reported
+ * (with their reason) while the rest still go through; ids that weren't found are counted, not
+ * treated as errors. Stats, charts and the calendar refresh afterwards.
+ */
+export async function deleteTrades(workspaceId: string, ids: string[]): Promise<BulkDeleteResult> {
+  if (!UUID.test(workspaceId)) return { error: "Unknown workspace." };
+  const list = cleanIds(ids);
+  if (!list) return { error: `Select between 1 and ${BULK_MAX} trades.` };
+  try {
+    await store.getWorkspace(workspaceId); // must be yours
+    const r = await store.deleteTrades(workspaceId, list);
+    if (r.deleted.length) refresh();
+    return { deleted: r.deleted, notFound: r.notFound.length, failed: r.failed.map((f) => ({ count: f.ids.length, reason: f.reason })) };
+  } catch (err) {
+    return { error: message(err, "Couldn't delete the trades.") };
+  }
 }
 
 export async function renumberTrades(workspaceId: string): Promise<Result> {

@@ -1,5 +1,7 @@
 "use client";
 
+import { ExportTrades } from "@/app/trading/components/ExportTrades";
+import type { TradeCategory } from "@/types/trading";
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { LoginModal } from "@/app/components/dashboard/modal/login";
@@ -61,6 +63,7 @@ export type ModalProps = {
     confirmLabel?: string;
     cancelLabel?: string;
     destructive?: boolean;
+    loadingLabel?: string;
   };
   progress_create: { date?: string; task?: TodoTask; start?: string; nonNegotiable?: boolean; repeat?: RepeatPreset; scope?: "occurrence" | "series" };
   task_delete: { task: TodoTask; onConfirm: (scope: DeleteScope) => void };
@@ -91,6 +94,7 @@ export type ModalProps = {
   occasion_form: { occasion?: Occasion; date?: string };
   trade_form: Omit<TradeFormProps, "open" | "onOpenChange">;
   trade_options: Record<string, never>;
+  trade_export: { workspace: { id: string; name: string }; ids: string[]; categories: TradeCategory[] };
   trade_category: { categoryId: string };
   trade_category_new: Record<string, never>;
   workspace_form: { workspace?: TradeWorkspace };
@@ -151,6 +155,8 @@ function renderModal(entry: Entry, base: any) {
       return <OccasionModal {...base} {...entry.props} />;
     case "trade_form":
       return <TradeForm {...base} {...entry.props} />;
+    case "trade_export":
+      return <ExportTrades {...base} {...entry.props} />;
     case "trade_options":
       return <OptionsDrawer {...base} {...entry.props} />;
     case "trade_category":
@@ -202,6 +208,7 @@ const SIZE: Partial<Record<ModalName, ModalSize>> = {
   journal_preview: "lg",
   journal_form: "xl",
   trade_options: "lg",
+  trade_export: "md",
   trade_category: "lg",
   quick_create: "sm",
   more_menu: "sm",

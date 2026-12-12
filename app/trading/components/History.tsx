@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { format, parseISO } from "date-fns";
-import { Check, ChevronDown, Columns3, ExternalLink, LayoutGrid, RotateCcw, StickyNote } from "lucide-react";
+import { Check, ChevronDown, Columns3, ExternalLink, LayoutGrid, Minus, RotateCcw, StickyNote } from "lucide-react";
+import { BulkBar } from "./BulkBar";
+import { useModal } from "@/providers/Modalprovider";
+import type { BulkDeleteResult } from "@/app/trading/actions/main";
 import { ChartViewer, tradeCharts } from "./ChartViewer";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CARD } from "@/constants/ui";
@@ -80,10 +83,14 @@ function OptionCell({ t, categoryId, config }: { t: Trade; categoryId: string; c
 
 const RIGHT = new Set(["seq", "result", "exp", "sl"]);
 
-// While the table scrolls sideways (only if you pinned more than fits), # and Date stay in place
+/** The selection checkbox column (px) */
+const SELECT_COL = 40;
+
+// While the table scrolls sideways (only if you pinned more than fits), the checkbox, # and Date stay in place
 function sticky(id: string, bg: string) {
-  if (id === "seq") return cn("sticky left-0 z-10", bg);
-  if (id === "date") return cn("sticky left-14 z-10 shadow-[1px_0_0_var(--border)]", bg);
+  if (id === "select") return cn("sticky left-0 z-10", bg);
+  if (id === "seq") return cn("sticky left-10 z-10", bg);
+  if (id === "date") return cn("sticky left-[96px] z-10 shadow-[1px_0_0_var(--border)]", bg);
   return null;
 }
 
@@ -170,14 +177,123 @@ function ColumnsMenu({ cols, prefs, onChange, visible, noRoom, width }: { cols: 
 
 const Muted = ({ v }: { v: string | null | undefined }) => (v ? <>{v}</> : <span className="text-muted-foreground/50">—</span>);
 
+/** Selection checkbox: checked, part ("mixed": some of the rows shown) or empty */
+function Tick({ state, label, onToggle, className }: { state: boolean | "mixed"; label: string; onToggle: (e: React.MouseEvent) => void; className?: string }) {
+  const on = state !== false;
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={state}
+      aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle(e);
+      }}
+      onKeyDown={(e) => e.stopPropagation()}
+      className={cn("grid place-items-center rounded-[5px] border transition-[background-color,border-color,transform] duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--trade-accent)]/50", on ? "border-transparent bg-[var(--trade-accent)] text-white" : "border-muted-foreground/40 bg-card hover:border-foreground/60", className)}
+    >
+      {state === "mixed" ? <Minus className="size-3" strokeWidth={3} /> : on ? <Check className="size-3" strokeWidth={3} /> : null}
+    </button>
+  );
+}
+
 /** Every trade in the period, newest first. Table on wide screens, cards on phones. */
-export function History({ trades, config, onOpen, title }: { trades: Trade[]; config: TradeConfig; onOpen: (t: Trade) => void; title: string }) {
+export function History({
+  trades,
+  config,
+  onOpen,
+  onDeleteMany,
+  title,
+}: {
+  trades: Trade[];
+  config: TradeConfig;
+  onOpen: (t: Trade) => void;
+  /** Bulk delete (the page removes them at once, then the server deletes them) */
+  onDeleteMany: (ids: string[]) => Promise<BulkDeleteResult>;
+  title: string;
+}) {
   // One column per category: active ones, plus archived ones that these trades still use
   const used = new Set(trades.flatMap((t) => t.optionIds));
   const columns = config.categories.filter((c) => !c.archived || config.options.some((o) => o.categoryId === c.id && used.has(o.id)));
   const [shown, setShown] = useState(STEP);
-  const rows = [...trades].sort(byTime).reverse();
+  const rows = useMemo(() => [...trades].sort(byTime).reverse(), [trades]);
   const visible = rows.slice(0, shown);
+
+  /*
+   * Selection, by trade id (never by row position, so it survives "Show more" and any reordering).
+   * It follows your filters: only trades in this list (this workspace, this period, these filters)
+   * count as selected, so a trade a filter hides is never exported or deleted; the next change to
+   * the selection drops hidden ones for good. Switching workspace starts a new, empty selection
+   * (the whole page is rebuilt for the other workspace).
+   */
+  const modal = useModal();
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [busy, setBusy] = useState(false);
+  const lastToggled = useRef<number | null>(null);
+  const inList = useMemo(() => new Set(rows.map((t) => t.id)), [rows]);
+  const selected = rows.filter((t) => picked.has(t.id)).map((t) => t.id);
+  const change = useCallback((fn: (next: Set<string>) => void) => setPicked((prev) => {
+    const next = new Set([...prev].filter((id) => inList.has(id)));
+    fn(next);
+    return next;
+  }), [inList]);
+  const clear = useCallback(() => setPicked(new Set()), []);
+
+  /** One row; Shift+click selects the whole range from the last row you clicked */
+  function toggleRow(t: Trade, index: number, shift: boolean) {
+    const on = !picked.has(t.id);
+    change((next) => {
+      const from = shift && lastToggled.current != null ? Math.min(lastToggled.current, index) : index;
+      const to = shift && lastToggled.current != null ? Math.max(lastToggled.current, index) : index;
+      for (const r of visible.slice(from, to + 1)) {
+        if (on) next.add(r.id);
+        else next.delete(r.id);
+      }
+    });
+    lastToggled.current = index;
+  }
+  const shownSelected = visible.filter((t) => picked.has(t.id)).length;
+  const headState: boolean | "mixed" = shownSelected === 0 ? false : shownSelected === visible.length ? true : "mixed";
+  /** Header box: all the rows on screen, or none of them */
+  const toggleShown = () =>
+    change((next) => {
+      for (const t of visible) {
+        if (headState === true) next.delete(t.id);
+        else next.add(t.id);
+      }
+    });
+  /** Every trade your filters show, also those not on screen yet ("Show more") */
+  const selectAll = () => change((next) => rows.forEach((t) => next.add(t.id)));
+
+  function exportSelected() {
+    modal.open("trade_export", { workspace: { id: config.workspace.id, name: config.workspace.name }, ids: selected, categories: config.categories });
+  }
+
+  function deleteSelected() {
+    const ids = selected;
+    const n = ids.length;
+    const what = `${n} trade${n === 1 ? "" : "s"}`;
+    modal.open("confirm", {
+      title: `Delete ${what}?`,
+      description: `${n === 1 ? "The selected trade" : `All ${n} selected trades`} in ${config.workspace.name} will be deleted, with their properties and notes. Stats, charts and the calendar update straight away. This can't be undone; export them first if you might want them back.`,
+      confirmLabel: `Delete ${what}`,
+      loadingLabel: "Deleting…",
+      destructive: true,
+      onConfirm: async () => {
+        setBusy(true);
+        const r = await onDeleteMany(ids);
+        setBusy(false);
+        if (r.error) throw new Error(`Nothing was deleted: ${r.error}`);
+        const gone = new Set(r.deleted ?? []);
+        // Deleted ones leave the selection; anything that failed stays selected, ready to try again
+        setPicked((prev) => new Set([...prev].filter((id) => !gone.has(id))));
+        const failed = (r.failed ?? []).reduce((sum, f) => sum + f.count, 0);
+        if (failed && !gone.size) throw new Error(`Couldn't delete ${failed === 1 ? "the trade" : `the ${failed} trades`} (${r.failed![0].reason}). Nothing was changed; try again.`);
+        if (failed) throw new Error(`${gone.size} deleted, but ${failed} couldn't be (${r.failed![0].reason}). They're still selected: try again.`);
+      },
+    });
+  }
   // Phone cards: the first few single-choice categories on one line, the first multi-choice one below
   const singles = columns.filter((c) => !c.multi).slice(0, 3);
   const multis = columns.filter((c) => c.multi).slice(0, 1);
@@ -194,8 +310,8 @@ export function History({ trades, config, onOpen, title }: { trades: Trade[]; co
   }, [rows.length]);
   const [prefs, savePrefs] = useColumnPrefs();
   const cols = tableColumns(config, used);
-  const fit = fitColumns(cols, prefs, width ?? 1000);
-  const overflowing = width != null && fit.width > width; // only when you've pinned more than fits
+  const fit = fitColumns(cols, prefs, (width ?? 1000) - SELECT_COL);
+  const overflowing = width != null && fit.width + SELECT_COL > width; // only when you've pinned more than fits
 
   return (
     <section className={cn(CARD, "overflow-hidden")}>
@@ -213,8 +329,9 @@ export function History({ trades, config, onOpen, title }: { trades: Trade[]; co
         <>
           {/* Wide screens: the spreadsheet, tidied. Columns fit the width (see tableColumns.ts). */}
           <div ref={box} className="mt-3 overflow-x-auto overscroll-x-contain max-lg:hidden">
-            <table className="w-full table-fixed text-sm" style={{ minWidth: fit.width }}>
+            <table className="w-full table-fixed text-sm" style={{ minWidth: fit.width + SELECT_COL }}>
               <colgroup>
+                <col style={{ width: SELECT_COL }} />
                 {fit.visible.map((c) => (
                   <col key={c.id} style={c.categoryId ? undefined : { width: c.width }} />
                 ))}
@@ -222,8 +339,11 @@ export function History({ trades, config, onOpen, title }: { trades: Trade[]; co
               </colgroup>
               <thead>
                 <tr className="border-y border-border bg-muted/40 text-left text-2xs font-medium text-muted-foreground">
+                  <th className={cn("py-2 pl-5", overflowing && "sticky left-0 z-10 bg-muted")}>
+                    <Tick state={headState} label={headState === true ? "Unselect the trades shown" : `Select the ${visible.length} trades shown`} onToggle={toggleShown} className="size-4" />
+                  </th>
                   {fit.visible.map((c) => (
-                    <th key={c.id} className={cn("truncate whitespace-nowrap px-3 py-2 font-medium", c.id === "seq" && "pl-6", RIGHT.has(c.id) && "text-right", overflowing && sticky(c.id, "bg-muted"))} title={c.label}>
+                    <th key={c.id} className={cn("truncate whitespace-nowrap px-3 py-2 font-medium", c.id === "seq" && "pl-2", RIGHT.has(c.id) && "text-right", overflowing && sticky(c.id, "bg-muted"))} title={c.label}>
                       {c.label}
                     </th>
                   ))}
@@ -231,25 +351,37 @@ export function History({ trades, config, onOpen, title }: { trades: Trade[]; co
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {visible.map((t) => (
-                  <tr key={t.id} onClick={() => onOpen(t)} className="group cursor-pointer transition-colors hover:bg-muted/40" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onOpen(t)}>
+                {visible.map((t, i) => {
+                  const on = picked.has(t.id);
+                  return (
+                  <tr key={t.id} onClick={() => onOpen(t)} aria-selected={on} className={cn("group cursor-pointer transition-colors", on ? "bg-[color-mix(in_oklab,var(--trade-accent)_8%,transparent)] hover:bg-[color-mix(in_oklab,var(--trade-accent)_12%,transparent)]" : "hover:bg-muted/40")} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onOpen(t)}>
+                    <td className={cn("py-2.5 pl-5", overflowing && sticky("select", on ? "bg-card" : "bg-card group-hover:bg-muted"))}>
+                      <Tick state={on} label={`Select trade #${t.seq}`} onToggle={(e) => toggleRow(t, i, e.shiftKey)} className="size-4" />
+                    </td>
                     {fit.visible.map((c) => (
-                      <td key={c.id} className={cn("overflow-hidden whitespace-nowrap px-3 py-2.5", c.id === "seq" && "pl-6", RIGHT.has(c.id) && "text-right", overflowing && sticky(c.id, "bg-card group-hover:bg-muted"))}>
+                      <td key={c.id} className={cn("overflow-hidden whitespace-nowrap px-3 py-2.5", c.id === "seq" && "pl-2", RIGHT.has(c.id) && "text-right", overflowing && sticky(c.id, "bg-card group-hover:bg-muted"))}>
                         <Cell c={c} t={t} config={config} />
                       </td>
                     ))}
                     <td className="pr-6 text-muted-foreground">{t.notes && <StickyNote className="size-3.5" aria-label="Has notes" />}</td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           {/* Phones / tablets: one card per trade */}
           <ul className="mt-3 divide-y divide-border border-t border-border lg:hidden">
-            {visible.map((t) => (
-              <li key={t.id}>
-                <button type="button" onClick={() => onOpen(t)} className="flex w-full items-start gap-3 px-5 py-3 text-left transition-colors active:bg-muted/60">
+            {visible.map((t, i) => {
+              const on = picked.has(t.id);
+              return (
+              <li key={t.id} data-selected={on || undefined} className={cn("flex items-stretch transition-colors", on && "bg-[color-mix(in_oklab,var(--trade-accent)_8%,transparent)]")}>
+                {/* A full-height tap target for selecting; once something is selected, tapping a trade selects it too */}
+                <span className="grid w-12 shrink-0 place-items-center pl-2">
+                  <Tick state={on} label={`Select trade #${t.seq}`} onToggle={() => toggleRow(t, i, false)} className="size-5" />
+                </span>
+                <button type="button" onClick={() => (selected.length ? toggleRow(t, i, false) : onOpen(t))} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-1 pr-5 text-left transition-colors active:bg-muted/60">
                   <OutcomeBadge outcome={t.outcome} className="mt-0.5" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
@@ -273,8 +405,11 @@ export function History({ trades, config, onOpen, title }: { trades: Trade[]; co
                   </span>
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
+
+          <BulkBar count={selected.length} total={rows.length} workspace={config.workspace.name} busy={busy} onSelectAll={selectAll} onExport={exportSelected} onDelete={deleteSelected} onClear={clear} />
 
           {rows.length > shown && (
             <div className="border-t border-border p-3 text-center">

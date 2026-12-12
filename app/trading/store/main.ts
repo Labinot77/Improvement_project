@@ -241,6 +241,45 @@ export async function deleteTrade(id: string) {
   if (error) fail(error);
 }
 
+/* ------------------------------- Bulk actions ------------------------------- */
+
+// Ids per request: keeps each request's address short (a uuid filter is ~37 characters per id)
+const ID_CHUNK = 150;
+const chunks = <T,>(list: T[], size = ID_CHUNK) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));
+
+/**
+ * The full records of these trades, read fresh from the database: yours, in this workspace only.
+ * Ids that aren't (another workspace, someone else's, deleted meanwhile) simply aren't returned.
+ */
+export async function getTradesByIds(workspaceId: string, ids: string[]): Promise<Trade[]> {
+  const { user, supabase } = await client();
+  const out: Trade[] = [];
+  for (const part of chunks(ids)) {
+    const { data, error } = await supabase.from("trades").select(COLUMNS).eq("user_id", user.id).eq("workspace_id", workspaceId).in("id", part);
+    if (error) fail(error);
+    out.push(...(data as unknown as Row[]).map(toTrade));
+  }
+  return out;
+}
+
+/**
+ * Delete these trades: only yours, only in this workspace (anything else is left alone and
+ * reported as not found). Their property links go with them (cascade). Done in batches; a batch
+ * that fails is reported with its reason and the others still go ahead.
+ */
+export async function deleteTrades(workspaceId: string, ids: string[]): Promise<{ deleted: string[]; notFound: string[]; failed: { ids: string[]; reason: string }[] }> {
+  const { user, supabase } = await client();
+  const deleted: string[] = [];
+  const failed: { ids: string[]; reason: string }[] = [];
+  for (const part of chunks(ids)) {
+    const { data, error } = await supabase.from("trades").delete().eq("user_id", user.id).eq("workspace_id", workspaceId).in("id", part).select("id");
+    if (error) failed.push({ ids: part, reason: error.message });
+    else deleted.push(...(data as { id: string }[]).map((r) => r.id));
+  }
+  const done = new Set([...deleted, ...failed.flatMap((f) => f.ids)]);
+  return { deleted, notFound: ids.filter((id) => !done.has(id)), failed };
+}
+
 /** Number a workspace's trades again in date order (#1 = oldest). Returns how many numbers changed. */
 export async function renumberTrades(workspaceId: string): Promise<number> {
   const { supabase } = await client();
