@@ -81,13 +81,16 @@ export async function upsertEntry(id: string | null, values: JournalFormValues) 
   } = await supabase.auth.getUser();
   if (!user) throw new Error("You need to be signed in.");
 
+  // Only the form's own fields (never whatever else the request carried)
+  const row = { date: values.date, mood: values.mood, prompt: values.prompt, content: values.content };
   if (id) {
-    const { error } = await supabase.from("journal_entries").update(values).eq("id", id);
+    const { data, error } = await supabase.from("journal_entries").update(row).eq("id", id).eq("user_id", user.id).select("id");
     if (error) throw new Error(friendly(error));
+    if (!data?.length) throw new Error("That entry no longer exists.");
   } else {
     const { error } = await supabase
       .from("journal_entries")
-      .insert({ ...values, user_id: user.id });
+      .insert({ ...row, user_id: user.id });
     if (error) throw new Error(friendly(error));
   }
 }
@@ -95,7 +98,11 @@ export async function upsertEntry(id: string | null, values: JournalFormValues) 
 // Delete an entry
 export async function removeEntry(id: string) {
   const supabase = await createClient();
-  const { error } = await supabase.from("journal_entries").delete().eq("id", id);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("You need to be signed in.");
+  const { error } = await supabase.from("journal_entries").delete().eq("id", id).eq("user_id", user.id);
   if (error) throw new Error(error.message);
 }
 

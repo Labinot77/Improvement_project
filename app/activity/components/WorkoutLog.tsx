@@ -13,18 +13,18 @@ import { syncFailed } from "@/lib/syncError";
 import { EXPAND, LIST_ITEM } from "@/lib/motion";
 import { formatKg, formatMins, volumeOf } from "@/app/activity/data/main";
 import type { Activity, WorkoutSet } from "@/types/fitness";
+import { orThrow } from "@/lib/orThrow";
+import { useToday } from "@/lib/today";
+import { formatDate } from "@/lib/mics/date";
+import { subDays } from "date-fns";
 
 const PAGE = 12;
 
-// "Thu 3 Dec" / "Today"
-function dayLabel(date: string) {
-  const d = new Date(`${date}T12:00:00`);
-  const t = new Date();
-  const y = new Date();
-  y.setDate(t.getDate() - 1);
-  if (d.toDateString() === t.toDateString()) return "Today";
-  if (d.toDateString() === y.toDateString()) return "Yesterday";
-  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+// "Thu 3 Dec" / "Today" (today from useToday(), so server and device agree)
+function dayLabel(date: string, today: string) {
+  if (date === today) return "Today";
+  if (date === formatDate(subDays(new Date(`${today}T12:00:00`), 1))) return "Yesterday";
+  return new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 }
 
 // Sets grouped by exercise, in order
@@ -62,6 +62,7 @@ type Props = {
 
 /** Chronological history with details, edit and delete. */
 export function WorkoutLog({ activities, last, known }: Props) {
+  const today = useToday();
   const { open } = useModal();
   const [, startTransition] = useTransition();
   const [shown, setShown] = useState(PAGE);
@@ -75,7 +76,7 @@ export function WorkoutLog({ activities, last, known }: Props) {
     startTransition(async () => {
       remove(a.id);
       try {
-        await keepScroll(() => removeActivity(a.id));
+        await keepScroll(() => orThrow(removeActivity(a.id)));
       } catch (err) {
         syncFailed("delete the workout", () => deleteNow(a), err);
       }
@@ -85,7 +86,7 @@ export function WorkoutLog({ activities, last, known }: Props) {
   function confirmDelete(a: Activity) {
     open("confirm", {
       title: "Delete workout?",
-      description: `${a.workoutName ?? a.type} on ${dayLabel(a.date)} will be removed, with its sets. This can't be undone.`,
+      description: `${a.workoutName ?? a.type} on ${dayLabel(a.date, today)} will be removed, with its sets. This can't be undone.`,
       confirmLabel: "Delete",
       onConfirm: () => deleteNow(a),
     });
@@ -126,7 +127,7 @@ export function WorkoutLog({ activities, last, known }: Props) {
         <div className="mt-4 space-y-5">
           {days.map((d) => (
             <div key={d.date}>
-              <h3 className="mb-1.5 text-xs font-medium text-muted-foreground">{dayLabel(d.date)}</h3>
+              <h3 className="mb-1.5 text-xs font-medium text-muted-foreground">{dayLabel(d.date, today)}</h3>
               <ul className="space-y-1.5">
                 <AnimatePresence initial={false}>
                   {d.list.map((a) => {
@@ -159,7 +160,7 @@ export function WorkoutLog({ activities, last, known }: Props) {
                             <DropdownMenuTrigger asChild>
                               <button
                                 type="button"
-                                aria-label={`Actions for ${a.workoutName ?? a.type} on ${dayLabel(a.date)}`}
+                                aria-label={`Actions for ${a.workoutName ?? a.type} on ${dayLabel(a.date, today)}`}
                                 data-touch
                                 className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                               >

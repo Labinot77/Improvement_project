@@ -2,7 +2,7 @@ import { Suspense, cache } from "react";
 import { addDays, format, parseISO } from "date-fns";
 import { PAGE } from "@/constants/ui";
 import LoadError from "@/app/components/LoadError";
-import { today as todayISO } from "@/lib/mics/date";
+import { userTodayFromDevice } from "@/lib/user/today";
 import { getActiveWorkspace, getConfig, getTradeLites, getTrades } from "@/app/trading/store/main";
 import { mondayOf, parsePeriod, periodDates, type Period, type PeriodParams } from "@/app/trading/data/period";
 import { TradingApp } from "./components/TradingApp";
@@ -56,7 +56,7 @@ async function Workspace({ period, today, from, to }: { period: Period; today: s
 }
 
 export default async function TradingPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
-  const today = todayISO();
+  const today = await userTodayFromDevice();
   const period = parsePeriod(await searchParams, today);
   // A single day loads its whole week, for the day-by-day list beside the curve
   const { from, to } = period.kind === "day" ? { from: mondayOf(period.day), to: format(addDays(parseISO(mondayOf(period.day)), 6), "yyyy-MM-dd") } : periodDates(period);

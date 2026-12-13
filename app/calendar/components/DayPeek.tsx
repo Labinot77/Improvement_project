@@ -16,7 +16,7 @@ export function DayPeek({ date, today, visible, onOpenDay, pending }: { date: st
   const habits = visible.has("habit") ? habitProgress(byDate.get(date)) : { done: 0, total: 0 };
   return (
     <section className="mt-4 md:hidden" aria-label={`Entries on ${longDate(date)}`}>
-      <button type="button" onClick={() => onOpenDay(date)} className="mb-1.5 flex w-full items-center justify-between px-1 text-left">
+      <button type="button" onClick={() => onOpenDay(date)} className="mb-0.5 flex min-h-11 w-full items-center justify-between px-1 text-left">
         <span className="text-sm font-semibold">{date === today ? "Today" : longDate(date)}</span>
         {habits.total > 0 && date <= shift(today, 7) && (
           <span className="ml-2 mr-auto flex items-center gap-1.5 text-xs text-muted-foreground">

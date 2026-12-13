@@ -96,7 +96,7 @@ export function SettingsContent({ inDrawer, section, onNavigate }: { inDrawer?: 
           <Value>{WEEKLY_GOAL} sessions</Value>
         </Row>
         <Row title="Daily intention" hint="Set it from the greeting on the Overview. Kept in this browser for the day.">
-          <Link href="/main" onClick={onNavigate} className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-brand hover:underline">
+          <Link href="/main" data-touch onClick={onNavigate} className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-brand hover:underline">
             Open overview <ChevronRight className="size-4" />
           </Link>
         </Row>

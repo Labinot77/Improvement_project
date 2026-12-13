@@ -6,6 +6,7 @@ import { Pencil, Play, Plus } from "lucide-react";
 import { useModal } from "@/providers/Modalprovider";
 import { ACTIVITY_COLOR } from "@/constants/fitness";
 import type { WorkoutSet, WorkoutTemplate } from "@/types/fitness";
+import { useToday } from "@/lib/today";
 
 type Last = Record<string, Pick<WorkoutSet, "reps" | "weightKg">[]>;
 type Props = {
@@ -16,14 +17,15 @@ type Props = {
 };
 
 // "3 days ago" style label
-function ago(date: string | null) {
+function ago(date: string | null, today: string) {
   if (!date) return "Not done yet";
-  const days = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(`${date}T12:00:00`).getTime()) / 86_400_000);
+  const days = Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${date}T12:00:00`).getTime()) / 86_400_000);
   return days === 0 ? "Last done today" : days === 1 ? "Last done yesterday" : `Last done ${days} days ago`;
 }
 
 // Hero: next workout in the program, with last numbers and a start button
 export function ProgramCard({ templates, next, last, known }: Props) {
+  const today = useToday();
   const { open } = useModal();
   const start = (template?: WorkoutTemplate) => open("workout_form", { template, last, known });
 
@@ -37,7 +39,7 @@ export function ProgramCard({ templates, next, last, known }: Props) {
           {next ? (
             <>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight">{next.template.name}</h2>
-              <p className="mt-1 text-muted-foreground">{ago(next.lastDone)}</p>
+              <p className="mt-1 text-muted-foreground">{ago(next.lastDone, today)}</p>
               <ul className="mt-6 space-y-2">
                 {next.template.exercises.map((e, i) => {
                   const prev = last[e.name];
@@ -115,6 +117,7 @@ export function ProgramCard({ templates, next, last, known }: Props) {
             <button
               type="button"
               onClick={() => open("template_form", {})}
+              data-touch
               className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             >
               <Plus className="size-4" /> Add day

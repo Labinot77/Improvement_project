@@ -1,5 +1,6 @@
 "use server";
 
+import { isISODate } from "@/lib/mics/date";
 import { revalidatePath } from "next/cache";
 import { ALL_CATEGORIES } from "@/app/lessons/constants/Main";
 import { deleteLesson, getLessons, writeLesson } from "@/app/lessons/store/main";
@@ -15,23 +16,39 @@ function refresh() {
   revalidatePath("/calendar");
 }
 
-// Create or update a lesson
-export async function saveLesson(id: string | undefined, v: LessonFormValues) {
-  const title = v.title.trim();
-  if (!title) throw new Error("Give the lesson a title.");
-  if (!(ALL_CATEGORIES as readonly string[]).includes(v.category) || v.category === "All")
-    throw new Error("Pick a category.");
-  if (!IMPACTS.includes(v.impact)) throw new Error("Pick an impact.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) throw new Error("Pick a date.");
+type Result = { error?: string };
 
-  await writeLesson(id, { ...v, title, body: v.body.trim() });
+/*
+ * Errors are returned, not thrown: in production Next.js replaces a thrown message with a generic
+ * one, so "Give the lesson a title." would never reach the form. Callers throw it on the client.
+ */
+
+// Create or update a lesson
+export async function saveLesson(id: string | undefined, v: LessonFormValues): Promise<Result> {
+  const title = v.title.trim();
+  if (!title) return { error: "Give the lesson a title." };
+  if (!(ALL_CATEGORIES as readonly string[]).includes(v.category) || v.category === "All") return { error: "Pick a category." };
+  if (!IMPACTS.includes(v.impact)) return { error: "Pick an impact." };
+  if (!isISODate(v.date)) return { error: "Pick a date." };
+
+  try {
+    await writeLesson(id, { ...v, title, body: v.body.trim() });
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Couldn't save the lesson." };
+  }
   refresh();
+  return {};
 }
 
 // Delete a lesson
-export async function removeLesson(id: string) {
-  await deleteLesson(id);
+export async function removeLesson(id: string): Promise<Result> {
+  try {
+    await deleteLesson(id);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Couldn't delete the lesson." };
+  }
   refresh();
+  return {};
 }
 
 /** The next batch of lessons, for collections longer than what's loaded up front */

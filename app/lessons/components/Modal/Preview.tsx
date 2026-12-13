@@ -8,6 +8,7 @@ import { ModalBody, ModalButton, ModalFooter, ModalHeader } from "@/app/componen
 import { CATEGORY_META, IMPACT_META } from "@/app/lessons/constants/Main";
 import { LESSON_COLOR, type LessonFormValues } from "../Form_modal";
 import type { Lesson } from "@/types/lessons";
+import { orThrow } from "@/lib/orThrow";
 
 interface Props {
   lesson: Lesson;
@@ -28,7 +29,7 @@ export function LessonPreviewModal({ lesson, onOpenChange, onSave, onDelete }: P
     open("lesson", {
       lesson,
       onSave: async (id: string | undefined, values: LessonFormValues) => {
-        await (onSave ? onSave(id ?? lesson.id, values) : saveLesson(id ?? lesson.id, values));
+        await (onSave ? onSave(id ?? lesson.id, values) : orThrow(saveLesson(id ?? lesson.id, values)));
         onOpenChange(false);
       },
     });
@@ -45,7 +46,7 @@ export function LessonPreviewModal({ lesson, onOpenChange, onSave, onDelete }: P
         if (onDelete) await onDelete();
         else {
           try {
-            await removeLesson(lesson.id);
+            await orThrow(removeLesson(lesson.id));
           } catch (err) {
             return void toast.error(err instanceof Error ? err.message : "Couldn't delete the lesson.");
           }

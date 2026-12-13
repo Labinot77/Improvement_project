@@ -54,6 +54,9 @@ export const getOverviewData = cache(async () => {
     loadRecentRecipes(),
   ]);
   return {
+    // The user's own today (their saved time zone), as noon server time so date maths lands on that day.
+    // Without it the day score and insights followed the server's clock (UTC on Vercel).
+    now: todos.today ? new Date(`${todos.today}T12:00:00`) : new Date(),
     taskDays: todos.stats?.days ?? [],
     todayTasks: todos.todayTasks,
     mustWeek: todos.mustWeek,

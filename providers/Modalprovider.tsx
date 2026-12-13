@@ -2,7 +2,7 @@
 
 import { ExportTrades } from "@/app/trading/components/ExportTrades";
 import type { TradeCategory } from "@/types/trading";
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { LoginModal } from "@/app/components/dashboard/modal/login";
 import { ProfileModal } from "@/app/components/dashboard/modal/profile";
@@ -109,7 +109,7 @@ export type ModalProps = {
 export type ModalName = keyof ModalProps;
 
 type Entry = {
-  [K in ModalName]: { id: number; name: K; props: ModalProps[K] };
+  [K in ModalName]: { id: number; name: K; props: ModalProps[K]; /** What had focus when it opened, to return to on close */ returnFocus?: HTMLElement | null };
 }[ModalName];
 
 /* -------------------------------------------------------------------------- */
@@ -117,12 +117,12 @@ type Entry = {
 /* -------------------------------------------------------------------------- */
 
 // `base` carries `open` and `onOpenChange`; every modal component accepts them.
-function renderModal(entry: Entry, base: any) {
+function renderModal(entry: Entry, base: { open: boolean; onOpenChange: (open: boolean) => void }) {
   switch (entry.name) {
     case "login":
-      return <LoginModal {...base} />;
+      return <LoginModal />;
     case "profile":
-      return <ProfileModal {...base} />;
+      return <ProfileModal />;
     case "lesson":
       return <LessonModal {...base} {...entry.props} />;
     case "lesson_preview":
@@ -158,7 +158,7 @@ function renderModal(entry: Entry, base: any) {
     case "trade_export":
       return <ExportTrades {...base} {...entry.props} />;
     case "trade_options":
-      return <OptionsDrawer {...base} {...entry.props} />;
+      return <OptionsDrawer />;
     case "trade_category":
       return <CategoryDrawer {...base} {...entry.props} />;
     case "trade_category_new":
@@ -172,7 +172,7 @@ function renderModal(entry: Entry, base: any) {
     case "workspace_import":
       return <ImportTradesDrawer {...base} {...entry.props} />;
     case "quick_create":
-      return <QuickCreate {...base} />;
+      return <QuickCreate />;
     case "more_menu":
       return <MoreMenu {...base} />;
 
@@ -254,7 +254,8 @@ export function ModalProvider({ children }: { children: ReactNode }) {
     () => ({
       open: (name, props) => {
         dismissLocked.current = false; // a fresh modal never starts locked
-        setStack((s) => [...s, { id: nextId++, name, props } as Entry]);
+        const returnFocus = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+        setStack((s) => [...s, { id: nextId++, name, props, returnFocus } as Entry]);
       },
       close: () => setStack((s) => s.slice(0, -1)),
       closeAll: () => setStack([]),
@@ -265,43 +266,53 @@ export function ModalProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  /** Close a modal; `finished` = its own content closed it (a save), which also closes a launcher below */
+  const remove = useCallback((entry: Entry, finished = false) => {
+    dismissLocked.current = false;
+    (entry.props as { onClose?: () => void }).onClose?.();
+    let target = entry.returnFocus;
+    setStack((s) => {
+      const i = s.findIndex((e) => e.id === entry.id);
+      const below = s[i - 1];
+      const launcherDone = finished && below && CLOSES_AFTER_CHILD.includes(below.name);
+      if (launcherDone) target = below.returnFocus;
+      return s.filter((e) => e.id !== entry.id && !(launcherDone && e.id === below.id));
+    });
+    // Keyboard users carry on from the button that opened it (drawers here open by name, not from
+    // a linked trigger, so the dialog itself can't know where to return). Only when focus would
+    // otherwise be lost, and only to something still on the page.
+    setTimeout(() => {
+      const lost = !document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected;
+      if (lost && target?.isConnected) target.focus({ preventScroll: true });
+    }, 350);
+  }, []);
+
   return (
     <ModalContext.Provider value={api}>
       {children}
 
-      {stack.map((entry, index) => {
-        const isTop = index === stack.length - 1;
-
-        function remove(finished = false) {
-          dismissLocked.current = false;
-          (entry.props as { onClose?: () => void }).onClose?.();
-          setStack((s) => {
-            const i = s.findIndex((e) => e.id === entry.id);
-            const below = s[i - 1];
-            const launcherDone = finished && below && CLOSES_AFTER_CHILD.includes(below.name);
-            return s.filter((e) => e.id !== entry.id && !(launcherDone && e.id === below.id));
-          });
-        }
-
-        // User dismissals (Esc, overlay, close button): only the topmost modal, and not while it's saving
-        function onDismiss(open: boolean) {
-          if (open || !isTop || dismissLocked.current) return;
-          remove();
-        }
-
-        // The modal's own content closing itself (e.g. after a successful save) always works,
-        // even while the dismiss lock is still on. Previously this was ignored, so forms that
-        // closed before unlocking (Log workout, Journal) saved but stayed open.
-        function onOpenChange(open: boolean) {
-          if (!open) remove(true);
-        }
-
-        return (
-          <Modal key={entry.id} open onOpenChange={onDismiss} size={SIZE[entry.name]} variant={VARIANT[entry.name]}>
-            {renderModal(entry, { open: true, onOpenChange })}
-          </Modal>
-        );
-      })}
+      {stack.map((entry, index) => (
+        <StackedModal key={entry.id} entry={entry} isTop={index === stack.length - 1} remove={remove} dismissLocked={dismissLocked} />
+      ))}
     </ModalContext.Provider>
+  );
+}
+
+/** One open modal in the stack */
+function StackedModal({ entry, isTop, remove, dismissLocked }: { entry: Entry; isTop: boolean; remove: (entry: Entry, finished?: boolean) => void; dismissLocked: React.RefObject<boolean> }) {
+  // User dismissals (Esc, overlay, close button): only the topmost modal, and not while it's saving
+  const onDismiss = (open: boolean) => {
+    if (open || !isTop || dismissLocked.current) return;
+    remove(entry);
+  };
+  // The modal's own content closing itself (e.g. after a successful save) always works, even while
+  // the dismiss lock is still on (forms that closed before unlocking used to save but stay open)
+  const onOpenChange = (open: boolean) => {
+    if (!open) remove(entry, true);
+  };
+  return (
+    <Modal open onOpenChange={onDismiss} size={SIZE[entry.name]} variant={VARIANT[entry.name]}>
+      {renderModal(entry, { open: true, onOpenChange })}
+    </Modal>
   );
 }

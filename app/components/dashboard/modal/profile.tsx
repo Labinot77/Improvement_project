@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { LogOut, User, BarChart2, Eye, EyeOff, Key } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { getUser } from "@/lib/user/getUser_client";
+import { useUser } from "@/lib/user/getUser_client";
 import { Input } from "@/components/ui/input";
 import { ModalBody, ModalButton, ModalFooter, ModalHeader, modalField } from "@/app/components/Modal";
 
@@ -16,7 +16,7 @@ const SECTION_TITLE = "mb-3 flex items-center gap-2 text-xs font-medium text-mut
 
 // Content only: the provider wraps it in <Modal>
 export function ProfileModal() {
-  const { user } = getUser();
+  const { user } = useUser();
   const [signingOut, setSigningOut] = useState(false);
   const [apiKey, setApiKey] = useState("");
   const [showApiKey, setShowApiKey] = useState(false);

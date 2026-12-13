@@ -14,6 +14,7 @@ import { loadMoreLessons, removeLesson, saveLesson } from "@/app/lessons/actions
 import type { Lesson } from "@/types/lessons";
 import { CategoryChips } from "./CategoryChips";
 import type { LessonFormValues } from "./Form_modal";
+import { orThrow } from "@/lib/orThrow";
 
 const PAGE_SIZE = 12;
 
@@ -67,7 +68,7 @@ export function LessonsBrowser({ lessons, total, initial }: { lessons: Lesson[];
     startTransition(async () => {
       hide(id);
       try {
-        await keepScroll(() => removeLesson(id));
+        await keepScroll(() => orThrow(removeLesson(id)));
         setMore((m) => m.filter((l) => l.id !== id));
       } catch (err) {
         syncFailed("delete the lesson", () => deleteLesson(id), err);
@@ -75,7 +76,7 @@ export function LessonsBrowser({ lessons, total, initial }: { lessons: Lesson[];
     });
   }
   async function updateLesson(id: string, values: LessonFormValues) {
-    await keepScroll(() => saveLesson(id, values));
+    await keepScroll(() => orThrow(saveLesson(id, values)));
     setMore((m) => m.map((l) => (l.id === id ? { ...l, ...values } : l))); // extra (older) lessons aren't refreshed by the server
   }
 

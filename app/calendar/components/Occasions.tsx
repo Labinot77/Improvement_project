@@ -369,7 +369,7 @@ export function OccasionsTile({ occasions, today, onManage }: { occasions: Occas
       ) : (
         <p className="mt-1.5 text-sm text-muted-foreground">No birthdays or special days saved yet.</p>
       )}
-      <button type="button" onClick={onManage} className="mt-2 inline-flex items-center gap-0.5 text-xs font-medium text-brand hover:underline">
+      <button type="button" data-touch onClick={onManage} className="mt-2 inline-flex items-center gap-0.5 text-xs font-medium text-brand hover:underline">
         {occasions.length ? `See all ${occasions.length}` : "Add dates"} <ChevronRight className="size-3.5" />
       </button>
     </section>

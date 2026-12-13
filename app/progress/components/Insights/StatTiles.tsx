@@ -51,7 +51,7 @@ function Tile({ icon, tint, label, value, unit, foot, hint, index }: TileProps) 
         {hint && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button type="button" aria-label={`About ${label}`} className="text-muted-foreground/75 hover:text-foreground/80">
+              <button type="button" data-touch aria-label={`About ${label}`} className="text-muted-foreground/75 hover:text-foreground/80">
                 <Info className="size-4" />
               </button>
             </TooltipTrigger>

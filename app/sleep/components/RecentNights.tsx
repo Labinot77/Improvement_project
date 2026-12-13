@@ -5,12 +5,14 @@ import { useModal } from "@/providers/Modalprovider";
 import { SLEEP_COLOR, TARGET_HOURS } from "@/constants/sleep/main";
 import { CARD } from "@/constants/ui";
 import { formatDuration, nightLabel, type recentNights } from "@/app/sleep/data/main";
+import { useTodayDate } from "@/lib/today";
 
 type Night = ReturnType<typeof recentNights>[number];
 const MAX_HOURS = 12; // full bar width
 
 // The last two weeks as a list: tap a night to edit it, or a gap to log it
 export function RecentNights({ nights, usual }: { nights: Night[]; usual: { bedtime: string; wakeTime: string } }) {
+  const now = useTodayDate();
   const { open } = useModal();
 
   return (
@@ -26,7 +28,7 @@ export function RecentNights({ nights, usual }: { nights: Night[]; usual: { bedt
               onClick={() => open("sleep_form", entry ? { entry, defaults: usual } : { date, defaults: usual })}
               className="group grid w-full grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-2.5 text-left transition hover:bg-foreground/[0.03] sm:grid-cols-[8rem_minmax(0,1fr)_9rem_auto]"
             >
-              <span className={`truncate text-sm ${entry ? "text-foreground/80" : "text-muted-foreground/75"}`}>{nightLabel(date)}</span>
+              <span className={`truncate text-sm ${entry ? "text-foreground/80" : "text-muted-foreground/75"}`}>{nightLabel(date, now)}</span>
 
               {entry ? (
                 <span className="relative h-2 rounded-full bg-foreground/[0.05]">

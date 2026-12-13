@@ -33,7 +33,7 @@ export function LoadGauge({ ratio, acute, chronic, zone }: Props) {
         <h2 className="text-lg font-semibold">Training load</h2>
         <Tooltip>
           <TooltipTrigger asChild>
-            <button type="button" aria-label="About training load" className="text-muted-foreground/75 hover:text-foreground/80">
+            <button type="button" data-touch aria-label="About training load" className="text-muted-foreground/75 hover:text-foreground/80">
               <Info className="size-4" />
             </button>
           </TooltipTrigger>

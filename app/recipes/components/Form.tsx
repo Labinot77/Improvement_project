@@ -159,6 +159,7 @@ export function RecipeForm({ recipe, onSave, onOpenChange }: RecipeFormProps) {
             onChange={(e) => pick(e.target.files?.[0])} />
           {preview ? (
             <div className="group relative h-48 overflow-hidden rounded-xl border border-border">
+              {/* eslint-disable-next-line @next/next/no-img-element -- often a blob: URL of the file just picked, which next/image can't optimise */}
               <img src={preview} alt="Recipe photo preview" className="h-full w-full object-cover" />
               <div className="absolute inset-x-0 bottom-0 flex justify-end gap-2 bg-gradient-to-t from-black/70 to-transparent p-3">
                 <label htmlFor="r-photo" className="cursor-pointer rounded-lg bg-foreground/15 px-4 py-2 text-sm text-white backdrop-blur transition hover:bg-foreground/25">

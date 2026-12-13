@@ -4,12 +4,12 @@ import { getSleepEntries } from "@/app/sleep/store/main";
 import { formatDuration, recentNights, sleepStats, usualTimes } from "@/app/sleep/data/main";
 import { TARGET_HOURS } from "@/constants/sleep/main";
 import { CARD } from "@/constants/ui";
-import { today } from "@/lib/mics/date";
 import { LastNight } from "./LastNight";
 import { RecentNights } from "./RecentNights";
 import { SleepChart } from "./SleepChart";
 import LoadError from "@/app/components/LoadError";
 import { SleepBodySkeleton } from "./PageSkeleton";
+import { userTodayFromDevice } from "@/lib/user/today";
 
 /**
  * Drawn by both the route's loading screen (`loading`) and the page (which streams the nights
@@ -32,9 +32,11 @@ export function SleepView({ loading }: { loading?: boolean }) {
 
 async function Body() {
   const { entries, error } = await getSleepEntries(30);
-  const s = sleepStats(entries);
+  const todayStr = await userTodayFromDevice();
+  const now = new Date(`${todayStr}T12:00:00`); // your today, not the server's (UTC)
+  const s = sleepStats(entries, now);
   const usual = usualTimes(entries);
-  const lastNight = entries.find((e) => e.date === today()) ?? null;
+  const lastNight = entries.find((e) => e.date === todayStr) ?? null;
 
   const stats = [
     {
@@ -81,7 +83,7 @@ async function Body() {
           <SleepChart entries={entries} />
         </div>
 
-        <RecentNights nights={recentNights(entries)} usual={usual} />
+        <RecentNights nights={recentNights(entries, 14, now)} usual={usual} />
       </div>
     </>
   );

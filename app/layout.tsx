@@ -13,13 +13,15 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { TabBar } from "./components/layout/TabBar";
-import { NoContextMenu, NoZoom, OfflineBanner, ServiceWorker } from "./components/layout/AppShell";
+import { NoContextMenu, NoZoom, OfflineBanner, ServiceWorker, TimeZoneCookie } from "./components/layout/AppShell";
 import { NavProgress } from "./components/layout/NavProgress";
 import { PullToRefresh } from "./components/layout/PullToRefresh";
 import { MOTION_SCRIPT } from "@/lib/motionScript";
 import { LAUNCH_SCRIPT } from "@/lib/launch";
 import { LAUNCH_IMAGES } from "@/lib/launchImages";
 import { LaunchScreen } from "./components/layout/LaunchScreen";
+import { TodayProvider } from "@/lib/today";
+import { TZ_COOKIE, todayIn, validTimeZone } from "@/lib/user/today";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -75,6 +77,8 @@ export default async function RootLayout({
   // shadcn persists the open/closed state in a cookie
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
+  // Today in the device's time zone (see lib/today.tsx)
+  const today = todayIn(validTimeZone(cookieStore.get(TZ_COOKIE)?.value));
 
   return (
     <html
@@ -87,6 +91,7 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT + LAUNCH_SCRIPT }} />
       </head>
       <body className="min-h-dvh bg-background text-foreground">
+        <TodayProvider today={today}>
         <ThemeProvider>
           <LaunchScreen />
           <TooltipProvider>
@@ -115,8 +120,10 @@ export default async function RootLayout({
           <ServiceWorker />
           <NoZoom />
           <NoContextMenu />
+          <TimeZoneCookie />
           <NavProgress />
         </ThemeProvider>
+        </TodayProvider>
       </body>
     </html>
   );

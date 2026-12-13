@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { today } from "@/lib/mics/date";
+import { useToday } from "@/lib/today";
 import { REFLECTION_PROMPTS } from "@/app/lessons/constants/Reflection_promps";
 import { LessonStats } from "./LessonStats";
 
@@ -15,16 +15,12 @@ export function ReflectionPrompt({
   totalLessons,
   categoryCount,
 }: ReflectionPromptProps) {
+  // A different prompt each day, the same one on the server and the device (see lib/today.tsx)
+  const currentDate = useToday();
   const prompt = useMemo(() => {
-    const currentDate = today();
-    const dateSeed = currentDate
-      .split("-")
-      .reduce((sum, part) => sum + Number(part), 0);
-
-    return REFLECTION_PROMPTS[
-      dateSeed % REFLECTION_PROMPTS.length
-    ];
-  }, []);
+    const dateSeed = currentDate.split("-").reduce((sum, part) => sum + Number(part), 0);
+    return REFLECTION_PROMPTS[dateSeed % REFLECTION_PROMPTS.length];
+  }, [currentDate]);
 
   return (
     <section

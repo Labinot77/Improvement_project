@@ -88,7 +88,8 @@ export async function MustDoCardData({ className }: { className: string }) {
 }
 
 export async function ScoreCardData({ className }: { className: string }) {
-  const score = scoreSummary(await getOverviewData());
+  const data = await getOverviewData();
+  const score = scoreSummary(data, data.now);
   return <ScoreWidget score={score.today.score} weekAvg={score.weekAvg} className={className} />;
 }
 
@@ -108,21 +109,21 @@ export async function LessonsCardData({ className }: { className: string }) {
 
 async function InsightsData() {
   const data = await getOverviewData();
-  const score = scoreSummary(data);
-  const long = buildDays(data, CONNECTION_DAYS);
+  const score = scoreSummary(data, data.now);
+  const long = buildDays(data, CONNECTION_DAYS, data.now);
   return (
     <Insights>
       <PillarCards cards={pillarCards(score.days)} />
       <OverviewBoard days={score.days} avg={score.avg} />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <CoachNotes notes={coachNotes(data)} />
+        <CoachNotes notes={coachNotes(data, data.now)} />
         <PillarTrend rows={pillarTrend(score.days)} />
       </div>
       <div className="grid gap-5 md:grid-cols-2">
         <BalanceRadar rows={weeklyBalance(score.days)} />
         <WeekdayScore rows={weekdayScores(long)} />
       </div>
-      <Connections items={findConnections(data)} />
+      <Connections items={findConnections(data, data.now)} />
     </Insights>
   );
 }

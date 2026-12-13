@@ -12,16 +12,17 @@ import { formatDuration } from "@/app/sleep/data/main";
 import { TARGET_HOURS } from "@/constants/sleep/main";
 import { AXIS_TICK, CARD, GRID_STROKE } from "@/constants/ui";
 import type { SleepEntry } from "@/types/sleep";
+import { useTodayDate } from "@/lib/today";
 
 const config = { hours: { label: "Slept", color: "var(--chart-1)" } } satisfies ChartConfig;
 const RANGE = { week: 7, month: 30 } as const;
 type Range = keyof typeof RANGE;
 
 // One bar per night (empty nights show as gaps), with the target as a dashed line
-function nights(entries: SleepEntry[], days: number) {
+function nights(entries: SleepEntry[], days: number, now: Date) {
   const byDate = new Map(entries.map((e) => [e.date, e.durationHours]));
   return Array.from({ length: days }, (_, i) => {
-    const d = new Date();
+    const d = new Date(now);
     d.setDate(d.getDate() - (days - 1 - i));
     const date = formatDate(d);
     const label =
@@ -36,7 +37,8 @@ function nights(entries: SleepEntry[], days: number) {
 export function SleepChart({ entries }: { entries: SleepEntry[] }) {
   const animate = !useReducedMotionPref(); // charts grow in unless motion is reduced
   const [range, setRange] = useState<Range>("week");
-  const data = nights(entries, RANGE[range]);
+  const now = useTodayDate();
+  const data = nights(entries, RANGE[range], now);
   const logged = data.filter((d) => d.hours !== null).map((d) => d.hours as number);
   const avg = logged.length ? logged.reduce((a, b) => a + b, 0) / logged.length : null;
   const onTarget = logged.filter((h) => h >= TARGET_HOURS).length;

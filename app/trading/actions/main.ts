@@ -6,13 +6,12 @@ import { OPTION_COLOR_KEYS, WORKSPACE_COOKIE } from "@/constants/trading";
 import * as store from "@/app/trading/store/main";
 import { csvName, planImport, tradesToCsv } from "@/app/trading/data/csv";
 import { buildExport, exportFileName, type ExportFormat } from "@/app/trading/data/export";
-import { today as todayISO } from "@/lib/mics/date";
+import { today as todayISO, isISODate } from "@/lib/mics/date";
 import type { FormSection, Outcome, TradeConfig, TradeInput } from "@/types/trading";
 
 type Result = { error?: string; id?: string; count?: number; usage?: Record<string, number>; savedAt?: number };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SECTIONS: FormSection[] = ["info", "exec", "analysis"];
 const OUTCOMES: Outcome[] = ["win", "loss", "be"];
 
@@ -59,7 +58,7 @@ function url(v: unknown, label: string): string | null {
 
 /** Validate and normalise a trade from the form. Throws a readable message. */
 function clean(t: TradeInput): TradeInput {
-  if (!DATE.test(t.date ?? "") || Number.isNaN(Date.parse(t.date))) throw new Error("Pick the trade date.");
+  if (!isISODate(t.date)) throw new Error("Pick the trade date.");
   if (!OUTCOMES.includes(t.outcome)) throw new Error("Choose W, L or BE.");
   const resultR = decimal(t.resultR);
   if (resultR === null || Number.isNaN(resultR)) throw new Error("Enter the result in R (e.g. 2.5 or -1).");
@@ -131,7 +130,7 @@ export async function exportTrades(workspaceId: string, ids: string[], options: 
   if (!list) return { error: `Select between 1 and ${BULK_MAX} trades.` };
   const format: ExportFormat = options?.format === "json" ? "json" : "csv";
   const fields = Array.isArray(options?.fields) ? options.fields.filter((f): f is string => typeof f === "string" && /^[a-z0-9_]{1,80}$/.test(f)).slice(0, 300) : [];
-  const day = typeof options?.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(options.day) ? options.day : todayISO();
+  const day = isISODate(options?.day) ? options.day : todayISO();
   try {
     const workspace = await store.getWorkspace(workspaceId);
     const [trades, config] = await Promise.all([store.getTradesByIds(workspaceId, list), store.getConfig(workspace)]);

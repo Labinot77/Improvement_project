@@ -3,7 +3,8 @@ import { PAGE } from "@/constants/ui";
 import { VIEWS, type CalendarView } from "@/constants/calendar";
 import { getCalendarData } from "@/app/calendar/store/main";
 import { emptyCalendar, rangeFor } from "@/app/calendar/data/main";
-import { today as todayISO } from "@/lib/mics/date";
+import { isISODate } from "@/lib/mics/date";
+import { userTodayFromDevice } from "@/lib/user/today";
 import { CalendarApp } from "./components/CalendarApp";
 import { Fresh } from "@/app/components/loading/Fresh";
 
@@ -19,9 +20,9 @@ async function Loaded({ from, to, ...shown }: Shown & { from: string; to: string
 // The calendar itself (toolbar, dates, side panel) shows at once; its items stream in.
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ view?: string; date?: string; open?: string }> }) {
   const sp = await searchParams;
-  const today = todayISO();
+  const today = await userTodayFromDevice();
   const view: CalendarView = VIEWS.some((v) => v.id === sp.view) ? (sp.view as CalendarView) : "month";
-  const date = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) && !Number.isNaN(Date.parse(sp.date)) ? sp.date : today;
+  const date = isISODate(sp.date) ? sp.date : today;
   const { from, to } = rangeFor(date);
   const shown: Shown = { initialView: view, initialDate: date, today, openOnLoad: sp.open === "1" && date === sp.date };
 

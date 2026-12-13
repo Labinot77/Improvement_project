@@ -66,10 +66,18 @@ export function ServiceWorker() {
 }
 
 /**
- * iOS Safari ignores the viewport's zoom settings, so pinch gestures are stopped here
- * (Safari's gesture events, and any two-finger move). One-finger scrolling, taps, sliders
- * and drawer swipes are untouched. Does nothing on devices without touch.
+ * Keeps a `tz` cookie with this device's time zone, so pages rendered on the server know your
+ * "today" (the server runs in UTC). Set again only when it changes, e.g. after travelling.
  */
+export function TimeZoneCookie() {
+  useEffect(() => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!tz || document.cookie.split("; ").includes(`tz=${encodeURIComponent(tz)}`)) return;
+    document.cookie = `tz=${encodeURIComponent(tz)}; path=/; max-age=31536000; samesite=lax`;
+  }, []);
+  return null;
+}
+
 /**
  * No browser right-click menu (Back, Reload, Inspect…), so the app feels like a desktop app.
  * It stays where it's useful: in text fields (paste, spelling), on selected text (copy),
@@ -91,6 +99,11 @@ export function NoContextMenu() {
   return null;
 }
 
+/**
+ * iOS Safari ignores the viewport's zoom settings, so pinch gestures are stopped here
+ * (Safari's gesture events, and any two-finger move). One-finger scrolling, taps, sliders
+ * and drawer swipes are untouched. Does nothing on devices without touch.
+ */
 export function NoZoom() {
   useEffect(() => {
     if (!window.matchMedia("(pointer: coarse)").matches) return;

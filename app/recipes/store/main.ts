@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server"; // adjust to your server client path
+import { createClient } from "@/lib/supabase/server";
 import type { Recipe, RecipeFormValues } from "@/types/Recipies/main";
 
 // Public Storage bucket for recipe photos; files live under <user_id>/
@@ -9,7 +9,23 @@ export const IMAGE_BUCKET = "recipe-images";
 // Assumed table "recipes": id, user_id, title, notes, meal_type, difficulty, ingredients (jsonb),
 // cook_minutes, needs_overnight_rest, servings, image_url (text[]), date, created_at,
 // estimated_cost. (cost_currency is no longer used: prices are always euros.)
-function toRecipe(r: any): Recipe {
+type Row = {
+  id: string;
+  title: string;
+  notes: string | null;
+  meal_type: Recipe["mealType"];
+  difficulty: Recipe["difficulty"];
+  ingredients: Recipe["ingredients"] | null;
+  cook_minutes: number;
+  needs_overnight_rest: boolean | null;
+  servings: number | null;
+  image_url: string[] | null;
+  date: string;
+  created_at: string;
+  estimated_cost: number | string | null;
+};
+
+function toRecipe(r: Row): Recipe {
   return {
     id: r.id,
     title: r.title,
@@ -23,7 +39,7 @@ function toRecipe(r: any): Recipe {
     imageUrl: r.image_url ?? undefined,
     date: r.date,
     createdAt: r.created_at,
-    estimatedCost: r.estimated_cost ?? null,
+    estimatedCost: r.estimated_cost == null ? null : Number(r.estimated_cost),
   };
 }
 
@@ -51,7 +67,7 @@ export async function getRecipes(): Promise<Recipe[]> {
     .order("date", { ascending: false });
 
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toRecipe);
+  return ((data ?? []) as Row[]).map(toRecipe);
 }
 
 /** Creates the recipe if the id is new, otherwise updates it. Relies on RLS so users only touch their own rows. */

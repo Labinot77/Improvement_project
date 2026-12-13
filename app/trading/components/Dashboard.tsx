@@ -31,7 +31,7 @@ export function StatGrid({ s }: { s: TradeStats }) {
   ];
   const extra: { label: string; value: React.ReactNode; hint?: string }[] = [
     { label: "Profit factor", value: PF(s.profitFactor), hint: "R won ÷ R lost" },
-    { label: "Expectancy", value: <RValue r={s.expectancy} />, hint: "Per trade, from win rate" },
+    { label: "Expectancy", value: <RValue r={s.expectancy} />, hint: "Per win or loss (break-evens left out)" },
     { label: "Avg win", value: <RValue r={s.avgWin} /> },
     { label: "Avg loss", value: <RValue r={s.avgLoss} /> },
     { label: "Avg expected RR", value: s.avgExpected == null ? "—" : `${s.avgExpected}RR`, hint: s.captured == null ? undefined : `${Math.round(s.captured * 100)}% captured on wins` },

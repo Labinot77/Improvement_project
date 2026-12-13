@@ -1,11 +1,11 @@
 "use server";
 
+import { isISODate } from "@/lib/mics/date";
 import { revalidatePath } from "next/cache";
 import { deleteOccasion, insertOccasion, searchCalendar, setActivityDate, updateOccasion, type SearchHit } from "@/app/calendar/store/main";
 import type { OccasionInput, OccasionKind } from "@/types/calendar";
 import { moveTask as moveTaskInStore } from "@/app/progress/store/main";
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -25,7 +25,7 @@ type Result = { error?: string };
  * `time` (timeline) sets the start and end time. One occurrence of a recurring task moves on its own.
  */
 export async function moveTask(id: string, from: string, to: string, time?: { start: string; end: string }): Promise<Result> {
-  if (typeof id !== "string" || id.length > 80 || !DATE.test(from) || !DATE.test(to)) return { error: "Invalid move." };
+  if (typeof id !== "string" || id.length > 80 || !isISODate(from) || !isISODate(to)) return { error: "Invalid move." };
   if (time && (!TIME.test(time.start) || !TIME.test(time.end) || time.end <= time.start)) return { error: "That time range isn't valid." };
   try {
     await moveTaskInStore(id, from, to, time);
@@ -38,7 +38,7 @@ export async function moveTask(id: string, from: string, to: string, time?: { st
 
 /** Move a workout to another date */
 export async function moveActivity(id: string, to: string): Promise<Result> {
-  if (!UUID.test(id) || !DATE.test(to)) return { error: "Invalid move." };
+  if (!UUID.test(id) || !isISODate(to)) return { error: "Invalid move." };
   try {
     await setActivityDate(id, to);
     refresh("/activity");

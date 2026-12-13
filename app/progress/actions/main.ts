@@ -1,5 +1,6 @@
 "use server";
 
+import { isISODate } from "@/lib/mics/date";
 import { revalidatePath } from "next/cache";
 import { CATEGORIES, DEFAULT_CATEGORY } from "@/constants/progress/template";
 import * as store from "@/app/progress/store/main";
@@ -16,10 +17,9 @@ function refresh() {
 
 type Result = { error?: string };
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const cleanTime = (t: unknown) => (typeof t === "string" && TIME.test(t) ? t : null);
-const isDate = (d: unknown): d is string => typeof d === "string" && DATE.test(d) && !Number.isNaN(Date.parse(d));
+const isDate = isISODate;
 
 /** What the task form sends */
 export type TaskInput = {

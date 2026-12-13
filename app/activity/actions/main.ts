@@ -3,11 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { ALL_ACTIVITY_TYPES, CARDIO_TYPES, DISTANCE_TYPES } from "@/constants/fitness";
 import { addDays } from "date-fns";
-import { formatDate } from "@/lib/mics/date";
+import { formatDate, isISODate } from "@/lib/mics/date";
 import { deleteActivity, deleteTemplate, insertWorkout, updateWorkout, writeTemplate } from "@/app/activity/store/main";
 import type { IntensityLevel, TemplateExercise, WorkoutInput } from "@/types/fitness";
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // Re-render Activity and the overview
 function refresh() {
@@ -27,7 +26,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
  */
 export async function saveWorkout(id: string | null, input: WorkoutInput): Promise<{ error?: string; id?: string }> {
   if (id !== null && !UUID.test(id)) return { error: "That workout can't be edited." };
-  if (!DATE.test(input.date)) return { error: "Pick a date." };
+  if (!isISODate(input.date)) return { error: "Pick a date." };
   if (input.date > formatDate(addDays(new Date(), 1))) return { error: "That date is in the future." };
 
   const type = ALL_ACTIVITY_TYPES.includes(input.type ?? "Gym") ? (input.type ?? "Gym") : "Other";
@@ -86,9 +85,14 @@ export async function saveWorkout(id: string | null, input: WorkoutInput): Promi
 }
 
 // Delete a session
-export async function removeActivity(id: string) {
-  await deleteActivity(id);
+export async function removeActivity(id: string): Promise<{ error?: string }> {
+  try {
+    await deleteActivity(id);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Couldn't delete the workout." };
+  }
   refresh();
+  return {};
 }
 
 // Create or update a program day
@@ -99,13 +103,22 @@ export async function saveTemplate(id: string | null, input: { name: string; exe
     .map((e) => ({ name: e.name.trim().slice(0, 60), sets: int(e.sets, 1, 10), reps: int(e.reps, 1, 50) }))
     .filter((e) => e.name);
   if (!exercises.length) return { error: "Add at least one exercise." };
-  await writeTemplate(id, { name, exercises });
+  try {
+    await writeTemplate(id, { name, exercises });
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Couldn't save the workout." };
+  }
   revalidatePath("/activity");
   return {};
 }
 
 // Delete a program day
-export async function removeTemplate(id: string) {
-  await deleteTemplate(id);
+export async function removeTemplate(id: string): Promise<{ error?: string }> {
+  try {
+    await deleteTemplate(id);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Couldn't delete the workout." };
+  }
   revalidatePath("/activity");
+  return {};
 }

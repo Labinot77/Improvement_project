@@ -7,6 +7,7 @@ import { keepScroll } from "@/lib/keepScroll";
 import { saveLesson } from "@/app/lessons/actions/main";
 import { useJournalModals } from "@/app/journal/components/useJournalModals";
 import { useRecipeModals } from "@/app/recipes/components/UseRecipeModal";
+import { orThrow } from "@/lib/orThrow";
 
 export type QuickAction = { href: string; label: string; icon: LucideIcon; color: string; run: () => void };
 
@@ -26,7 +27,7 @@ export function useQuickAdd(): QuickAction[] {
       label: "Lesson",
       icon: BookOpen,
       color: "var(--primary)",
-      run: () => open("lesson", { selectedDate: today(), onSave: (id, v) => keepScroll(() => saveLesson(id, v)) }),
+      run: () => open("lesson", { selectedDate: today(), onSave: (id, v) => keepScroll(() => orThrow(saveLesson(id, v))).then(() => {}) }),
     },
     { href: "/journal", label: "Journal entry", icon: Pencil, color: "var(--primary)", run: () => journal.openForm({ date: today() }) },
     { href: "/recipes", label: "Recipe", icon: UtensilsCrossed, color: "var(--primary)", run: () => recipes.openForm() },

@@ -1,4 +1,4 @@
-import { cache, use } from "react"
+import { cache } from "react"
 import { createClient } from "../supabase/server"
 
 

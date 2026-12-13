@@ -18,6 +18,7 @@ import {
 import type { DeleteScope, ProgressStats, TaskReminder, TaskSeries, TodoTask } from "@/types/Progress/progress";
 export type { DeleteScope };
 import type { Recurrence } from "@/lib/recurrence";
+import { deviceTimeZone, todayIn, validTimeZone } from "@/lib/user/today";
 
 /*
  * Tasks, one model for everything (non-negotiables are tasks with a flag).
@@ -39,13 +40,12 @@ const one = <T,>(v: T | T[] | null | undefined): T | undefined => (Array.isArray
 
 /* ---------------------------------- Today ---------------------------------- */
 
-/** The user's own "today": in their time zone (saved with their notification settings), else the server's */
+/** The user's own "today": in their saved time zone (notification settings), else their device's, else the server's */
 export async function userToday(): Promise<{ today: string; timeZone: string | null }> {
   const { user, supabase } = await client();
   const { data } = await supabase.from("notification_settings").select("time_zone").eq("user_id", user.id).maybeSingle();
-  const timeZone = (data?.time_zone as string | undefined) ?? null;
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: timeZone ?? undefined, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  return { today, timeZone };
+  const timeZone = validTimeZone(data?.time_zone as string | undefined) ?? (await deviceTimeZone());
+  return { today: todayIn(timeZone), timeZone };
 }
 
 /* ---------------------------------- Reads ---------------------------------- */
@@ -173,14 +173,21 @@ export type TaskFields = {
 
 export type RuleFields = Pick<Recurrence, "freq" | "interval" | "weekdays" | "monthDays" | "until" | "count">;
 
-/** Day row id for a date (created if missing) */
+/**
+ * Day row id for a date (created if missing). One row per user and date (unique index
+ * `days_user_date`), so two saves at the same moment can't create a duplicate: the second insert
+ * is ignored and the row the first one made is read back.
+ */
 async function ensureDay(date: string) {
   const { user, supabase } = await client();
-  const { data: existing, error } = await supabase.from("days").select("id").eq("user_id", user.id).eq("date", date).order("created_at").limit(1).maybeSingle();
+  const find = () => supabase.from("days").select("id").eq("user_id", user.id).eq("date", date).maybeSingle();
+  const { data: existing, error } = await find();
   if (error) throw new Error(error.message);
   if (existing) return existing.id as string;
-  const { data: created, error: insertError } = await supabase.from("days").insert({ user_id: user.id, date }).select("id").single();
+  const { error: insertError } = await supabase.from("days").upsert({ user_id: user.id, date }, { onConflict: "user_id,date", ignoreDuplicates: true });
   if (insertError) throw new Error(insertError.message);
+  const { data: created, error: readError } = await find();
+  if (readError || !created) throw new Error(readError?.message ?? "Couldn't create the day.");
   return created.id as string;
 }
 

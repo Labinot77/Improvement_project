@@ -221,7 +221,7 @@ function CalendarInner({ data, initialView, initialDate, today: serverToday, ope
                 <ChevronRight className="size-5" />
               </button>
             </div>
-            <button type="button" onClick={() => go(today)} disabled={date === today} className={cn(BTN, "h-8 px-2.5 text-xs disabled:opacity-50")}>
+            <button type="button" data-touch onClick={() => go(today)} disabled={date === today} className={cn(BTN, "h-8 px-2.5 text-xs disabled:opacity-50")}>
               Today
             </button>
           </div>

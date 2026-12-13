@@ -184,6 +184,7 @@ function Tick({ state, label, onToggle, className }: { state: boolean | "mixed";
     <button
       type="button"
       role="checkbox"
+      data-touch
       aria-checked={state}
       aria-label={label}
       onClick={(e) => {

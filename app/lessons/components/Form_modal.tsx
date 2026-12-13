@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import type { Lesson, LessonCategory, LessonImpact } from "@/types/lessons";
 import { ALL_CATEGORIES, ALL_IMPACTS, CATEGORY_META, IMPACT_META } from "@/app/lessons/constants/Main";
 import { formatDate } from "@/lib/mics/date";
-import { getUser } from "@/lib/user/getUser_client";
+import { useUser } from "@/lib/user/getUser_client";
 import No_access from "@/app/components/NoAccess";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -52,7 +52,7 @@ export function LessonFormModal({ initial, selectedDate, onSave }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
-  const { isLoggedIn } = getUser();
+  const { isLoggedIn } = useUser();
   const titleError = title.trim() ? null : "Name the lesson in a few words.";
 
   // Use selectedDate from calendar, fall back to initial date or today

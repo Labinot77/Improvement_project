@@ -34,7 +34,7 @@ export interface TradeStats {
   profitFactor: number | null; // Infinity when there are wins and no losses
   avgWin: number | null;
   avgLoss: number | null;
-  expectancy: number | null; // per trade, from win rate and average win / loss
+  expectancy: number | null; // per decided trade (break-evens excluded, like win rate): winRate × avgWin + (1 − winRate) × avgLoss
   tradingDays: number;
   perDay: number | null;
   avgExpected: number | null;

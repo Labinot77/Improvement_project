@@ -1,4 +1,5 @@
 import type { Outcome, Trade, TradeConfig, TradeInput } from "@/types/trading";
+import { isISODate } from "@/lib/mics/date";
 
 /*
  * CSV export and import for one workspace.
@@ -161,7 +162,7 @@ export function planImport(text: string, config: TradeConfig): ImportPlan {
     const bad = (msg: string) => errors.length < 15 && errors.push(`Row ${line}: ${msg}`);
 
     const date = at("date");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return void bad(`"${date || "(empty)"}" isn't a date. Use YYYY-MM-DD.`);
+    if (!isISODate(date)) return void bad(`"${date || "(empty)"}" isn't a date. Use YYYY-MM-DD.`);
     const outcome = OUTCOME_WORDS[at("outcome").toLowerCase()];
     if (!outcome) return void bad(`outcome "${at("outcome") || "(empty)"}" should be win, loss or be.`);
     const resultR = num(at("result_r"));

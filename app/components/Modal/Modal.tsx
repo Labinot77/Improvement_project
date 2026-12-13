@@ -70,11 +70,20 @@ export function useAutoFocus() {
 }
 
 // Touch screens: when a drawer opens, focus the panel itself (screen readers start there)
-// instead of the first control, so the keyboard never opens on its own
+// instead of the first control, so the keyboard never opens on its own.
+// Mouse/keyboard: the dialog focuses its first control. If that didn't happen (seen with the
+// workout drawer: focus stayed on the button behind it, now hidden, so Tab walked the page),
+// focus the panel once it has settled, so Tab and Esc work inside the drawer.
 function focusPanelOnTouch(e: Event) {
-  if (window.matchMedia("(pointer: fine)").matches) return;
+  const panel = e.currentTarget as HTMLElement | null;
+  if (window.matchMedia("(pointer: fine)").matches) {
+    requestAnimationFrame(() => {
+      if (panel?.isConnected && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
+    });
+    return;
+  }
   e.preventDefault();
-  (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
+  panel?.focus({ preventScroll: true });
 }
 
 /** Which primitive the modal is rendered with, plus a close() helper. */

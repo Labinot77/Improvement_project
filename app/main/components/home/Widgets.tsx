@@ -41,9 +41,10 @@ import type { Lesson } from "@/types/lessons";
 import type { TodoTask } from "@/types/Progress/progress";
 import { useQuickAdd } from "@/app/components/useQuickAdd";
 import { Empty, LINK_BUTTON, Widget } from "./Widget";
+import { useToday, useTodayDate } from "@/lib/today";
 
-const shortDate = (date: string) =>
-  date === today()
+const shortDate = (date: string, today: string) =>
+  date === today
     ? "Today"
     : new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
@@ -94,7 +95,7 @@ export function ScoreWidget({ score, weekAvg, className }: { score: number | nul
       meta={
         <Tooltip>
           <TooltipTrigger asChild>
-            <button type="button" aria-label="How the score works" className="text-muted-foreground hover:text-foreground">
+            <button type="button" data-touch aria-label="How the score works" className="text-muted-foreground hover:text-foreground">
               <Info className="size-3.5" />
             </button>
           </TooltipTrigger>
@@ -133,10 +134,12 @@ function sleepQuality(hours: number) {
 
 export function SleepWidget({ entries, className }: { entries: SleepEntry[]; className?: string }) {
   const { open } = useModal();
-  const last = entries.find((e) => e.date === today()) ?? null;
+  const todayStr = useToday();
+  const now = useTodayDate();
+  const last = entries.find((e) => e.date === todayStr) ?? null;
   const byDate = new Map(entries.map((e) => [e.date, e.durationHours]));
   const week = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
+    const d = new Date(now);
     d.setDate(d.getDate() - (6 - i));
     const date = formatDate(d);
     return { date, hours: byDate.get(date) ?? null, label: d.toLocaleDateString("en-GB", { weekday: "narrow" }) };
@@ -192,7 +195,7 @@ export function SleepWidget({ entries, className }: { entries: SleepEntry[]; cla
                   </div>
                 </TooltipTrigger>
                 <TooltipContent>
-                  {shortDate(w.date)}: {w.hours ? formatDuration(w.hours) : "not logged"}
+                  {shortDate(w.date, todayStr)}: {w.hours ? formatDuration(w.hours) : "not logged"}
                 </TooltipContent>
               </Tooltip>
             ))}
@@ -234,7 +237,8 @@ export function SleepWidget({ entries, className }: { entries: SleepEntry[]; cla
 
 export function ActivityWidget({ activities, className }: { activities: Activity[]; className?: string }) {
   const { open } = useModal();
-  const monday = formatDate(startOfWeek(new Date(), { weekStartsOn: 1 }));
+  const todayStr = useToday();
+  const monday = formatDate(startOfWeek(useTodayDate(), { weekStartsOn: 1 }));
   const week = activities.filter((a) => a.date >= monday);
   const mins = week.reduce((s, a) => s + a.durationMins, 0);
   const recent = activities.slice(0, 3);
@@ -268,7 +272,7 @@ export function ActivityWidget({ activities, className }: { activities: Activity
                   <span aria-hidden>{ACTIVITY_META[a.type]?.icon ?? "⚡"}</span>
                   <span className="min-w-0 flex-1 truncate">{a.workoutName ?? a.type}</span>
                   <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                    {a.durationMins}m · {shortDate(a.date)}
+                    {a.durationMins}m · {shortDate(a.date, todayStr)}
                   </span>
                 </li>
               ))}
@@ -348,7 +352,8 @@ export function MustDoWidget({ tasks, week, className }: { tasks: TodoTask[]; we
 export function JournalWidget({ entry, className }: { entry: JournalEntry | null; className?: string }) {
   const journal = useJournalModals();
   const mood = entry ? moodOf(entry.mood) : null;
-  const wroteToday = entry?.date === today();
+  const todayStr = useToday();
+  const wroteToday = entry?.date === todayStr;
   return (
     <Widget
       title="Journal"
@@ -364,7 +369,7 @@ export function JournalWidget({ entry, className }: { entry: JournalEntry | null
           onClick={() => journal.openPreview(entry)}
           className="-mx-2 flex flex-1 flex-col rounded-lg p-2 text-left transition-colors hover:bg-foreground/[0.04]"
         >
-          <span className="text-xs text-muted-foreground">{shortDate(entry.date)}</span>
+          <span className="text-xs text-muted-foreground">{shortDate(entry.date, todayStr)}</span>
           <span className="mt-1.5 line-clamp-4 text-md leading-relaxed text-foreground/90">{entry.content}</span>
         </button>
       ) : (
@@ -469,6 +474,7 @@ export function RecipesWidget({ recipes, className }: { recipes: Recipe[]; class
 
 export function LessonWidget({ lessons, className }: { lessons: Lesson[]; className?: string }) {
   const { open } = useModal();
+  const todayStr = useToday();
   const addLesson = useQuickAdd().find((a) => a.href === "/lessons");
   return (
     <Widget title="Lessons" icon={<BookOpen />} href="/lessons" linkLabel="All" className={className}>
@@ -497,7 +503,7 @@ export function LessonWidget({ lessons, className }: { lessons: Lesson[]; classN
                   <span className="flex w-full items-center gap-2 text-xs text-muted-foreground">
                     <span aria-hidden>{meta?.icon}</span>
                     {lesson.category}
-                    <span className="ml-auto tabular-nums">{shortDate(lesson.date)}</span>
+                    <span className="ml-auto tabular-nums">{shortDate(lesson.date, todayStr)}</span>
                   </span>
                   <span className="mt-1 line-clamp-2 text-sm font-medium leading-snug">{lesson.title}</span>
                 </button>

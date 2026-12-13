@@ -18,7 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
-import { getUser } from "@/lib/user/getUser_client";
+import { useUser } from "@/lib/user/getUser_client";
 import { useModal } from "@/providers/Modalprovider";
 import { useThemeSwitch } from "@/providers/ThemeProvider";
 
@@ -30,7 +30,7 @@ const THEMES = [
 
 /** Who's signed in, plus sign-out. Shared by the desktop avatar menu and the phone's More sheet. */
 export function useAccount() {
-  const { user, isLoggedIn } = getUser();
+  const { user, isLoggedIn } = useUser();
   const [signingOut, setSigningOut] = useState(false);
   const name: string = user?.user_metadata?.user_name ?? user?.email?.split("@")[0] ?? "Guest";
   const avatar: string | undefined = user?.user_metadata?.avatar_url;

@@ -6,9 +6,9 @@ import { FADE, GROW } from "@/lib/motion";
 import { Check, Circle } from "lucide-react";
 import { PILLARS, type PillarKey } from "@/constants/main/overview";
 import { CARD } from "@/constants/ui";
-import { today } from "@/lib/mics/date";
 import { formatDuration } from "@/app/sleep/data/main";
 import type { DayFacts } from "@/app/main/data/main";
+import { useToday } from "@/lib/today";
 
 // Facts line per area
 function fact(k: PillarKey, d: DayFacts) {
@@ -30,7 +30,7 @@ function openToday(d: DayFacts) {
 
 // Score parts for the selected day
 export function DayBreakdown({ day }: { day: DayFacts }) {
-  const isToday = day.date === today();
+  const isToday = day.date === useToday();
   const todo = isToday ? openToday(day) : [];
 
   return (
