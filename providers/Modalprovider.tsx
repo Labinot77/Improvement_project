@@ -19,7 +19,10 @@ import { DeleteTaskModal } from "@/app/progress/components/DeleteTask";
 import { NotificationCenter } from "@/app/components/notifications/NotificationCenter";
 import { WorkoutModal } from "@/app/activity/components/WorkoutModal";
 import { TemplateModal } from "@/app/activity/components/TemplateModal";
-import type { Activity, WorkoutSet, WorkoutTemplate } from "@/types/fitness";
+import { ExerciseForm } from "@/app/activity/components/ExerciseForm";
+import { ExercisePicker } from "@/app/activity/components/ExercisePicker";
+import { ExerciseDetail } from "@/app/activity/components/ExerciseDetail";
+import type { Activity, ActivityType, Exercise, ExerciseStatus, WorkoutTemplate } from "@/types/fitness";
 import { SleepModal } from "@/app/sleep/components/SleepModal";
 import type { SleepEntry } from "@/types/sleep";
 import type { Lesson } from "@/types/lessons";
@@ -71,12 +74,19 @@ export type ModalProps = {
   settings: { section?: SettingsSection };
   workout_form: {
     date?: string;
+    /** Start from a template */
     template?: WorkoutTemplate;
+    /** Edit this session */
     activity?: Activity;
-    last?: Record<string, Pick<WorkoutSet, "reps" | "weightKg">[]>;
-    known?: string[];
+    /** Start with these exercises (e.g. "Log it" in Try out) */
+    exerciseIds?: string[];
+    /** Start as this session type ("Log other activity") */
+    type?: ActivityType;
   };
   template_form: { template?: WorkoutTemplate };
+  exercise_form: { exercise?: Exercise; name?: string; status?: ExerciseStatus; onSaved?: (exercise: Exercise) => void };
+  exercise_picker: { exercises: Exercise[]; exclude: string[]; onPick: (exercises: Exercise[]) => void };
+  exercise_detail: { exercise: Exercise; activities: Activity[] };
   sleep_form: { date?: string; entry?: SleepEntry; defaults?: { bedtime: string; wakeTime: string } };
   // CHANGED: onSave may be async so the form can show "Saving…" and errors
   recipe_form: { recipe?: Recipe; onSave: (id: string, values: RecipeFormValues, image?: RecipeImageChange) => void | Promise<void> };
@@ -141,6 +151,12 @@ function renderModal(entry: Entry, base: { open: boolean; onOpenChange: (open: b
       return <WorkoutModal {...base} {...entry.props} />;
     case "template_form":
       return <TemplateModal {...base} {...entry.props} />;
+    case "exercise_form":
+      return <ExerciseForm {...base} {...entry.props} />;
+    case "exercise_picker":
+      return <ExercisePicker {...base} {...entry.props} />;
+    case "exercise_detail":
+      return <ExerciseDetail {...base} {...entry.props} />;
     case "sleep_form":
       return <SleepModal {...base} {...entry.props} />;
     case "recipe_form":
@@ -202,6 +218,8 @@ const SIZE: Partial<Record<ModalName, ModalSize>> = {
   confirm: "sm",
   task_delete: "sm",
   workout_form: "lg",
+  template_form: "lg",
+  exercise_detail: "lg",
   recipe_form: "lg",
   recipe_preview: "lg",
   lesson_preview: "lg",

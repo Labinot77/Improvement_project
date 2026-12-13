@@ -1,4 +1,4 @@
-// "Gym" for new sessions; the rest are kept for older entries
+// "Gym" sessions hold exercises from the user's library; the other types are simple sessions
 export type ActivityType =
   | "Gym"
   | "Martial Arts"
@@ -10,14 +10,45 @@ export type ActivityType =
 
 export type IntensityLevel = 1 | 2 | 3 | 4 | 5;
 
-// Cardio done inside a gym session
-export type CardioType = "Running" | "Cycling" | "Stairs" | "Rowing" | "Elliptical";
+/** How an exercise is measured, which decides the fields of each set */
+export type Measure = "weight_reps" | "reps" | "time" | "distance_time";
 
+/** active: in your library · trying: being tested (Try out tab) · archived: hidden, history kept */
+export type ExerciseStatus = "active" | "trying" | "archived";
+
+/** One exercise in the user's own library (table `exercises`) */
+export interface Exercise {
+  id: string;
+  name: string;
+  muscle: string | null;
+  measure: Measure;
+  equipment: string | null;
+  notes: string;
+  status: ExerciseStatus;
+  /** When it went into Try out ("YYYY-MM-DD") */
+  tryingSince: string | null;
+  createdAt: string;
+}
+
+/** One set. Which fields are filled depends on the exercise's measure. */
 export interface WorkoutSet {
-  exercise: string;
-  setIndex: number;
-  reps: number;
+  reps: number | null;
   weightKg: number;
+  durationSecs: number | null;
+  distanceM: number | null;
+}
+
+/** An exercise as done in one session (table `workout_exercises` + its sets) */
+export interface WorkoutEntry {
+  exerciseId: string;
+  name: string;
+  muscle: string | null;
+  measure: Measure;
+  status: ExerciseStatus;
+  note: string;
+  /** 1–5 "how it felt", asked for exercises you're trying */
+  feel: number | null;
+  sets: WorkoutSet[];
 }
 
 export interface Activity {
@@ -29,20 +60,24 @@ export interface Activity {
   notes: string;
   createdAt: string;
   workoutName: string | null;
-  cardioType: CardioType | null;
-  cardioMins: number | null;
   distanceKm: number | null;
-  sets: WorkoutSet[];
+  /** The template the session was started from */
+  templateId: string | null;
+  entries: WorkoutEntry[];
 }
 
-// One exercise in a program day
+/** One exercise in a template, with its target */
 export interface TemplateExercise {
+  exerciseId: string;
   name: string;
+  measure: Measure;
+  status: ExerciseStatus;
   sets: number;
-  reps: number;
+  reps: number | null;
+  secs: number | null;
 }
 
-// A named workout in the user's program (Push, Pull, Legs…)
+/** A workout you repeat (Push, Pull, Legs…) */
 export interface WorkoutTemplate {
   id: string;
   name: string;
@@ -50,17 +85,35 @@ export interface WorkoutTemplate {
   exercises: TemplateExercise[];
 }
 
-// What the log-workout form sends
+/** Most recent sets per exercise id, to show "last time" while logging */
+export type LastSets = Record<string, WorkoutSet[]>;
+
+/** What the workout logger sends */
 export interface WorkoutInput {
-  /** Activity type; defaults to "Gym" (lifts + optional cardio block) */
-  type?: ActivityType;
-  /** Distance for running / cycling / swimming sessions (km) */
-  distanceKm?: number | null;
+  type: ActivityType;
   date: string;
   workoutName: string;
   durationMins: number;
   intensity: IntensityLevel;
   notes: string;
-  exercises: { name: string; sets: { reps: number; weightKg: number }[] }[];
-  cardio: { type: CardioType; mins: number; distanceKm: number | null } | null;
+  /** Running / cycling / swimming sessions */
+  distanceKm: number | null;
+  templateId: string | null;
+  entries: { exerciseId: string; note: string; feel: number | null; sets: WorkoutSet[] }[];
+}
+
+/** What the exercise form sends */
+export interface ExerciseInput {
+  name: string;
+  muscle: string;
+  measure: Measure;
+  equipment: string;
+  notes: string;
+  status: ExerciseStatus;
+}
+
+/** What the template form sends */
+export interface TemplateInput {
+  name: string;
+  exercises: { exerciseId: string; sets: number; reps: number | null; secs: number | null }[];
 }

@@ -48,7 +48,7 @@ export async function getCalendarData(from: string, to: string): Promise<Calenda
     from,
     to,
     tasks: tasks.list,
-    activities: ((activities.data ?? []) as Parameters<typeof toActivity>[0][]).map(toActivity),
+    activities: ((activities.data ?? []) as unknown as Parameters<typeof toActivity>[0][]).map(toActivity),
     sleep: ((sleep.data ?? []) as Parameters<typeof toSleepEntry>[0][]).map(toSleepEntry),
     journal: ((journal.data ?? []) as Parameters<typeof toEntry>[0][]).map(toEntry),
     lessons: ((lessons.data ?? []) as Parameters<typeof toLesson>[0][]).map(toLesson),

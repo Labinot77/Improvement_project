@@ -2,74 +2,56 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, Dumbbell, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Dumbbell, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useModal } from "@/providers/Modalprovider";
-import { ACTIVITY_META, CARDIO_META, INTENSITY_META } from "@/constants/fitness";
+import { ACTIVITY_META, FEEL_LABEL, INTENSITY_META } from "@/constants/fitness";
 import { CARD } from "@/constants/ui";
 import { removeActivity } from "@/app/activity/actions/main";
 import { keepScroll } from "@/lib/keepScroll";
 import { syncFailed } from "@/lib/syncError";
 import { EXPAND, LIST_ITEM } from "@/lib/motion";
-import { formatKg, formatMins, volumeOf } from "@/app/activity/data/main";
-import type { Activity, WorkoutSet } from "@/types/fitness";
+import { dayLabel, formatKg, formatMins, formatSets, setCount, volumeOf } from "@/app/activity/data/main";
+import type { Activity } from "@/types/fitness";
 import { orThrow } from "@/lib/orThrow";
 import { useToday } from "@/lib/today";
-import { formatDate } from "@/lib/mics/date";
-import { subDays } from "date-fns";
+import { Empty, TryingBadge } from "../ui";
 
-const PAGE = 12;
+const PAGE = 15;
+const ALL = "__all";
 
-// "Thu 3 Dec" / "Today" (today from useToday(), so server and device agree)
-function dayLabel(date: string, today: string) {
-  if (date === today) return "Today";
-  if (date === formatDate(subDays(new Date(`${today}T12:00:00`), 1))) return "Yesterday";
-  return new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-}
-
-// Sets grouped by exercise, in order
-function grouped(a: Activity) {
-  const out: { name: string; sets: Activity["sets"] }[] = [];
-  for (const s of a.sets) {
-    const g = out.find((x) => x.name === s.exercise);
-    if (g) g.sets.push(s);
-    else out.push({ name: s.exercise, sets: [s] });
-  }
-  return out;
-}
-
-// "45m · 5.2 km · Hard" / "1h 02m · 4 exercises · 5.1t"
+// "1h 02m · 4 exercises · 18 sets · 5.1t · Hard"
 function metaLine(a: Activity) {
-  const groups = grouped(a);
   const vol = volumeOf(a);
   return [
     formatMins(a.durationMins),
-    a.type !== "Gym" && a.distanceKm ? `${a.distanceKm} km` : null,
-    groups.length ? `${groups.length} exercise${groups.length > 1 ? "s" : ""}` : null,
+    a.distanceKm ? `${a.distanceKm} km` : null,
+    a.entries.length ? `${a.entries.length} exercise${a.entries.length > 1 ? "s" : ""}` : null,
+    a.entries.length ? `${setCount(a)} sets` : null,
     vol ? formatKg(vol) : null,
-    a.cardioType ? `${CARDIO_META[a.cardioType].icon} ${a.cardioMins}m` : null,
     INTENSITY_META[a.intensity].label,
   ]
     .filter(Boolean)
     .join(" · ");
 }
 
-type Props = {
-  activities: Activity[];
-  last: Record<string, Pick<WorkoutSet, "reps" | "weightKg">[]>;
-  known: string[];
-};
-
-/** Chronological history with details, edit and delete. */
-export function WorkoutLog({ activities, last, known }: Props) {
+/** Every session, newest first; filter by type or exercise, expand for sets, edit or delete */
+export function HistoryTab({ activities }: { activities: Activity[] }) {
   const today = useToday();
   const { open } = useModal();
   const [, startTransition] = useTransition();
   const [shown, setShown] = useState(PAGE);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [type, setType] = useState(ALL);
+  const [exercise, setExercise] = useState(ALL);
   const [items, remove] = useOptimistic(activities, (state: Activity[], id: string) => state.filter((a) => a.id !== id));
 
-  const edit = (a: Activity) => open("workout_form", { activity: a, last, known });
+  const types = [...new Set(activities.map((a) => a.type))];
+  const exercises = [...new Map(activities.flatMap((a) => a.entries.map((e) => [e.exerciseId, e.name] as const))).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const filtered = items.filter((a) => (type === ALL || a.type === type) && (exercise === ALL || a.entries.some((e) => e.exerciseId === exercise)));
+
+  const edit = (a: Activity) => open("workout_form", { activity: a });
 
   // Removed right away; comes back with an error toast if the server fails
   function deleteNow(a: Activity) {
@@ -93,36 +75,63 @@ export function WorkoutLog({ activities, last, known }: Props) {
   }
 
   // Group the visible sessions by day, newest first
-  const visible = items.slice(0, shown);
   const days: { date: string; list: Activity[] }[] = [];
-  for (const a of visible) {
+  for (const a of filtered.slice(0, shown)) {
     const g = days.find((d) => d.date === a.date);
     if (g) g.list.push(a);
     else days.push({ date: a.date, list: [a] });
   }
 
+  if (!activities.length) {
+    return (
+      <section className={`${CARD} p-5`}>
+        <Empty icon={<Dumbbell />}>No sessions in the last year. Start a workout and it will show up here.</Empty>
+      </section>
+    );
+  }
+
   return (
     <section className={`${CARD} p-5 sm:p-6`} aria-labelledby="history-title">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 id="history-title" className="flex items-baseline gap-2 text-lg font-semibold">
-          History <span className="text-sm font-normal text-muted-foreground">{items.length}</span>
+          History <span className="text-sm font-normal text-muted-foreground">{filtered.length}</span>
         </h2>
+        <div className="flex gap-2">
+          {types.length > 1 && (
+            <Select value={type} onValueChange={(v) => { setType(v); setShown(PAGE); }}>
+              <SelectTrigger aria-label="Session type" className="h-9 flex-1 sm:w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>All types</SelectItem>
+                {types.map((t) => (
+                  <SelectItem key={t} value={t}>
+                    {t}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {exercises.length > 0 && (
+            <Select value={exercise} onValueChange={(v) => { setExercise(v); setShown(PAGE); }}>
+              <SelectTrigger aria-label="Exercise" className="h-9 flex-1 sm:w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="max-h-72">
+                <SelectItem value={ALL}>All exercises</SelectItem>
+                {exercises.map(([id, name]) => (
+                  <SelectItem key={id} value={id}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
       </div>
 
-      {items.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-12 text-center">
-          <span className="grid size-11 place-items-center rounded-full bg-muted text-muted-foreground">
-            <Dumbbell className="size-5" />
-          </span>
-          <p className="max-w-64 text-sm text-muted-foreground">No workouts yet. Log your first session and it will show up here.</p>
-          <button
-            type="button"
-            onClick={() => open("workout_form", { last, known })}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 text-sm font-medium transition-colors hover:bg-muted active:scale-[0.98]"
-          >
-            <Plus className="size-4" /> Add workout
-          </button>
-        </div>
+      {filtered.length === 0 ? (
+        <p className="py-12 text-center text-sm text-muted-foreground">No sessions match.</p>
       ) : (
         <div className="mt-4 space-y-5">
           {days.map((d) => (
@@ -131,10 +140,8 @@ export function WorkoutLog({ activities, last, known }: Props) {
               <ul className="space-y-1.5">
                 <AnimatePresence initial={false}>
                   {d.list.map((a) => {
-                    const meta = ACTIVITY_META[a.type] ?? ACTIVITY_META.Other;
                     const isOpen = expanded === a.id;
-                    const groups = grouped(a);
-                    const hasDetails = groups.length > 0 || !!a.cardioType || !!a.notes;
+                    const hasDetails = a.entries.length > 0 || !!a.notes;
                     return (
                       <motion.li key={a.id} layout {...LIST_ITEM} className="overflow-hidden rounded-lg border border-border bg-background/40">
                         <div className="flex items-center gap-1 pr-1.5">
@@ -145,14 +152,11 @@ export function WorkoutLog({ activities, last, known }: Props) {
                             className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg p-3 text-left transition-colors hover:bg-muted/60"
                           >
                             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-lg" aria-hidden>
-                              {meta.icon}
+                              {ACTIVITY_META[a.type]?.icon ?? "⚡"}
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-sm font-medium">{a.workoutName ?? a.type}</span>
-                              <span className="block truncate text-xs text-muted-foreground">
-                                {a.workoutName && a.workoutName !== a.type ? `${a.type} · ` : ""}
-                                {metaLine(a)}
-                              </span>
+                              <span className="block truncate text-xs text-muted-foreground">{metaLine(a)}</span>
                             </span>
                             {hasDetails && <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`} />}
                           </button>
@@ -183,17 +187,18 @@ export function WorkoutLog({ activities, last, known }: Props) {
                           {isOpen && (
                             <motion.div {...EXPAND} className="overflow-hidden">
                               <div className="space-y-2 border-t border-border px-4 py-3 text-sm">
-                                {groups.map((g) => (
-                                  <div key={g.name} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                    <span className="min-w-36 font-medium">{g.name}</span>
-                                    <span className="tabular-nums text-muted-foreground">{g.sets.map((s) => `${s.weightKg}×${s.reps}`).join(" · ")}</span>
+                                {a.entries.map((e, i) => (
+                                  <div key={`${e.exerciseId}-${i}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                                    <span className="flex min-w-40 items-center gap-2 font-medium">
+                                      {e.name}
+                                      {e.status === "trying" && <TryingBadge />}
+                                    </span>
+                                    <span className="tabular-nums text-muted-foreground">
+                                      {formatSets(e.sets, e.measure)}
+                                      {e.feel ? ` · felt ${FEEL_LABEL[e.feel].toLowerCase()}` : ""}
+                                    </span>
                                   </div>
                                 ))}
-                                {a.cardioType && (
-                                  <p className="text-muted-foreground">
-                                    {CARDIO_META[a.cardioType].icon} {a.cardioType} · {a.cardioMins}m{a.distanceKm ? ` · ${a.distanceKm} km` : ""}
-                                  </p>
-                                )}
                                 {a.notes && <p className="text-muted-foreground">{a.notes}</p>}
                                 <button type="button" onClick={() => edit(a)} className="inline-flex cursor-pointer items-center gap-1.5 rounded-md text-xs font-medium text-brand hover:underline">
                                   <Pencil className="size-3" /> Edit workout
@@ -212,13 +217,13 @@ export function WorkoutLog({ activities, last, known }: Props) {
         </div>
       )}
 
-      {items.length > shown && (
+      {filtered.length > shown && (
         <button
           type="button"
           onClick={() => setShown((s) => s + PAGE)}
           className="mt-4 h-9 w-full cursor-pointer rounded-lg text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          Show {Math.min(PAGE, items.length - shown)} more
+          Show {Math.min(PAGE, filtered.length - shown)} more
         </button>
       )}
     </section>

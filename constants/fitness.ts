@@ -1,7 +1,5 @@
-import { C } from "@/lib/color";
-import type { ActivityType, CardioType, IntensityLevel } from "@/types/fitness";
-
-export const ACCENT = "color-mix(in oklab, var(--primary) 22%, transparent)";
+import { C, CATEGORY_TONES } from "@/lib/color";
+import type { ActivityType, ExerciseStatus, IntensityLevel, Measure } from "@/types/fitness";
 
 export const WEEKLY_GOAL = 5; // sessions per week
 
@@ -27,36 +25,15 @@ export const ALL_ACTIVITY_TYPES: ActivityType[] = [
   "Gym", "Martial Arts", "Running", "Cycling", "Swimming", "Yoga", "Other",
 ];
 
+/** Session types other than a gym workout ("Log other activity") */
+export const OTHER_TYPES: ActivityType[] = ["Running", "Cycling", "Swimming", "Martial Arts", "Yoga", "Other"];
+
 export const ALL_INTENSITIES: IntensityLevel[] = [1, 2, 3, 4, 5];
 
-/** Types offered when logging a session ("Gym" has exercises; these have distance) */
-export const LOG_TYPES: ActivityType[] = ["Gym", "Running", "Cycling", "Swimming", "Martial Arts", "Yoga", "Other"];
 export const DISTANCE_TYPES: ActivityType[] = ["Running", "Cycling", "Swimming"];
-// --- Activity page ---
 
-// Page accent (warm red/orange)
+// Page accent
 export const ACTIVITY_COLOR = C.brand;
-
-
-// Acute:chronic load zones (upper bounds)
-export const LOAD_ZONES = [
-  { max: 0.8, label: "Detraining", tip: "Load is well below your usual. Add a session.", color: C.tone3 },
-  { max: 1.3, label: "Sweet spot", tip: "Training in line with what you're used to.", color: C.brand },
-  { max: 1.5, label: "Pushing", tip: "Ramping up fast. Watch recovery.", color: C.tone2 },
-  { max: Infinity, label: "Spike", tip: "A big jump over your norm. Injury risk rises here.", color: C.tone4 },
-] as const;
-
-// --- Gym ---
-
-export const CARDIO_TYPES: CardioType[] = ["Running", "Cycling", "Stairs", "Rowing", "Elliptical"];
-
-export const CARDIO_META: Record<CardioType, { icon: string; color: string }> = {
-  Running:    { icon: "🏃", color: C.tone2 },
-  Cycling:    { icon: "🚴", color: C.brand },
-  Stairs:     { icon: "🪜", color: C.tone4 },
-  Rowing:     { icon: "🚣", color: C.tone3 },
-  Elliptical: { icon: "⚙️", color: C.tone5 },
-};
 
 // Weeks shown in the volume chart
 export const VOLUME_WEEKS = 12;
@@ -64,19 +41,41 @@ export const VOLUME_WEEKS = 12;
 // Hard sets per muscle per week that most programs aim for
 export const SET_TARGET = { min: 10, max: 20 };
 
-// Muscle groups, matched by whole words in the exercise name (first match wins)
-export const MUSCLES: { name: string; color: string; keywords: string[] }[] = [
-  { name: "Chest", color: C.brand, keywords: ["bench", "chest", "fly", "pec", "push-up", "pushup", "dip"] },
-  { name: "Back", color: C.tone3, keywords: ["row", "pull", "lat", "deadlift", "chin", "shrug"] },
-  { name: "Core", color: C.tone5, keywords: ["plank", "crunch", "ab", "core", "sit-up", "situp", "leg raise"] },
-  { name: "Legs", color: C.tone2, keywords: ["squat", "leg", "lunge", "calf", "hamstring", "quad", "glute", "hip thrust", "rdl"] },
-  { name: "Shoulders", color: C.tone4, keywords: ["overhead", "shoulder", "lateral", "military", "ohp", "delt", "face pull"] },
-  { name: "Arms", color: C.brandText, keywords: ["curl", "tricep", "extension", "skull", "pushdown", "hammer"] },
+/** How an exercise can be measured, in the order the form offers them */
+export const MEASURES: { id: Measure; label: string; hint: string }[] = [
+  { id: "weight_reps", label: "Weight × reps", hint: "Bench press, squat, curls" },
+  { id: "reps", label: "Reps", hint: "Pull-ups, push-ups, dips" },
+  { id: "time", label: "Time", hint: "Plank, dead hang, wall sit" },
+  { id: "distance_time", label: "Distance + time", hint: "Rowing, treadmill, bike" },
 ];
 
-// Starter suggestions for the exercise field
-export const COMMON_EXERCISES = [
-  "Bench press", "Incline dumbbell press", "Overhead press", "Lateral raise", "Tricep pushdown",
-  "Pull-up", "Barbell row", "Lat pulldown", "Face pull", "Bicep curl",
-  "Squat", "Romanian deadlift", "Deadlift", "Leg press", "Leg curl", "Calf raise", "Plank",
-];
+export const MEASURE_LABEL: Record<Measure, string> = Object.fromEntries(MEASURES.map((m) => [m.id, m.label])) as Record<Measure, string>;
+
+export const STATUS_LABEL: Record<ExerciseStatus, string> = { active: "In library", trying: "Trying", archived: "Archived" };
+
+/**
+ * Typing suggestions only: muscle and equipment are free text, and your own values
+ * are offered first. No exercises are built in; you create every one.
+ */
+export const MUSCLE_SUGGESTIONS = ["Chest", "Back", "Shoulders", "Biceps", "Triceps", "Legs", "Glutes", "Core", "Full body", "Cardio"];
+export const EQUIPMENT_SUGGESTIONS = ["Barbell", "Dumbbell", "Machine", "Cable", "Bodyweight", "Kettlebell", "Band"];
+
+/** "How did it feel?" for exercises you're trying */
+export const FEEL_LABEL: Record<number, string> = { 1: "Bad", 2: "Meh", 3: "Okay", 4: "Good", 5: "Great" };
+
+/** A stable colour per muscle name (from the category palette) */
+export function muscleColor(name: string) {
+  let h = 0;
+  for (const ch of name.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return CATEGORY_TONES[h % CATEGORY_TONES.length];
+}
+
+/** Tabs of the Physical Activity page, in order */
+export const ACTIVITY_TABS = [
+  { id: "train", label: "Train" },
+  { id: "exercises", label: "Exercises" },
+  { id: "try", label: "Try out" },
+  { id: "progress", label: "Progress" },
+  { id: "history", label: "History" },
+] as const;
+export type ActivityTab = (typeof ACTIVITY_TABS)[number]["id"];

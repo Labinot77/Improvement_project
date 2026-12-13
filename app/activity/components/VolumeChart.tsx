@@ -17,11 +17,11 @@ export function VolumeChart({ rows }: { rows: ReturnType<typeof weeklyStrength> 
   const animate = !useReducedMotionPref(); // charts grow in unless motion is reduced
   const empty = rows.every((r) => !r.volume && !r.cardio);
   return (
-    <section className={`${CARD} p-6 sm:p-8`}>
+    <section className={`${CARD} p-5 sm:p-6`}>
       <h2 className="text-lg font-semibold">Weekly volume</h2>
-      <p className="mb-6 text-sm text-muted-foreground">Total kilos lifted per week, with cardio minutes</p>
+      <p className="mb-5 text-sm text-muted-foreground">Kilos lifted per week, with cardio minutes (distance + time exercises)</p>
       {empty ? (
-        <p className="py-16 text-center text-muted-foreground">No workouts in the last {rows.length} weeks.</p>
+        <p className="py-16 text-center text-sm text-muted-foreground">No workouts in the last {rows.length} weeks.</p>
       ) : (
         <ChartContainer config={config} className="h-64 w-full">
           <ComposedChart data={rows} margin={{ top: 4, right: 0, left: -8, bottom: 0 }}>

@@ -13,12 +13,13 @@ export function MuscleSets({ rows }: { rows: ReturnType<typeof muscleSets> }) {
   const under = rows.filter((r) => r.name !== "Other" && r.sets < SET_TARGET.min).map((r) => r.name);
 
   return (
-    <section className={`${CARD} p-6 sm:p-8`}>
+    <section className={`${CARD} p-5 sm:p-6`}>
       <h2 className="text-lg font-semibold">Sets per muscle</h2>
       <p className="text-sm text-muted-foreground">
-        Last 7 days · shaded band is {SET_TARGET.min}–{SET_TARGET.max} sets
+        Last 7 days, by the muscle group you gave each exercise · shaded band is {SET_TARGET.min}–{SET_TARGET.max} sets
       </p>
-      <ul className="mt-6 space-y-4">
+      {rows.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">No sets in the last 7 days.</p>}
+      <ul className="mt-5 space-y-4">
         {rows.map((r, i) => (
           <li key={r.name}>
             <div className="mb-1.5 flex justify-between text-sm">
