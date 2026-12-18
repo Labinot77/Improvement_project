@@ -87,7 +87,8 @@ alter table public.tasks add constraint tasks_time_order check (all_day or end_t
 
 create unique index tasks_series_occurrence on public.tasks (series_id, occurrence_date) where series_id is not null;
 create index if not exists tasks_day on public.tasks (day_id);
-create index if not exists days_user_date on public.days (user_id, date);
+-- Unique: ensureDay() upserts with onConflict (user_id, date), which needs a unique index.
+create unique index if not exists days_user_date on public.days (user_id, date);
 
 create or replace function public.touch_updated_at()
 returns trigger

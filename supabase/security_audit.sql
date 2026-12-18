@@ -14,7 +14,9 @@ create policy "days: own rows" on public.days
   for all to authenticated
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
-create unique index if not exists days_user_date on public.days (user_id, date);
+-- An older script made days_user_date non-unique, and "if not exists" would keep it, so rebuild it.
+drop index if exists public.days_user_date;
+create unique index days_user_date on public.days (user_id, date);
 
 -- 3
 alter policy "Users can view own tasks" on public.tasks using (user_id = (select auth.uid()));
