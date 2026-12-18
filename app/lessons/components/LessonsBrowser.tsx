@@ -6,13 +6,13 @@ import { useModal } from "@/providers/Modalprovider";
 import { syncFailed } from "@/lib/syncError";
 import { keepScroll } from "@/lib/keepScroll";
 import { replaceQuery } from "@/lib/urlState";
-import { LocalSearch, matchesSearch } from "@/app/components/LocalSearch";
+import { matchesSearch } from "@/app/components/LocalSearch";
+import { FilterBar } from "@/app/components/FilterBar/FilterBar";
 import { PreviewCard, PreviewGrid } from "@/app/components/PreviewCard";
 import Pager from "@/app/components/Pager";
-import { CATEGORY_META, IMPACT_META } from "@/app/lessons/constants/Main";
+import { ALL_CATEGORIES, CATEGORY_META, IMPACT_META } from "@/app/lessons/constants/Main";
 import { loadMoreLessons, removeLesson, saveLesson } from "@/app/lessons/actions/main";
 import type { Lesson } from "@/types/lessons";
-import { CategoryChips } from "./CategoryChips";
 import type { LessonFormValues } from "./Form_modal";
 import { orThrow } from "@/lib/orThrow";
 
@@ -92,16 +92,24 @@ export function LessonsBrowser({ lessons, total, initial }: { lessons: Lesson[];
 
   return (
     <div className="scroll-mt-20 space-y-6" ref={top}>
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <CategoryChips active={view.category} onChange={(category) => update({ category })} counts={counts} />
-        <LocalSearch value={view.q} onChange={(v) => update({ q: v })} placeholder="Search lessons…" />
-      </div>
-
-      <p className="text-sm text-muted-foreground" aria-live="polite">
-        {results.length} {results.length === 1 ? "lesson" : "lessons"}
-        {q.trim() && <> matching “{q.trim()}”</>}
-        {pages > 1 && <> · page {page} of {pages}</>}
-      </p>
+      <FilterBar
+        label="Filter lessons"
+        options={ALL_CATEGORIES.map((c) => ({ key: c as string, label: c, count: counts[c] ?? 0 }))}
+        active={view.category}
+        onChange={(category) => update({ category })}
+        search={{ value: view.q, onChange: (v) => update({ q: v }), placeholder: "Search lessons…" }}
+        summary={
+          <>
+            {results.length} {results.length === 1 ? "lesson" : "lessons"}
+            {pages > 1 && <> · page {page} of {pages}</>}
+          </>
+        }
+        tags={[
+          ...(view.category !== "All" ? [{ key: "category", label: view.category, onRemove: () => update({ category: "All" }) }] : []),
+          ...(view.q.trim() ? [{ key: "q", label: `“${view.q.trim()}”`, onRemove: () => update({ q: "" }) }] : []),
+        ]}
+        onClear={() => update({ category: "All", q: "" })}
+      />
 
       {items.length === 0 ? (
         <p className="rounded-xl border border-border bg-card px-6 py-12 text-center text-muted-foreground">{emptyText}</p>

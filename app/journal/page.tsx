@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import ListSkeleton from "@/app/components/ListSkeleton";
+import { JournalFilterSkeleton } from "./components/FilterSkeleton";
 import { JournalHero, JournalHeroPlaceholder } from "./components/Hero";
 import LoadError from "@/app/components/LoadError";
 import { Fresh } from "@/app/components/loading/Fresh";
@@ -31,7 +32,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
       <Suspense fallback={<JournalHeroPlaceholder />}>
         <JournalHero />
       </Suspense>
-      <Suspense fallback={<ListSkeleton />}>
+      <Suspense fallback={<ListSkeleton toolbar={<JournalFilterSkeleton />} />}>
         <Entries initial={initial} />
       </Suspense>
       <Fresh />

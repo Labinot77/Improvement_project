@@ -1,5 +1,6 @@
 import { Utensils } from "lucide-react";
 import { FILTERS } from "@/app/recipes/data/main";
+import { FilterBarSkeleton } from "@/app/components/FilterBar/FilterBarSkeleton";
 
 const pulse = "skeleton";
 
@@ -39,15 +40,8 @@ export function RecipesBodySkeleton() {
         </section>
       </div>
 
-      {/* Toolbar: filter pills (widths follow the real labels) and search */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between" aria-hidden>
-        <div className="flex flex-wrap gap-2">
-          {FILTERS.map((f) => (
-            <div key={f} className={`${pulse} h-9 rounded-lg`} style={{ width: `${f.length * 8 + 56}px` }} />
-          ))}
-        </div>
-        <div className={`${pulse} h-11 w-full rounded-lg lg:w-96`} />
-      </div>
+      {/* Filter bar: real labels and search, bones for counts */}
+      <FilterBarSkeleton labels={[...FILTERS]} counts placeholder="Search recipes or ingredients" select="Newest" />
 
       {/* Recipe cards */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-hidden>

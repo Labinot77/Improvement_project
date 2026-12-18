@@ -1,4 +1,5 @@
 import ListSkeleton from "@/app/components/ListSkeleton";
+import { LessonsFilterSkeleton } from "./components/FilterSkeleton";
 import { LessonsHeroPlaceholder } from "./components/Hero";
 
 // Shown the moment you open Lessons: the same header and list placeholders the page shows
@@ -7,7 +8,7 @@ export default function ListLoading() {
   return (
     <>
       <LessonsHeroPlaceholder />
-      <ListSkeleton toolbar="h-[100px] lg:h-[86px]" />
+      <ListSkeleton toolbar={<LessonsFilterSkeleton />} />
     </>
   );
 }

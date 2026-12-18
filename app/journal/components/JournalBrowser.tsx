@@ -3,15 +3,15 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { CARD } from "@/constants/ui";
-import { formatDay, matchesJournalFilter, wordCount } from "@/constants/journal";
+import { FILTERS, formatDay, matchesJournalFilter, wordCount } from "@/constants/journal";
 import { today as todayISO } from "@/lib/mics/date";
 import { replaceQuery } from "@/lib/urlState";
-import { LocalSearch, matchesSearch } from "@/app/components/LocalSearch";
+import { matchesSearch } from "@/app/components/LocalSearch";
+import { FilterBar } from "@/app/components/FilterBar/FilterBar";
 import { PreviewCard, PreviewGrid } from "@/app/components/PreviewCard";
 import Pager from "@/app/components/Pager";
 import { loadOlderEntries } from "@/app/journal/actions/main";
 import type { JournalEntry, JournalFilter } from "@/types/journal";
-import { FilterTabs } from "./FilterTabs";
 import { MoodChip } from "./MoodChips";
 import { useJournalModals } from "./useJournalModals";
 
@@ -40,7 +40,9 @@ export function JournalBrowser({ entries, total, initial }: { entries: JournalEn
   }, [entries, older]);
 
   const today = todayISO();
-  const results = useMemo(() => all.filter((e) => matchesJournalFilter(e, view.filter, today) && matchesSearch(q, e.content, e.prompt)), [all, view.filter, q, today]);
+  const searched = useMemo(() => all.filter((e) => matchesSearch(q, e.content, e.prompt)), [all, q]);
+  const counts = useMemo(() => Object.fromEntries(FILTERS.map((f) => [f.key, searched.filter((e) => matchesJournalFilter(e, f.key, today)).length])) as Record<JournalFilter, number>, [searched, today]);
+  const results = useMemo(() => searched.filter((e) => matchesJournalFilter(e, view.filter, today)), [searched, view.filter, today]);
   const pages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const page = Math.min(view.page, pages); // e.g. after deleting the last entry on a page
   const items = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -67,16 +69,24 @@ export function JournalBrowser({ entries, total, initial }: { entries: JournalEn
 
   return (
     <section className="scroll-mt-20 space-y-6" ref={top}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <FilterTabs active={view.filter} onChange={(filter) => update({ filter })} />
-        <LocalSearch value={view.q} onChange={(v) => update({ q: v })} placeholder="Search your entries…" />
-      </div>
-
-      <p className="text-sm text-muted-foreground" aria-live="polite">
-        {results.length} {results.length === 1 ? "entry" : "entries"}
-        {q.trim() && <> matching “{q.trim()}”</>}
-        {pages > 1 && <> · page {page} of {pages}</>}
-      </p>
+      <FilterBar
+        label="Filter entries"
+        options={FILTERS.map((f) => ({ key: f.key, label: f.label, count: counts[f.key] }))}
+        active={view.filter}
+        onChange={(filter) => update({ filter })}
+        search={{ value: view.q, onChange: (v) => update({ q: v }), placeholder: "Search your entries…" }}
+        summary={
+          <>
+            {results.length} {results.length === 1 ? "entry" : "entries"}
+            {pages > 1 && <> · page {page} of {pages}</>}
+          </>
+        }
+        tags={[
+          ...(view.filter !== "all" ? [{ key: "filter", label: FILTERS.find((f) => f.key === view.filter)?.label ?? view.filter, onRemove: () => update({ filter: "all" }) }] : []),
+          ...(view.q.trim() ? [{ key: "q", label: `“${view.q.trim()}”`, onRemove: () => update({ q: "" }) }] : []),
+        ]}
+        onClear={() => update({ filter: "all", q: "" })}
+      />
 
       {items.length === 0 ? (
         <div className={`${CARD} p-10 text-center`}>

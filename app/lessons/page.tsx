@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import ListSkeleton from "@/app/components/ListSkeleton";
+import { LessonsFilterSkeleton } from "./components/FilterSkeleton";
 import { LessonsHero, LessonsHeroPlaceholder } from "./components/Hero";
 import LoadError from "@/app/components/LoadError";
 import { Fresh } from "@/app/components/loading/Fresh";
@@ -30,7 +31,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
       <Suspense fallback={<LessonsHeroPlaceholder />}>
         <LessonsHero />
       </Suspense>
-      <Suspense fallback={<ListSkeleton toolbar="h-[100px] lg:h-[86px]" />}>
+      <Suspense fallback={<ListSkeleton toolbar={<LessonsFilterSkeleton />} />}>
         <Results initial={initial} />
       </Suspense>
       <Fresh />

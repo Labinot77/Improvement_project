@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { SPRING } from "@/lib/motion";
-import { ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import type { Recipe } from "@/types/Recipies/main";
 import {
   FILTERS,
@@ -17,7 +17,8 @@ import {
   type Sort,
 } from "@/app/recipes/data/main";
 import { replaceQuery } from "@/lib/urlState";
-import { FilterTabs } from "./FilterTabs";
+import { FilterBar } from "@/app/components/FilterBar/FilterBar";
+import { SELECT } from "@/app/components/FilterBar/styles";
 import { RecipeCard } from "./Card";
 import { useRecipeModals } from "./UseRecipeModal";
 
@@ -37,7 +38,6 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
   const { openForm, openPreview, confirmDelete } = useRecipeModals();
   const [state, setState] = useState(initial);
   const { filter, q, sort } = state;
-  const searchRef = useRef<HTMLInputElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
 
   const counts = useMemo(() => {
@@ -69,15 +69,12 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
     if (top < 0) topRef.current?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" ? "auto" : "smooth", block: "start" });
   }
 
-  // "/" focuses search, ← → flip pages (when not typing)
+  // ← → flip pages (when not typing); "/" for search lives in the filter bar
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const typing = (e.target as Element | null)?.closest?.("input, textarea, select, [contenteditable], [role=dialog]");
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "/") {
-        e.preventDefault();
-        searchRef.current?.focus();
-      } else if (e.key === "ArrowRight") goTo(page + 1);
+      if (e.key === "ArrowRight") goTo(page + 1);
       else if (e.key === "ArrowLeft") goTo(page - 1);
     }
     window.addEventListener("keydown", onKey);
@@ -87,64 +84,32 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
   return (
     <MotionConfig>
       <section aria-label="Your recipes" className="scroll-mt-20" ref={topRef}>
-        {/* Toolbar */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <FilterTabs active={filter} counts={counts} onChange={(f) => update({ filter: f })} />
-
-          <div className="flex items-center gap-2">
-            <label className="relative flex-1 lg:w-72 lg:flex-none">
-              <span className="sr-only">Search recipes</span>
-              <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-              <input
-                ref={searchRef}
-                type="search"
-                value={q}
-                onChange={(e) => update({ q: e.target.value })}
-                onKeyDown={(e) => e.key === "Escape" && update({ q: "" })}
-                placeholder="Search recipes or ingredients"
-                className="h-11 w-full rounded-lg border border-border bg-foreground/[0.04] pl-11 pr-10 text-sm text-foreground placeholder:text-muted-foreground/75 transition focus:border-border focus:outline-none focus:ring-2 focus:ring-primary/20 [&::-webkit-search-cancel-button]:hidden"
-              />
-              {q ? (
-                <button
-                  type="button"
-                  onClick={() => update({ q: "" })}
-                  aria-label="Clear search"
-                  className="absolute right-3 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition hover:bg-foreground/10 hover:text-foreground"
-                >
-                  <X className="size-3.5" />
-                </button>
-              ) : (
-                <kbd className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 text-2xs text-muted-foreground/75 lg:block">
-                  /
-                </kbd>
-              )}
-            </label>
-
-            <select
-              value={sort}
-              onChange={(e) => update({ sort: e.target.value as Sort })}
-              aria-label="Sort recipes"
-              className="h-11 cursor-pointer rounded-lg border border-border bg-foreground/[0.04] px-4 text-sm text-foreground/80 transition hover:border-border focus:outline-none focus:ring-2 focus:ring-primary/20 "
-            >
+        <FilterBar
+          label="Filter recipes"
+          options={FILTERS.map((f) => ({ key: f, label: f, count: counts[f] }))}
+          active={filter}
+          onChange={(f) => update({ filter: f })}
+          search={{ value: q, onChange: (v) => update({ q: v }), placeholder: "Search recipes or ingredients" }}
+          extra={
+            <select value={sort} onChange={(e) => update({ sort: e.target.value as Sort })} aria-label="Sort recipes" className={SELECT}>
               {SORTS.map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
               ))}
             </select>
-          </div>
-        </div>
-
-        {/* Result line */}
-        <p className="mt-6 text-sm text-muted-foreground" aria-live="polite">
-          {results.length
-            ? `Showing ${from}–${to} of ${results.length} ${results.length === 1 ? "recipe" : "recipes"}${q.trim() ? ` for “${q.trim()}”` : ""}`
-            : " "}
-        </p>
+          }
+          summary={results.length ? `Showing ${from}–${to} of ${results.length} ${results.length === 1 ? "recipe" : "recipes"}` : "No recipes"}
+          tags={[
+            ...(filter !== "All recipes" ? [{ key: "filter", label: filter, onRemove: () => update({ filter: "All recipes" }) }] : []),
+            ...(q.trim() ? [{ key: "q", label: `“${q.trim()}”`, onRemove: () => update({ q: "" }) }] : []),
+          ]}
+          onClear={() => update({ filter: "All recipes", q: "" })}
+        />
 
         {/* Grid */}
         {results.length > 0 ? (
-          <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 xl:gap-5">
+          <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 xl:gap-5">
             <AnimatePresence initial={false}>
               {items.map((r) => (
                 <RecipeCard
@@ -159,7 +124,7 @@ export function RecipeBrowser({ recipes, initial }: { recipes: Recipe[]; initial
           </ul>
         ) : (
           <motion.div
-            className="reveal mt-4 flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-14 text-center"
+            className="reveal mt-6 flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-14 text-center"
           >
             <p className="text-lg text-foreground/80">
               {q.trim() ? `Nothing matches “${q.trim()}”` : recipes.length ? "No recipes in this category yet" : "No recipes yet"}
